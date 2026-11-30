@@ -11,3 +11,6 @@ packs/*/test/svg_page_test
 !docs/packs/*.pack
 packs/*/test/asm_vectors
 packs/*/test/asm_vectors.txt
+packs/*/test/page_test
+packs/*/test/pump_test
+packs/*/test/*.dSYM

@@ -21,12 +21,10 @@ a:focus-visible { outline: 2px solid #e52817; outline-offset: 3px; border-radius
 code { font: 500 0.92em ui-monospace, Menlo, monospace; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .tile { background: #141618; border: 1px solid #2a2e32; border-radius: 16px; overflow: hidden; }
-.tile img { display: block; width: 100%; height: auto; background: #000; border-bottom: 1px solid #2a2e32; }
+.tile img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 200; object-fit: contain; background: #000; border-bottom: 1px solid #2a2e32; }
 .tile .in { padding: 16px 18px 18px; display: grid; gap: 10px; }
 .tile h2 { margin: 0; font-size: 22px; font-weight: 500; color: #e6e7e8; }
 .tile p { margin: 0; color: #c4c6c8; font-size: 16px; }
-.chips { display: flex; gap: 6px; }
-.chips i { width: 18px; height: 18px; border-radius: 50%; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #a2a4a6; font-size: 14px; }
 .dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #e52817; color: #000; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #f0432f; }
@@ -49,9 +47,17 @@ footer a { color: #a2a4a6; }
     <article class="tile" id="hypersaw">
       <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw of seven stacked saws">
       <div class="in">
-        <div class="row"><h2>hypersaw</h2><span class="chips" aria-hidden="true"><i style="background:#5b8fc7"></i><i style="background:#c9914f"></i><i style="background:#a2a4a6"></i><i style="background:#e52817"></i></span></div>
+        <div class="row"><h2>hypersaw</h2></div>
         <p>Seven detuned saws per voice, spread, sub, noise, an octave stack and a lowpass. Twelve presets, among them anthem, kawaii pluck, hoover and glass pad.</p>
         <div class="row"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
+      </div>
+    </article>
+    <article class="tile" id="pump">
+      <img src="pump.svg" width="480" height="200" alt="The pump T3 page: a sump pump in its pit, the water low and water climbing the pipe to spill onto the ground">
+      <div class="in">
+        <div class="row"><h2>pump</h2></div>
+        <p>A tempo-synced volume pump. Depth, rate from 1 bar to 1/16, curve from smooth to punchy, and swing. On a synth, a drum kit or the master.</p>
+        <div class="row"><span>effect · v1 · 38.2 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
       </div>
     </article>
   </div>
@@ -59,7 +65,7 @@ footer a { color: #a2a4a6; }
   <ol class="steps">
     <li><b>1. Open Field</b>Install it from the <a href="https://lap0573.github.io/open-field/">Open Field install page</a>. It adds <code>base.pack</code> for you.</li>
     <li><b>2. Send the pack</b>Boot normally and connect USB. On the install page, click connect, then + and pick the <code>.pack</code> you downloaded, and send. Press T1 on the OP-1 field to confirm.</li>
-    <li><b>3. Play</b>Hold shift and press T1 on a synth patch to pick the engine. Presets show after one more reboot.</li>
+    <li><b>3. Play</b>Hold shift and press T1 on a synth patch to pick an engine like hypersaw (its presets show after one more reboot), or shift and T3 to pick an effect like pump.</li>
   </ol>
 </main>
 <footer>

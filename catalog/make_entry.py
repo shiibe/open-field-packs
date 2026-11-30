@@ -14,6 +14,10 @@ FACTS = {
         "categories": ["synths"],
         "description": "Supersaw engine: up to seven detuned saws per voice, stereo spread, sub, noise, an octave stack and a lowpass.",
     },
+    "pump": {
+        "categories": ["effects"],
+        "description": "Tempo-synced volume pump: depth, rate from 1 bar to 1/16, curve and swing. On synths, drums or the master.",
+    },
 }
 
 

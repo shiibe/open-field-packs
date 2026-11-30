@@ -86,22 +86,21 @@ def echo(i):
 
 def lumberjack():
     out = '<g id="jack">\n'
-    out += path(rounded(40, 136, 10, 20, 1) + " " + rounded(56, 136, 10, 20, 1), "#3C6087")
-    out += path(rounded(36, 153, 16, 7, 3) + " " + rounded(54, 153, 16, 7, 3), "#373D42")
-    out += path(rounded(32, 96, 42, 44, 7), "#E52817")
-    out += path("M46,97 V139 M60,97 V139 M33,111 H73 M33,126 H73", stroke="#8A1A10", width=1.8)
+    out += path(rounded(40, 136, 10, 20, 2) + " " + rounded(56, 136, 10, 20, 2), "#000000", "#4C7DA8", 1.6)
+    out += path(rounded(36, 153, 16, 7, 3) + " " + rounded(54, 153, 16, 7, 3), "#000000", "#A2A4A6", 1.6)
+    out += path(rounded(32, 96, 42, 44, 7), "#000000", "#E52817", 2)
+    out += path("M46,97 V139 M60,97 V139 M33,111 H73 M33,126 H73", stroke="#8A1A10", width=1.2)
     out += '<g id="head">\n'
-    out += circle(39.5, 75, 3.6, "#CDA27A") + circle(66.5, 75, 3.6, "#CDA27A")
-    out += circle(38.6, 75, 1.5, "#B0834F") + circle(67.4, 75, 1.5, "#B0834F")
-    out += path(rounded(39, 64, 28, 28, 7), "#CDA27A")
-    k = 7 * K
-    out += path("M39,80 H67 V85 C67,%s %s,92 60,92 H46 C%s,92 39,%s 39,85z" % (n(85 + k), n(60 + k), n(46 - k), n(85 + k)), "#7A6352")
-    out += line(50, 86, 56, 86, "#4A2A10", 2)
-    out += '<g id="eyes_open">\n' + circle(47, 73, 2, "#000000") + circle(59, 73, 2, "#000000") + "</g>\n"
-    out += '<g id="eyes_shut">\n' + line(45, 73, 49, 73, "#000000", 1.5) + line(57, 73, 61, 73, "#000000", 1.5) + "</g>\n"
-    out += path("M36,66 C36,55 43,50 53,50 C63,50 70,55 70,66z", "#E52817")
-    out += path(rounded(35, 63, 36, 5, 2.5), "#8A1A10")
-    out += '<g id="pom">\n' + circle(53, 49, 4, "#E6E7E8") + "</g>\n"
+    out += circle(39.5, 75, 3.4, "none", "#CDA27A", 1.4) + circle(66.5, 75, 3.4, "none", "#CDA27A", 1.4)
+    out += path(rounded(39, 64, 28, 28, 7), "#000000", "#CDA27A", 1.8)
+    k = 6 * K
+    out += path("M40,80 H66 V85 C66,%s %s,91 60,91 H46 C%s,91 40,%s 40,85z" % (n(85 + k), n(60 + k), n(46 - k), n(85 + k)), "none", "#7A6352", 1.4)
+    out += line(50, 86, 56, 86, "#CDA27A", 1.4)
+    out += '<g id="eyes_open">\n' + circle(47, 73, 1.4, "#E6E7E8") + circle(59, 73, 1.4, "#E6E7E8") + "</g>\n"
+    out += '<g id="eyes_shut">\n' + line(45, 73, 49, 73, "#E6E7E8", 1.3) + line(57, 73, 61, 73, "#E6E7E8", 1.3) + "</g>\n"
+    out += path("M36,65 C36,55 43,50 53,50 C63,50 70,55 70,65z", "#000000", "#E52817", 1.8)
+    out += path(rounded(35, 63, 36, 5, 2.5), "#000000", "#E52817", 1.4)
+    out += '<g id="pom">\n' + circle(53, 48, 3.6, "#000000", "#E6E7E8", 1.4) + "</g>\n"
     return out + "</g>\n</g>\n"
 
 
@@ -116,32 +115,33 @@ def chainsaw():
         for p in range(6):
             out += '<g id="teeth_%d">' % p + path(chain_path(*CHAIN, 5, p), stroke=side(3), width=1.4).rstrip("\n") + "</g>\n"
         out += "</g>\n"
-    out += path(rounded(92, 94, 46, 36, 9), "#E52817")
-    out += circle(113, 112, 10, "#000000", "#373D42", 2)
+    out += path(rounded(92, 94, 46, 36, 9), "#000000", "#E52817", 2)
+    out += path("M98,124 H132", stroke="#E52817", width=1)
+    out += circle(113, 112, 10, "#000000", "#A2A4A6", 1.4)
     out += '<g id="starter">\n' + path("M113,106 V109 M118.2,115 L115.6,113.5 M107.8,115 L110.4,113.5", stroke="#E6E7E8", width=1.6, cap="round") + "</g>\n"
-    out += path("M126,103 H134 M126,108 H134", stroke="#000000", width=2.5)
+    out += path("M126,103 H134 M126,108 H134", stroke="#A2A4A6", width=1.2)
     k = 4 * K
     cap_top = "M134,104 V102 C134,%s %s,98 138,98 H144 C%s,98 148,%s 148,102 V104" % (n(102 - k), n(138 - k), n(144 + k), n(102 - k))
     cap_bot = "M134,120 V122 C134,%s %s,126 138,126 H144 C%s,126 148,%s 148,122 V120" % (n(122 + k), n(138 - k), n(144 + k), n(122 + k))
-    out += '<g id="plate_mid">\n' + path("M134,102 H148 V122 H134z", "#2A2E32") + path("M134,102 V122 M148,102 V122", stroke="#A2A4A6", width=1.4) + "</g>\n"
-    out += '<g id="plate_top">\n' + path(cap_top + "z", "#2A2E32") + path(cap_top, stroke="#A2A4A6", width=1.4) + "</g>\n"
-    out += '<g id="plate_bot">\n' + path(cap_bot + "z", "#2A2E32") + path(cap_bot, stroke="#A2A4A6", width=1.4) + "</g>\n"
+    out += '<g id="plate_mid">\n' + path("M134,102 H148 V122 H134z", "#000000") + path("M134,102 V122 M148,102 V122", stroke="#A2A4A6", width=1.4) + "</g>\n"
+    out += '<g id="plate_top">\n' + path(cap_top + "z", "#000000") + path(cap_top, stroke="#A2A4A6", width=1.4) + "</g>\n"
+    out += '<g id="plate_bot">\n' + path(cap_bot + "z", "#000000") + path(cap_bot, stroke="#A2A4A6", width=1.4) + "</g>\n"
     return out + "</g>\n"
 
 
 def arms():
     out = ""
     for k, (sx, sy, gx, gy) in enumerate([(68, 101, 112.5, 78.5), (70, 118, 91, 116)], 1):
-        out += '<g id="arm_%d">\n' % k + line(sx, sy, gx, gy, "#E52817", 5) + "</g>\n"
-        out += '<g id="hand_%d">\n' % k + circle(gx, gy, 3.4, "#CDA27A") + "</g>\n"
+        out += '<g id="arm_%d">\n' % k + line(sx, sy, gx, gy, "#E52817", 2.4) + "</g>\n"
+        out += '<g id="hand_%d">\n' % k + circle(gx, gy, 3, "#000000", "#CDA27A", 1.4) + "</g>\n"
     return out
 
 
 def log():
-    out = '<g id="log">\n' + circle(356, 104, 52, "#B0834F", "#4A2A10", 5)
-    for r in (39, 26, 13):
-        out += circle(356, 104, r, "none", "#8A653C", 1.6)
-    return out + path("M356,104 L392,76", stroke="#4A2A10", width=1.6) + "</g>\n"
+    out = '<g id="log">\n' + circle(356, 104, 52, "#000000", "#B0834F", 2.2) + circle(356, 104, 48, "none", "#4A2A10", 1.2)
+    for r in (36, 24, 12):
+        out += circle(356, 104, r, "none", "#8A653C", 1.2)
+    return out + path("M356,104 L390,78", stroke="#8A653C", width=1.2) + "</g>\n"
 
 
 def text_mark(name, x, top, colour):
@@ -151,7 +151,8 @@ def text_mark(name, x, top, colour):
 
 def markup():
     out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
-    out += line(0, 160.5, 480, 160.5, "#373D42", 1.5, None)
+    out += line(0, 160.5, 480, 160.5, "#A2A4A6", 1.5, None)
+    out += path(" ".join("M%d,169 L%d,163" % (x, x + 6) for x in range(0, 476, 10)), stroke="#373D42", width=1.1)
     out += '<g id="pile">\n' + path("M296,160 C%s,%s %s,%s 364,160z" % (n(296 + 68 / 3), n(160 - 56 / 3), n(364 - 68 / 3), n(160 - 56 / 3)), "#CDA27A") + "</g>\n"
     out += lumberjack() + chainsaw() + arms() + log()
     for k in range(CHIPS):

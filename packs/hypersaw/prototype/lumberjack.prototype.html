@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hypersaw T1 prototype</title>
+<!-- PROTOTYPE, throwaway: four takes on hypersaw's T1 page (the lumberjack concept), switchable with ?variant=A..D
+     and the bar at the bottom. A is the current picture, animated the way hypersaw.cpp animates it. B to D are new.
+     The screen is the unit's 480x224 T1, black, knob row under the line at 172.5. Open this file in a browser. -->
+<style>
+  :root { --ink: #e6e7e8; --dim: #8b8e92; --bg: #121314; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 110px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .note { color: var(--dim); margin: 0 0 16px; max-width: 70ch; }
+  .unit { background: #2a2c2f; border-radius: 22px; padding: 22px; display: inline-block; max-width: 100%; box-sizing: border-box; }
+  #screen { display: block; width: 960px; max-width: 100%; height: auto; background: #000; border-radius: 6px; image-rendering: pixelated; }
+  #grid { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1004px; }
+  #grid figure { margin: 0; background: #2a2c2f; border-radius: 14px; padding: 10px; }
+  #grid figcaption { color: var(--ink); font-weight: 600; margin: 0 0 6px 2px; }
+  #grid svg { display: block; width: 100%; height: auto; background: #000; border-radius: 4px; }
+  @media (max-width: 700px) { #grid { grid-template-columns: 1fr; } }
+  .controls { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 10px 18px; margin-top: 18px; max-width: 1004px; }
+  .controls label { display: flex; flex-direction: column; gap: 2px; color: var(--dim); }
+  .controls label b { color: var(--ink); font-weight: 500; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  button.chip { background: #24272a; color: var(--ink); border: 1px solid #3a3e42; border-radius: 999px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  button.chip:hover { border-color: #6b7075; }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+  .proto-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
+    background: #fff; color: #111; border-radius: 999px; padding: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-weight: 600; z-index: 9; }
+  .proto-bar button { border: 0; background: #111; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+  .proto-bar span { padding: 0 12px; min-width: 210px; text-align: center; }
+  @media (max-width: 700px) { .controls { grid-template-columns: repeat(2, 1fr); } .unit { padding: 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>hypersaw T1: lumberjack options</h1>
+  <p class="note" id="about"></p>
+  <div class="unit" id="single"><svg id="screen" viewBox="0 0 480 224" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="grid"></div>
+  <div class="row">
+    <label class="toggle"><input type="checkbox" id="held" checked> keys held (or hold space)</label>
+    <label class="toggle"><input type="checkbox" id="shift"> shift (knob row shows sub, noise, cutoff, stack)</label>
+  </div>
+  <div class="controls" id="controls"></div>
+  <div class="row" id="presets"><span style="color:var(--dim)">presets:</span></div>
+</main>
+<div class="proto-bar" role="group" aria-label="prototype variant">
+  <button id="prev" aria-label="previous variant">&lsaquo;</button><span id="label"></span><button id="next" aria-label="next variant">&rsaquo;</button>
+</div>
+<script>
+const PRESETS = [["anthem", [55, 60, 70, 7, 25, 5, 85, 40]], ["kawaii pluck", [30, 45, 55, 5, 10, 0, 70, 60]], ["wide pad", [65, 70, 100, 7, 15, 8, 55, 0]], ["hoover", [85, 80, 90, 7, 40, 5, 75, 70]], ["funk stab", [30, 50, 50, 5, 25, 0, 55, 40]], ["glide lead", [40, 45, 30, 7, 30, 0, 85, 25]], ["sub bass", [12, 20, 10, 3, 85, 0, 30, 0]], ["glass pad", [60, 70, 100, 7, 10, 15, 70, 100]], ["funk keys", [25, 40, 45, 5, 20, 0, 90, 20]], ["kawaii bell", [20, 30, 70, 3, 0, 0, 95, 100]], ["dark drone", [100, 100, 100, 7, 60, 10, 20, 0]], ["lofi saw", [5, 10, 20, 1, 30, 25, 45, 0]]];
+const CURRENT = "<g id=\"rig\">\n<g id=\"bar_0\">\n<path fill=\"#000000\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_6\">\n<path fill=\"#000000\" stroke=\"#B0834F\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#B0834F\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_1\">\n<path fill=\"#000000\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_5\">\n<path fill=\"#000000\" stroke=\"#B0834F\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#B0834F\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_2\">\n<path fill=\"#000000\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#4C7DA8\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_4\">\n<path fill=\"#000000\" stroke=\"#B0834F\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#B0834F\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<g id=\"bar_3\">\n<g id=\"chain_0\"><g id=\"chain_top_0\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,97.1 L202.2,91.7 L202.2,97.1 L202.2,97.1 L223.8,91.7 L223.8,97.1 L223.8,97.1 L245.4,91.7 L245.4,97.1 L245.4,97.1 L267,91.7 L267,97.1 L267,97.1 L288.6,91.7 L288.6,97.1 L288.6,97.1 L310.2,91.7 L310.2,97.1 L310.2,97.1 L331.8,91.7 L331.8,97.1 L331.8,97.1 L353.4,91.7 L353.4,97.1 L353.4,97.1 L375,91.7 L375,97.1 L375,97.1 L396.6,91.7 L396.6,97.1 L396.6,97.1 L403.8,95.3\"/></g><g id=\"chain_bot_0\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,122.3 L202.2,116.9 L202.2,116.9 L202.2,122.3 L223.8,116.9 L223.8,116.9 L223.8,122.3 L245.4,116.9 L245.4,116.9 L245.4,122.3 L267,116.9 L267,116.9 L267,122.3 L288.6,116.9 L288.6,116.9 L288.6,122.3 L310.2,116.9 L310.2,116.9 L310.2,122.3 L331.8,116.9 L331.8,116.9 L331.8,122.3 L353.4,116.9 L353.4,116.9 L353.4,122.3 L375,116.9 L375,116.9 L375,122.3 L396.6,116.9 L396.6,116.9 L396.6,122.3 L403.8,120.5\"/></g></g>\n<g id=\"chain_1\"><g id=\"chain_top_1\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,92.6 L184.2,91.7 L184.2,97.1 L184.2,97.1 L205.8,91.7 L205.8,97.1 L205.8,97.1 L227.4,91.7 L227.4,97.1 L227.4,97.1 L249,91.7 L249,97.1 L249,97.1 L270.6,91.7 L270.6,97.1 L270.6,97.1 L292.2,91.7 L292.2,97.1 L292.2,97.1 L313.8,91.7 L313.8,97.1 L313.8,97.1 L335.4,91.7 L335.4,97.1 L335.4,97.1 L357,91.7 L357,97.1 L357,97.1 L378.6,91.7 L378.6,97.1 L378.6,97.1 L400.2,91.7 L400.2,97.1 L400.2,97.1 L403.8,96.2\"/></g><g id=\"chain_bot_1\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,117.8 L184.2,116.9 L184.2,116.9 L184.2,122.3 L205.8,116.9 L205.8,116.9 L205.8,122.3 L227.4,116.9 L227.4,116.9 L227.4,122.3 L249,116.9 L249,116.9 L249,122.3 L270.6,116.9 L270.6,116.9 L270.6,122.3 L292.2,116.9 L292.2,116.9 L292.2,122.3 L313.8,116.9 L313.8,116.9 L313.8,122.3 L335.4,116.9 L335.4,116.9 L335.4,122.3 L357,116.9 L357,116.9 L357,122.3 L378.6,116.9 L378.6,116.9 L378.6,122.3 L400.2,116.9 L400.2,116.9 L400.2,122.3 L403.8,121.4\"/></g></g>\n<g id=\"chain_2\"><g id=\"chain_top_2\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,93.5 L187.8,91.7 L187.8,97.1 L187.8,97.1 L209.4,91.7 L209.4,97.1 L209.4,97.1 L231,91.7 L231,97.1 L231,97.1 L252.6,91.7 L252.6,97.1 L252.6,97.1 L274.2,91.7 L274.2,97.1 L274.2,97.1 L295.8,91.7 L295.8,97.1 L295.8,97.1 L317.4,91.7 L317.4,97.1 L317.4,97.1 L339,91.7 L339,97.1 L339,97.1 L360.6,91.7 L360.6,97.1 L360.6,97.1 L382.2,91.7 L382.2,97.1 L382.2,97.1 L403.8,91.7 L403.8,97.1\"/></g><g id=\"chain_bot_2\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,118.7 L187.8,116.9 L187.8,116.9 L187.8,122.3 L209.4,116.9 L209.4,116.9 L209.4,122.3 L231,116.9 L231,116.9 L231,122.3 L252.6,116.9 L252.6,116.9 L252.6,122.3 L274.2,116.9 L274.2,116.9 L274.2,122.3 L295.8,116.9 L295.8,116.9 L295.8,122.3 L317.4,116.9 L317.4,116.9 L317.4,122.3 L339,116.9 L339,116.9 L339,122.3 L360.6,116.9 L360.6,116.9 L360.6,122.3 L382.2,116.9 L382.2,116.9 L382.2,122.3 L403.8,116.9 L403.8,116.9\"/></g></g>\n<g id=\"chain_3\"><g id=\"chain_top_3\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,94.4 L191.4,91.7 L191.4,97.1 L191.4,97.1 L213,91.7 L213,97.1 L213,97.1 L234.6,91.7 L234.6,97.1 L234.6,97.1 L256.2,91.7 L256.2,97.1 L256.2,97.1 L277.8,91.7 L277.8,97.1 L277.8,97.1 L299.4,91.7 L299.4,97.1 L299.4,97.1 L321,91.7 L321,97.1 L321,97.1 L342.6,91.7 L342.6,97.1 L342.6,97.1 L364.2,91.7 L364.2,97.1 L364.2,97.1 L385.8,91.7 L385.8,97.1 L385.8,97.1 L403.8,92.6\"/></g><g id=\"chain_bot_3\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,119.6 L191.4,116.9 L191.4,116.9 L191.4,122.3 L213,116.9 L213,116.9 L213,122.3 L234.6,116.9 L234.6,116.9 L234.6,122.3 L256.2,116.9 L256.2,116.9 L256.2,122.3 L277.8,116.9 L277.8,116.9 L277.8,122.3 L299.4,116.9 L299.4,116.9 L299.4,122.3 L321,116.9 L321,116.9 L321,122.3 L342.6,116.9 L342.6,116.9 L342.6,122.3 L364.2,116.9 L364.2,116.9 L364.2,122.3 L385.8,116.9 L385.8,116.9 L385.8,122.3 L403.8,117.8\"/></g></g>\n<g id=\"chain_4\"><g id=\"chain_top_4\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,95.3 L195,91.7 L195,97.1 L195,97.1 L216.6,91.7 L216.6,97.1 L216.6,97.1 L238.2,91.7 L238.2,97.1 L238.2,97.1 L259.8,91.7 L259.8,97.1 L259.8,97.1 L281.4,91.7 L281.4,97.1 L281.4,97.1 L303,91.7 L303,97.1 L303,97.1 L324.6,91.7 L324.6,97.1 L324.6,97.1 L346.2,91.7 L346.2,97.1 L346.2,97.1 L367.8,91.7 L367.8,97.1 L367.8,97.1 L389.4,91.7 L389.4,97.1 L389.4,97.1 L403.8,93.5\"/></g><g id=\"chain_bot_4\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,120.5 L195,116.9 L195,116.9 L195,122.3 L216.6,116.9 L216.6,116.9 L216.6,122.3 L238.2,116.9 L238.2,116.9 L238.2,122.3 L259.8,116.9 L259.8,116.9 L259.8,122.3 L281.4,116.9 L281.4,116.9 L281.4,122.3 L303,116.9 L303,116.9 L303,122.3 L324.6,116.9 L324.6,116.9 L324.6,122.3 L346.2,116.9 L346.2,116.9 L346.2,122.3 L367.8,116.9 L367.8,116.9 L367.8,122.3 L389.4,116.9 L389.4,116.9 L389.4,122.3 L403.8,118.7\"/></g></g>\n<g id=\"chain_5\"><g id=\"chain_top_5\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,97.1 L180.6,96.2 L198.6,91.7 L198.6,97.1 L198.6,97.1 L220.2,91.7 L220.2,97.1 L220.2,97.1 L241.8,91.7 L241.8,97.1 L241.8,97.1 L263.4,91.7 L263.4,97.1 L263.4,97.1 L285,91.7 L285,97.1 L285,97.1 L306.6,91.7 L306.6,97.1 L306.6,97.1 L328.2,91.7 L328.2,97.1 L328.2,97.1 L349.8,91.7 L349.8,97.1 L349.8,97.1 L371.4,91.7 L371.4,97.1 L371.4,97.1 L393,91.7 L393,97.1 L393,97.1 L403.8,94.4\"/></g><g id=\"chain_bot_5\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M180.6,116.9 L180.6,121.4 L198.6,116.9 L198.6,116.9 L198.6,122.3 L220.2,116.9 L220.2,116.9 L220.2,122.3 L241.8,116.9 L241.8,116.9 L241.8,122.3 L263.4,116.9 L263.4,116.9 L263.4,122.3 L285,116.9 L285,116.9 L285,122.3 L306.6,116.9 L306.6,116.9 L306.6,122.3 L328.2,116.9 L328.2,116.9 L328.2,122.3 L349.8,116.9 L349.8,116.9 L349.8,122.3 L371.4,116.9 L371.4,116.9 L371.4,122.3 L393,116.9 L393,116.9 L393,122.3 L403.8,119.6\"/></g></g>\n<g id=\"stack_0\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,89 L191.4,85.4 L191.4,89 L191.4,89 L202.2,85.4 L202.2,89 L202.2,89 L213,85.4 L213,89 L213,89 L223.8,85.4 L223.8,89 L223.8,89 L234.6,85.4 L234.6,89 L234.6,89 L245.4,85.4 L245.4,89 L245.4,89 L256.2,85.4 L256.2,89 L256.2,89 L267,85.4 L267,89 L267,89 L277.8,85.4 L277.8,89 L277.8,89 L288.6,85.4 L288.6,89 L288.6,89 L299.4,85.4 L299.4,89 L299.4,89 L310.2,85.4 L310.2,89 L310.2,89 L321,85.4 L321,89 L321,89 L331.8,85.4 L331.8,89 L331.8,89 L342.6,85.4 L342.6,89 L342.6,89 L353.4,85.4 L353.4,89 L353.4,89 L364.2,85.4 L364.2,89 L364.2,89 L375,85.4 L375,89 L375,89 L385.8,85.4 L385.8,89 L385.8,89 L396.6,85.4 L396.6,89 L396.6,89 L403.8,86.6\"/></g>\n<g id=\"stack_1\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,86 L182.4,85.4 L182.4,89 L182.4,89 L193.2,85.4 L193.2,89 L193.2,89 L204,85.4 L204,89 L204,89 L214.8,85.4 L214.8,89 L214.8,89 L225.6,85.4 L225.6,89 L225.6,89 L236.4,85.4 L236.4,89 L236.4,89 L247.2,85.4 L247.2,89 L247.2,89 L258,85.4 L258,89 L258,89 L268.8,85.4 L268.8,89 L268.8,89 L279.6,85.4 L279.6,89 L279.6,89 L290.4,85.4 L290.4,89 L290.4,89 L301.2,85.4 L301.2,89 L301.2,89 L312,85.4 L312,89 L312,89 L322.8,85.4 L322.8,89 L322.8,89 L333.6,85.4 L333.6,89 L333.6,89 L344.4,85.4 L344.4,89 L344.4,89 L355.2,85.4 L355.2,89 L355.2,89 L366,85.4 L366,89 L366,89 L376.8,85.4 L376.8,89 L376.8,89 L387.6,85.4 L387.6,89 L387.6,89 L398.4,85.4 L398.4,89 L398.4,89 L403.8,87.2\"/></g>\n<g id=\"stack_2\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,86.6 L184.2,85.4 L184.2,89 L184.2,89 L195,85.4 L195,89 L195,89 L205.8,85.4 L205.8,89 L205.8,89 L216.6,85.4 L216.6,89 L216.6,89 L227.4,85.4 L227.4,89 L227.4,89 L238.2,85.4 L238.2,89 L238.2,89 L249,85.4 L249,89 L249,89 L259.8,85.4 L259.8,89 L259.8,89 L270.6,85.4 L270.6,89 L270.6,89 L281.4,85.4 L281.4,89 L281.4,89 L292.2,85.4 L292.2,89 L292.2,89 L303,85.4 L303,89 L303,89 L313.8,85.4 L313.8,89 L313.8,89 L324.6,85.4 L324.6,89 L324.6,89 L335.4,85.4 L335.4,89 L335.4,89 L346.2,85.4 L346.2,89 L346.2,89 L357,85.4 L357,89 L357,89 L367.8,85.4 L367.8,89 L367.8,89 L378.6,85.4 L378.6,89 L378.6,89 L389.4,85.4 L389.4,89 L389.4,89 L400.2,85.4 L400.2,89 L400.2,89 L403.8,87.8\"/></g>\n<g id=\"stack_3\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,87.2 L186,85.4 L186,89 L186,89 L196.8,85.4 L196.8,89 L196.8,89 L207.6,85.4 L207.6,89 L207.6,89 L218.4,85.4 L218.4,89 L218.4,89 L229.2,85.4 L229.2,89 L229.2,89 L240,85.4 L240,89 L240,89 L250.8,85.4 L250.8,89 L250.8,89 L261.6,85.4 L261.6,89 L261.6,89 L272.4,85.4 L272.4,89 L272.4,89 L283.2,85.4 L283.2,89 L283.2,89 L294,85.4 L294,89 L294,89 L304.8,85.4 L304.8,89 L304.8,89 L315.6,85.4 L315.6,89 L315.6,89 L326.4,85.4 L326.4,89 L326.4,89 L337.2,85.4 L337.2,89 L337.2,89 L348,85.4 L348,89 L348,89 L358.8,85.4 L358.8,89 L358.8,89 L369.6,85.4 L369.6,89 L369.6,89 L380.4,85.4 L380.4,89 L380.4,89 L391.2,85.4 L391.2,89 L391.2,89 L402,85.4 L402,89 L402,89 L403.8,88.4\"/></g>\n<g id=\"stack_4\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,87.8 L187.8,85.4 L187.8,89 L187.8,89 L198.6,85.4 L198.6,89 L198.6,89 L209.4,85.4 L209.4,89 L209.4,89 L220.2,85.4 L220.2,89 L220.2,89 L231,85.4 L231,89 L231,89 L241.8,85.4 L241.8,89 L241.8,89 L252.6,85.4 L252.6,89 L252.6,89 L263.4,85.4 L263.4,89 L263.4,89 L274.2,85.4 L274.2,89 L274.2,89 L285,85.4 L285,89 L285,89 L295.8,85.4 L295.8,89 L295.8,89 L306.6,85.4 L306.6,89 L306.6,89 L317.4,85.4 L317.4,89 L317.4,89 L328.2,85.4 L328.2,89 L328.2,89 L339,85.4 L339,89 L339,89 L349.8,85.4 L349.8,89 L349.8,89 L360.6,85.4 L360.6,89 L360.6,89 L371.4,85.4 L371.4,89 L371.4,89 L382.2,85.4 L382.2,89 L382.2,89 L393,85.4 L393,89 L393,89 L403.8,85.4 L403.8,89\"/></g>\n<g id=\"stack_5\"><path fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.08\" d=\"M180.6,89 L180.6,88.4 L189.6,85.4 L189.6,89 L189.6,89 L200.4,85.4 L200.4,89 L200.4,89 L211.2,85.4 L211.2,89 L211.2,89 L222,85.4 L222,89 L222,89 L232.8,85.4 L232.8,89 L232.8,89 L243.6,85.4 L243.6,89 L243.6,89 L254.4,85.4 L254.4,89 L254.4,89 L265.2,85.4 L265.2,89 L265.2,89 L276,85.4 L276,89 L276,89 L286.8,85.4 L286.8,89 L286.8,89 L297.6,85.4 L297.6,89 L297.6,89 L308.4,85.4 L308.4,89 L308.4,89 L319.2,85.4 L319.2,89 L319.2,89 L330,85.4 L330,89 L330,89 L340.8,85.4 L340.8,89 L340.8,89 L351.6,85.4 L351.6,89 L351.6,89 L362.4,85.4 L362.4,89 L362.4,89 L373.2,85.4 L373.2,89 L373.2,89 L384,85.4 L384,89 L384,89 L394.8,85.4 L394.8,89 L394.8,89 L403.8,86\"/></g>\n<path fill=\"#000000\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" d=\"M181.5,97.1 L402.9,97.1C408.37,97.1 412.8,101.53 412.8,107 L412.8,107C412.8,112.47 408.37,116.9 402.9,116.9 L181.5,116.9C176.03,116.9 171.6,112.47 171.6,107 L171.6,107C171.6,101.53 176.03,97.1 181.5,97.1z\"/>\n<circle fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" cx=\"402.9\" cy=\"107\" r=\"2.7\"/>\n</g>\n<path fill=\"none\" stroke=\"#A2A4A6\" stroke-width=\"2.7\" stroke-linecap=\"round\" d=\"M108.6,94.4 L90.6,94.4 C87.63,94.4 85.2,96.83 85.2,99.8 L85.2,117.8 C85.2,120.77 87.63,123.2 90.6,123.2 L108.6,123.2\"/>\n<path fill=\"none\" stroke=\"#A2A4A6\" stroke-width=\"2.7\" stroke-linecap=\"round\" d=\"M117.6,78.2 C121.2,54.8 155.4,53 160.8,78.2\"/>\n<line fill=\"none\" stroke=\"#A2A4A6\" stroke-width=\"2.7\" stroke-linecap=\"round\" x1=\"166.2\" y1=\"80\" x2=\"171.6\" y2=\"62\"/>\n<path fill=\"#E52817\" d=\"M117.6,78.2 L157.2,78.2C163.16,78.2 168,83.04 168,89 L168,117.8C168,123.76 163.16,128.6 157.2,128.6 L117.6,128.6C111.64,128.6 106.8,123.76 106.8,117.8 L106.8,89C106.8,83.04 111.64,78.2 117.6,78.2z\"/>\n<circle fill=\"#000000\" stroke=\"#373D42\" stroke-width=\"1.8\" cx=\"128.4\" cy=\"103.4\" r=\"11.7\"/>\n<g id=\"starter\">\n<line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" stroke-linecap=\"round\" x1=\"128.4\" y1=\"96.2\" x2=\"128.4\" y2=\"99.8\"/>\n<line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" stroke-linecap=\"round\" x1=\"134.61\" y1=\"107\" x2=\"131.55\" y2=\"105.2\"/>\n<line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.35\" stroke-linecap=\"round\" x1=\"122.19\" y1=\"107\" x2=\"125.25\" y2=\"105.2\"/>\n</g>\n<circle fill=\"#E6E7E8\" cx=\"128.4\" cy=\"103.4\" r=\"1.8\"/>\n<line fill=\"none\" stroke=\"#000000\" stroke-width=\"3.6\" stroke-linecap=\"round\" x1=\"151.8\" y1=\"87.2\" x2=\"159\" y2=\"87.2\"/>\n<line fill=\"none\" stroke=\"#000000\" stroke-width=\"3.6\" stroke-linecap=\"round\" x1=\"151.8\" y1=\"94.4\" x2=\"159\" y2=\"94.4\"/>\n<path fill=\"#2A2E32\" stroke=\"#A2A4A6\" stroke-width=\"1.35\" d=\"M168,90.8 L175.2,90.8C177.69,90.8 179.7,92.81 179.7,95.3 L179.7,118.7C179.7,121.19 177.69,123.2 175.2,123.2 L168,123.2C165.51,123.2 163.5,121.19 163.5,118.7 L163.5,95.3C163.5,92.81 165.51,90.8 168,90.8z\"/>\n<circle fill=\"#A2A4A6\" cx=\"171.6\" cy=\"107\" r=\"1.8\"/>\n<path fill=\"#3C6087\" d=\"M32.5,126 L43.5,126C44.11,126 44.6,126.49 44.6,127.1 L44.6,160.1C44.6,160.71 44.11,161.2 43.5,161.2 L32.5,161.2C31.89,161.2 31.4,160.71 31.4,160.1 L31.4,127.1C31.4,126.49 31.89,126 32.5,126zM52.3,126 L63.3,126C63.91,126 64.4,126.49 64.4,127.1 L64.4,160.1C64.4,160.71 63.91,161.2 63.3,161.2 L52.3,161.2C51.69,161.2 51.2,160.71 51.2,160.1 L51.2,127.1C51.2,126.49 51.69,126 52.3,126z\"/>\n<path fill=\"#373D42\" d=\"M30.3,159 L43.5,159C45.32,159 46.8,160.48 46.8,162.3 L46.8,165.6C46.8,167.42 45.32,168.9 43.5,168.9 L30.3,168.9C28.48,168.9 27,167.42 27,165.6 L27,162.3C27,160.48 28.48,159 30.3,159zM52.3,159 L65.5,159C67.32,159 68.8,160.48 68.8,162.3 L68.8,165.6C68.8,167.42 67.32,168.9 65.5,168.9 L52.3,168.9C50.48,168.9 49,167.42 49,165.6 L49,162.3C49,160.48 50.48,159 52.3,159z\"/>\n<path fill=\"#E52817\" d=\"M33.6,73.2 L64.4,73.2C69.26,73.2 73.2,77.14 73.2,82 L73.2,119.4C73.2,124.26 69.26,128.2 64.4,128.2 L33.6,128.2C28.74,128.2 24.8,124.26 24.8,119.4 L24.8,82C24.8,77.14 28.74,73.2 33.6,73.2z\"/>\n<line fill=\"none\" stroke=\"#8A1A10\" stroke-width=\"2.2\" x1=\"38\" y1=\"74.3\" x2=\"38\" y2=\"127.1\"/>\n<line fill=\"none\" stroke=\"#8A1A10\" stroke-width=\"2.2\" x1=\"57.8\" y1=\"74.3\" x2=\"57.8\" y2=\"127.1\"/>\n<line fill=\"none\" stroke=\"#8A1A10\" stroke-width=\"2.2\" x1=\"25.9\" y1=\"90.8\" x2=\"72.1\" y2=\"90.8\"/>\n<line fill=\"none\" stroke=\"#8A1A10\" stroke-width=\"2.2\" x1=\"25.9\" y1=\"110.6\" x2=\"72.1\" y2=\"110.6\"/>\n<path fill=\"#373D42\" d=\"M25.9,121.6 L72.1,121.6C72.71,121.6 73.2,122.09 73.2,122.7 L73.2,126C73.2,126.61 72.71,127.1 72.1,127.1 L25.9,127.1C25.29,127.1 24.8,126.61 24.8,126 L24.8,122.7C24.8,122.09 25.29,121.6 25.9,121.6z\"/>\n<g id=\"head\">\n<path fill=\"#CDA27A\" d=\"M41.3,35.8 L56.7,35.8C60.95,35.8 64.4,39.25 64.4,43.5 L64.4,58.9C64.4,63.15 60.95,66.6 56.7,66.6 L41.3,66.6C37.05,66.6 33.6,63.15 33.6,58.9 L33.6,43.5C33.6,39.25 37.05,35.8 41.3,35.8z\"/>\n<path fill=\"#7A6352\" d=\"M33.6,55.6 L64.4,55.6 L64.4,58.9 C64.4,63.3 61.1,66.6 56.7,66.6 L41.3,66.6 C36.9,66.6 33.6,63.3 33.6,58.9z\"/>\n<line fill=\"none\" stroke=\"#4A2A10\" stroke-width=\"2.2\" stroke-linecap=\"round\" x1=\"45.7\" y1=\"60\" x2=\"52.3\" y2=\"60\"/>\n<g id=\"eyes_open\">\n<circle fill=\"#000000\" cx=\"42.4\" cy=\"46.8\" r=\"2.2\"/>\n<circle fill=\"#000000\" cx=\"55.6\" cy=\"46.8\" r=\"2.2\"/>\n</g>\n<g id=\"eyes_shut\">\n<line fill=\"none\" stroke=\"#000000\" stroke-width=\"1.65\" stroke-linecap=\"round\" x1=\"40.2\" y1=\"46.8\" x2=\"44.6\" y2=\"46.8\"/>\n<line fill=\"none\" stroke=\"#000000\" stroke-width=\"1.65\" stroke-linecap=\"round\" x1=\"53.4\" y1=\"46.8\" x2=\"57.8\" y2=\"46.8\"/>\n</g>\n<path fill=\"#E52817\" d=\"M30.3,38 C30.3,25.9 38,20.4 49,20.4 C60,20.4 67.7,25.9 67.7,38z\"/>\n<path fill=\"#8A1A10\" d=\"M31.95,34.7 L66.05,34.7C67.57,34.7 68.8,35.93 68.8,37.45 L68.8,37.45C68.8,38.97 67.57,40.2 66.05,40.2 L31.95,40.2C30.43,40.2 29.2,38.97 29.2,37.45 L29.2,37.45C29.2,35.93 30.43,34.7 31.95,34.7z\"/>\n<g id=\"pom\">\n<circle fill=\"#E6E7E8\" cx=\"49\" cy=\"19.3\" r=\"4.4\"/>\n</g>\n</g>\n<line fill=\"none\" stroke=\"#E52817\" stroke-width=\"5.5\" stroke-linecap=\"round\" x1=\"29.2\" y1=\"79.8\" x2=\"96\" y2=\"108.8\"/>\n<circle fill=\"#CDA27A\" cx=\"96\" cy=\"108.8\" r=\"3.3\"/>\n<line fill=\"none\" stroke=\"#E52817\" stroke-width=\"5.5\" stroke-linecap=\"round\" x1=\"68.8\" y1=\"79.8\" x2=\"139.2\" y2=\"65.6\"/>\n<circle fill=\"#CDA27A\" cx=\"139.2\" cy=\"65.6\" r=\"3.3\"/>\n</g>\n<g id=\"dust_0\"><line fill=\"none\" stroke=\"#E8503F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_1\"><line fill=\"none\" stroke=\"#C9914F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_2\"><line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_3\"><line fill=\"none\" stroke=\"#E8503F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_4\"><line fill=\"none\" stroke=\"#C9914F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_5\"><line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_6\"><line fill=\"none\" stroke=\"#E8503F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_7\"><line fill=\"none\" stroke=\"#C9914F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_8\"><line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_9\"><line fill=\"none\" stroke=\"#E8503F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_10\"><line fill=\"none\" stroke=\"#C9914F\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n<g id=\"dust_11\"><line fill=\"none\" stroke=\"#E6E7E8\" stroke-width=\"1.5\" stroke-linecap=\"round\" x1=\"139\" y1=\"77\" x2=\"136\" y2=\"79\"/></g>\n";
+const OFF = [-0.11002313, -0.06288439, -0.01952356, 0, 0.01991221, 0.06216538, 0.10745242];
+const ORDER = [3, 4, 2, 5, 1, 6, 0];
+const NAMES = ["detune", "mix", "spread", "saws", "sub", "noise", "cutoff", "stack"];
+const RANGE = [[0, 100], [0, 100], [0, 100], [1, 7], [0, 100], [0, 100], [0, 100], [0, 100]];
+const VALUE_COLOURS = ["#3C6087", "#8A653C", "#A2A4A6", "#E52817"];
+const SIDE = i => (i === 3 ? "#E6E7E8" : OFF[i] < 0 ? "#4C7DA8" : "#B0834F");
+const st = { v: [45, 55, 60, 7, 20, 0, 100, 0], held: true, space: false, shift: false, energy: 0, ms: 0 };
+const on = (i) => ORDER.indexOf(i) < st.v[3];
+const curve = () => { const d = st.v[0] / 100; return 0.1 * d + 0.9 * Math.pow(d, 1.6); };
+let ROOT = null;
+const $ = (id) => (ROOT ? ROOT.querySelector('[id="' + id + '"]') : null) || document.getElementById(id);
+const set = (id, attr, val) => { const e = $(id); if (e) e.setAttribute(attr, val); };
+const show = (id, yes) => set(id, "visibility", yes ? "visible" : "hidden");
+const hash = (k, cycle) => (((Math.imul(k, 2654435761) + Math.imul(cycle, 40503)) >>> 0) >>> 22);
+// The chain as on a real chainsaw: along the top edge, round the nose (a half circle about (x1, yc), radius r) and back
+// along the bottom; each tooth ramps outward from the edge over one pitch P and drops back. Six phases, P/6 apart,
+// shown one at a time as the unit's chain is.
+function chainPath(x0, x1, yc, r, P, H, phase) {
+  const Ls = x1 - x0, L = 2 * Ls + Math.PI * r;
+  const at = (u) => {
+    if (u <= Ls) return [x0 + u, yc - r, 0, -1];
+    if (u <= Ls + Math.PI * r) { const a = -Math.PI / 2 + (u - Ls) / r; return [x1 + r * Math.cos(a), yc + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }
+    return [x1 - (u - Ls - Math.PI * r), yc + r, 0, 1];
+  };
+  const pt = (u, h) => { const [x, y, nx, ny] = at(u); return `${(x + nx * h).toFixed(1)},${(y + ny * h).toFixed(1)}`; };
+  let d = "";
+  for (let s = phase * P / 6 - P; s < L; s += P) {
+    const a = Math.max(0, s), b = Math.min(L, s + P);
+    if (b <= a) continue;
+    d += "M" + pt(a, H * (a - s) / P);
+    for (let k = 1; k <= 6; k++) { const u = a + (b - a) * k / 6; d += " L" + pt(u, H * (u - s) / P); }
+    if (b === s + P) d += " L" + pt(b, 0);
+    d += " ";
+  }
+  return d;
+}
+function chain(id, col, w) {
+  let out = "";
+  for (let p = 0; p < 6; p++) out += `<path id="${id}${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  return out;
+}
+function chainRun(id, pos, geom, H) {
+  const key = geom.join() + H.toFixed(2), first = $(id + "0");
+  if (first && first.dataset.k !== key) {
+    first.dataset.k = key;
+    for (let p = 0; p < 6; p++) set(id + p, "d", chainPath(...geom, H, p));
+  }
+  const phase = Math.floor(((pos % 1) + 1) % 1 * 6);
+  for (let p = 0; p < 6; p++) show(id + p, p === phase);
+}
+// a side saw's teeth on its outer edge only, 16 px apart, six phases (as make_picture.py draws them for the unit)
+function edges(id, down, col) {
+  let out = "";
+  for (let p = 0; p < 6; p++) {
+    let d = "", s = p * 16 / 6 - 16;
+    const at = (u, h) => down ? `${(349 - u).toFixed(1)},${(118 + h).toFixed(1)}` : `${(148 + u).toFixed(1)},${(106 - h).toFixed(1)}`;
+    d = "M" + at(0, 3.5 * (0 - s) / 16);
+    for (; s < 201; s += 16) {
+      const a = Math.max(0, s), b = Math.min(201, s + 16);
+      if (b <= a) continue;
+      d += " L" + at(b, 3.5 * (b - s) / 16);
+      if (b === s + 16 && b < 201) d += " L" + at(b, 0);
+    }
+    out += `<path id="${id}${p}" d="${d}" fill="none" stroke="${col}" stroke-width="1.1"/>`;
+  }
+  return out;
+}
+function edgesRun(id, pos) {
+  const phase = Math.floor(((pos % 1) + 1) % 1 * 6);
+  for (let p = 0; p < 6; p++) show(id + p, p === phase);
+}
+const rr = (x, y, w, h, r) => `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y}Z`;
+
+// ---------------------------------------------------------------- A: the current picture, as hypersaw.cpp moves it
+const A = {
+  name: "current", about: "Today's picture, embedded from hypersaw.svg.make and animated like hypersaw.cpp: shake, fanned bars, chain phases, octave stack, starter, pom hop, sparks from the engine.",
+  build() { return CURRENT; },
+  s: { chain: 0, spin: 0, shake: 0, hop: 0, run: 0 },
+  update(moved, e) {
+    const [detune, mix, spread, saws, sub, noise, cutoff, stack] = st.v, s = this.s, c = curve();
+    s.shake += 31444003 * moved / 4294967296 * 2 * Math.PI;
+    s.hop += 8589935 * moved / 4294967296 * 2 * Math.PI;
+    s.spin += (20 + cutoff) * 0.008 * moved;
+    s.chain = (s.chain + (400 + cutoff * 12) * 0.0481 * moved) % 6144;
+    s.run += moved;
+    const shakeY = Math.sin(s.shake) * ((sub * 1638 + cutoff * 524) / 256) * e / 256;
+    set("rig", "transform", `translate(0 ${shakeY.toFixed(2)})`);
+    for (let i = 0; i < 7; i++) {
+      const a = OFF[i] / 0.11 * spread / 100 * 8, k = 1 + OFF[i] * c * 1.6;
+      set("bar_" + i, "transform", `translate(171.6 107) rotate(${a.toFixed(3)}) scale(${k.toFixed(4)} 1) translate(-171.6 -107)`);
+      show("bar_" + i, on(i));
+    }
+    const phase = Math.floor(s.chain / 1024), teeth = ((2048 - mix * 1376 / 256) * 683 / 1024) / 1024;
+    for (let p = 0; p < 6; p++) show("chain_" + p, p === phase);
+    set("chain_top_" + phase, "transform", `matrix(1 0 0 ${teeth} 0 ${97.1 * (1 - teeth)})`);
+    set("chain_bot_" + phase, "transform", `matrix(1 0 0 ${teeth} 0 ${116.9 * (1 - teeth)})`);
+    const octave = Math.floor(((s.chain * 2) % 6144) / 1024), tall = stack / 100;
+    for (let p = 0; p < 6; p++) show("stack_" + p, stack > 0 && p === octave);
+    set("stack_" + octave, "transform", `matrix(1 0 0 ${tall} 0 ${89 * (1 - tall)})`);
+    set("starter", "transform", `rotate(${(s.spin % 360).toFixed(2)} 128.4 103.4)`);
+    const pom = Math.abs(Math.sin(s.hop)) * (2 + stack * 0.08) * 1.1 * e;
+    set("pom", "transform", `translate(0 ${(-pom).toFixed(2)})`);
+    const blink = st.ms % 4000 < 100;
+    show("eyes_open", !blink); show("eyes_shut", blink);
+    const dusts = Math.round((noise * 31 + 128) / 256 * e), steps = Math.floor(s.run * 1638 / 65536);
+    for (let k = 0; k < 12; k++) {
+      show("dust_" + k, k < dusts);
+      const age = steps + k * 7, cycle = Math.floor(age / 12), life = age % 12, h = hash(k, cycle);
+      const vx = (h & 63) - 32, vy = -60 - ((h >> 6) & 15) * 2, p = life * 93;
+      set("dust_" + k, "transform", `translate(${(vx * p / 1024).toFixed(2)} ${((vy * p + (70 * p * p >> 10)) / 1024 + shakeY).toFixed(2)})`);
+    }
+  },
+};
+
+// ---------------------------------------------------------------- B: hero bust, the saws raised as a fan
+const B = {
+  name: "hero bust", about: "The lumberjack from the chest up fills the left; the chainsaw is raised and the saws open into a fan (spread), their lengths split by detune. Sparks off the engine; the chain runs along the centre blade.",
+  build() {
+    const P = [252, 100];
+    let blades = "";
+    for (const i of [0, 6, 1, 5, 2, 4, 3]) {
+      const col = SIDE(i), centre = i === 3;
+      blades += `<g id="b${i}"><path d="${rr(P[0] + 4, P[1] - 9, 206, 18, 9)}" fill="#000" stroke="${col}" stroke-width="1.6"/>
+        <circle cx="${P[0] + 199}" cy="${P[1]}" r="3" fill="none" stroke="${col}" stroke-width="1.6"/>
+        ${centre ? chain("bc", "#E6E7E8", 1.6) + `<g id="bs"><path d="${rr(P[0] + 20, P[1] - 26, 120, 8, 4)}" fill="#000" stroke="#E6E7E8" stroke-width="1.2"/>${chain("bo", "#E6E7E8", 1.1)}</g>` : ""}</g>`;
+    }
+    let sparks = "";
+    for (let k = 0; k < 12; k++) sparks += `<line id="bk${k}" x1="224" y1="78" x2="220" y2="81" stroke="${["#E8503F", "#C9914F", "#E6E7E8"][k % 3]}" stroke-width="2" stroke-linecap="round"/>`;
+    return `<g id="brig">
+      <path d="M26,172 V142 C26,124 40,114 58,114 H152 C170,114 184,124 184,142 V172Z" fill="#E52817"/>
+      <path d="M72,114 V172 M138,114 V172 M26,140 H184 M26,160 H184" stroke="#8A1A10" stroke-width="3"/>
+      <path d="M188,74 C190,48 226,46 232,74" fill="none" stroke="#A2A4A6" stroke-width="4" stroke-linecap="round"/>
+      ${blades}
+      <path d="${rr(194, 78, 60, 44, 11)}" fill="#E52817"/>
+      <circle cx="220" cy="100" r="13" fill="#000" stroke="#373D42" stroke-width="2"/>
+      <g id="bst"><path d="M220,92 V96 M226.9,104 L223.5,102 M213.1,104 L216.5,102" stroke="#E6E7E8" stroke-width="2" stroke-linecap="round"/></g>
+      <circle cx="220" cy="100" r="2.2" fill="#E6E7E8"/>
+      <path d="M238,90 H248 M238,97 H248" stroke="#000" stroke-width="3.5"/>
+      <line x1="160" y1="128" x2="200" y2="112" stroke="#E52817" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="200" cy="112" r="7.5" fill="#CDA27A"/>
+      <line x1="148" y1="120" x2="196" y2="72" stroke="#E52817" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="196" cy="72" r="7" fill="#CDA27A"/>
+      <path d="${rr(70, 38, 70, 72, 16)}" fill="#CDA27A"/>
+      <path d="M70,82 H140 V92 C140,106 130,116 116,116 H94 C80,116 70,106 70,92Z" fill="#7A6352"/>
+      <line x1="98" y1="96" x2="112" y2="96" stroke="#4A2A10" stroke-width="3" stroke-linecap="round"/>
+      <g id="beo"><circle cx="92" cy="64" r="4.5" fill="#000"/><circle cx="118" cy="64" r="4.5" fill="#000"/></g>
+      <g id="bes"><path d="M87,64 H97 M113,64 H123" stroke="#000" stroke-width="2.5"/></g>
+      <path d="M64,46 C64,18 82,8 105,8 C128,8 146,18 146,46Z" fill="#E52817"/>
+      <path d="${rr(60, 40, 90, 14, 7)}" fill="#8A1A10"/>
+      <g id="bpom"><circle cx="105" cy="9" r="8" fill="#E6E7E8"/></g>
+    </g>${sparks}`;
+  },
+  s: { chain: 0, spin: 0, shake: 0, hop: 0, run: 0 },
+  update(moved, e) {
+    const [detune, mix, spread, saws, sub, noise, cutoff, stack] = st.v, s = this.s, c = curve();
+    s.shake += 0.046 * moved; s.hop += 0.0126 * moved; s.spin += (20 + cutoff) * 0.008 * moved; s.run += moved;
+    s.chain += (0.03 + cutoff * 0.0012) * moved;
+    const shakeY = Math.sin(s.shake) * (sub * 0.03 + cutoff * 0.01) * e;
+    set("brig", "transform", `translate(0 ${shakeY.toFixed(2)})`);
+    for (let i = 0; i < 7; i++) {
+      const a = -16 + OFF[i] / 0.11 * spread / 100 * 18, k = 1 + OFF[i] * c * 2.2;
+      set("b" + i, "transform", `rotate(${a.toFixed(2)} 252 100) translate(252 100) scale(${k.toFixed(4)} 1) translate(-252 -100)`);
+      show("b" + i, on(i));
+    }
+    chainRun("bc", s.chain, [266, 453, 100, 9, 14], 6 * (0.6 + mix * 0.009));
+    chainRun("bo", s.chain * 2, [276, 388, 78, 4, 7], 3.5 * (0.6 + mix * 0.009));
+    set("bs", "opacity", (0.35 + stack * 0.0065).toFixed(2));
+    show("bs", stack > 0);
+    set("bst", "transform", `rotate(${(s.spin % 360).toFixed(2)} 220 100)`);
+    set("bpom", "transform", `translate(0 ${(-Math.abs(Math.sin(s.hop)) * (3 + stack * 0.1) * e).toFixed(2)})`);
+    const blink = st.ms % 4000 < 100; show("beo", !blink); show("bes", blink);
+    const dusts = Math.round((2 + noise * 0.1) * e), steps = Math.floor(s.run / 40);
+    for (let k = 0; k < 12; k++) {
+      show("bk" + k, k < dusts);
+      const age = steps + k * 7, cycle = Math.floor(age / 12), life = age % 12, h = hash(k, cycle), p = life / 11;
+      const vx = ((h & 63) - 32) * 1.3, vy = -80 - ((h >> 6) & 15) * 2.5;
+      set("bk" + k, "transform", `translate(${(vx * p).toFixed(2)} ${(vy * p + 110 * p * p + shakeY).toFixed(2)})`);
+    }
+  },
+};
+
+// ---------------------------------------------------------------- C: a scene: sawing into a log, chips flying
+function makeC(style, name, about) {
+  const drawn = (i) => on(i) && (style !== "lights" || i === 3);
+  return {
+  name, about,
+  build() {
+    let blades = "";
+    for (const i of [0, 6, 1, 5, 2, 4, 3]) {
+      const col = SIDE(i);
+      const dim = OFF[i] < 0 ? "#3C6087" : "#8A653C";
+      if (i === 3) blades += `<g id="c3"><path d="${rr(140, 106, 215, 12, 6)}" fill="#000" stroke="${col}" stroke-width="1.4"/>${chain("cc", "#E6E7E8", 1.4)}</g>`;
+      else if (style === "lite") blades += `<g id="c${i}"><path d="${rr(140, 106, 215, 12, 6)}" fill="#000" stroke="${col}" stroke-width="1.4"/>${edges("ce" + i + "_", OFF[i] > 0, col)}</g>`;
+      else if (style === "echo") blades += `<g id="c${i}"><path d="${rr(140, 106, 215, 12, 6)}" fill="none" stroke="${dim}" stroke-width="1"/></g>`;
+      else if (style === "lines") blades += `<g id="c${i}"><line x1="150" y1="112" x2="352" y2="112" stroke="${col}" stroke-width="1.3" stroke-linecap="round"/></g>`;
+    }
+    let chips = "";
+    for (let k = 0; k < 16; k++) chips += `<path id="ck${k}" d="M300,112 l3,-1 l1,3 l-3,1z" fill="${["#CDA27A", "#B0834F", "#E6E7E8", "#E8503F"][k % 4]}"/>`;
+    return `<line x1="0" y1="160.5" x2="480" y2="160.5" stroke="#373D42" stroke-width="1.5"/>
+      <path id="pile" d="M300,160 Q330,160 360,160Z" fill="#CDA27A"/>
+      <g id="cjack">
+        <path d="${rr(40, 136, 10, 20, 1)} ${rr(56, 136, 10, 20, 1)}" fill="#3C6087"/>
+        <path d="${rr(36, 153, 16, 7, 3)} ${rr(54, 153, 16, 7, 3)}" fill="#373D42"/>
+        <path d="${rr(32, 96, 42, 44, 7)}" fill="#E52817"/>
+        <path d="M46,97 V139 M60,97 V139 M33,111 H73 M33,126 H73" stroke="#8A1A10" stroke-width="1.8"/>
+        <circle cx="39.5" cy="75" r="3.6" fill="#CDA27A"/><circle cx="66.5" cy="75" r="3.6" fill="#CDA27A"/>
+        <circle cx="38.6" cy="75" r="1.5" fill="#B0834F"/><circle cx="67.4" cy="75" r="1.5" fill="#B0834F"/>
+        <path d="${rr(39, 64, 28, 28, 7)}" fill="#CDA27A"/>
+        <path d="M39,80 H67 V85 A7,7 0 0 1 60,92 H46 A7,7 0 0 1 39,85Z" fill="#7A6352"/>
+        <line x1="50" y1="86" x2="56" y2="86" stroke="#4A2A10" stroke-width="2" stroke-linecap="round"/>
+        <g id="ceo"><circle cx="47" cy="73" r="2" fill="#000"/><circle cx="59" cy="73" r="2" fill="#000"/></g>
+        <g id="ces"><path d="M45,73 H49 M57,73 H61" stroke="#000" stroke-width="1.5"/></g>
+        <path d="M36,66 C36,55 43,50 53,50 C63,50 70,55 70,66Z" fill="#E52817"/>
+        <path d="${rr(35, 63, 36, 5, 2.5)}" fill="#8A1A10"/>
+        <g id="cpom"><circle cx="53" cy="49" r="4" fill="#E6E7E8"/></g>
+      </g>
+      <g id="csaw">
+      <path d="M98,92 C100,74 124,72 128,92" fill="none" stroke="#A2A4A6" stroke-width="3" stroke-linecap="round"/>
+      ${blades}
+      <path d="${rr(92, 94, 46, 36, 9)}" fill="#E52817"/>
+      <circle cx="113" cy="112" r="10" fill="#000" stroke="#373D42" stroke-width="2"/>
+      <g id="cst"><path d="M113,106 V109 M118.2,115 L115.6,113.5 M107.8,115 L110.4,113.5" stroke="#E6E7E8" stroke-width="1.6" stroke-linecap="round"/></g>
+      <path d="M126,103 H134 M126,108 H134" stroke="#000" stroke-width="2.5"/>
+      ${style === "lights" ? [0, 1, 2, 3, 4, 5, 6].map((k) => `<circle id="cl${k}" cx="${98 + k * 5}" cy="99" r="1.9" fill="#373D42"/>`).join("") : ""}
+      <g id="platemid"><path d="M134,102 H148 V122 H134Z" fill="#2A2E32"/><path d="M134,102 V122 M148,102 V122" stroke="#A2A4A6" stroke-width="1.4"/></g>
+      <g id="platetop"><path d="M134,104 V102 C134,99.79 135.79,98 138,98 H144 C146.21,98 148,99.79 148,102 V104Z" fill="#2A2E32"/><path d="M134,104 V102 C134,99.79 135.79,98 138,98 H144 C146.21,98 148,99.79 148,102 V104" fill="none" stroke="#A2A4A6" stroke-width="1.4"/></g>
+      <g id="platebot"><path d="M134,120 V122 C134,124.21 135.79,126 138,126 H144 C146.21,126 148,124.21 148,122 V120Z" fill="#2A2E32"/><path d="M134,120 V122 C134,124.21 135.79,126 138,126 H144 C146.21,126 148,124.21 148,122 V120" fill="none" stroke="#A2A4A6" stroke-width="1.4"/></g>
+      </g>
+      <line id="ca1" x1="68" y1="101" x2="112.5" y2="78.5" stroke="#E52817" stroke-width="5" stroke-linecap="round"/><circle id="ch1" cx="112.5" cy="78.5" r="3.4" fill="#CDA27A"/>
+      <line id="ca2" x1="70" y1="118" x2="91" y2="116" stroke="#E52817" stroke-width="5" stroke-linecap="round"/><circle id="ch2" cx="91" cy="116" r="3.4" fill="#CDA27A"/>
+      <g id="log">
+        <circle cx="356" cy="104" r="52" fill="#B0834F" stroke="#4A2A10" stroke-width="5"/>
+        <circle cx="356" cy="104" r="39" fill="none" stroke="#8A653C" stroke-width="1.6"/>
+        <circle cx="356" cy="104" r="26" fill="none" stroke="#8A653C" stroke-width="1.6"/>
+        <circle cx="356" cy="104" r="13" fill="none" stroke="#8A653C" stroke-width="1.6"/>
+        <path d="M356,104 L392,76" stroke="#4A2A10" stroke-width="1.6"/>
+      </g>${chips}`;
+  },
+  s: { chain: 0, spin: 0, shake: 0, hop: 0, run: 0, cut: -14 },
+  update(moved, e) {
+    const [detune, mix, spread, saws, sub, noise, cutoff, stack] = st.v, s = this.s, c = curve();
+    s.shake += 0.05 * moved; s.hop += 0.0126 * moved; s.spin += (20 + cutoff) * 0.008 * moved; s.run += moved;
+    s.chain += (200 + 6 * cutoff) * 7.835e-6 * moved;
+    const logY = -Math.abs(Math.sin(s.shake)) * (0.6 + sub * 0.05) * e, jackY = Math.sin(s.shake * 0.5) * 0.8 * e;
+    set("log", "transform", `translate(0 ${logY.toFixed(2)})`);
+    set("cjack", "transform", `translate(0 ${jackY.toFixed(2)})`);
+    const top = Math.atan2(52 - 112, 356 - 115) * 180 / Math.PI;
+    let lowest = Math.atan2(52 + 0.75 * 104 - 112, 356 - 115) * 180 / Math.PI;
+    for (let i = 0; i < 7; i++) if (drawn(i)) {
+      const dy = OFF[i] / 0.11 * spread / 100 * 24, len = 25 + 215 * (1 + OFF[i] * c * 1.2);
+      lowest = Math.min(lowest, Math.asin(Math.max(-1, Math.min(1, (35 - dy) / len))) * 180 / Math.PI);
+    }
+    s.cut += (top + (lowest - top) * sub / 100 - s.cut) * 0.15;
+    set("csaw", "transform", `rotate(${s.cut.toFixed(2)} 115 112)`);
+    const ra = s.cut * Math.PI / 180, grip = (x, y) => [115 + (x - 115) * Math.cos(ra) - (y - 112) * Math.sin(ra), 112 + (x - 115) * Math.sin(ra) + (y - 112) * Math.cos(ra)];
+    for (const [n, sx, sy, gx, gy] of [[1, 68, 101, 112.5, 78.5], [2, 70, 118, 91, 116]]) {
+      const [hx, hy] = grip(gx, gy);
+      set("ca" + n, "y1", (sy + jackY).toFixed(2)); set("ca" + n, "x2", hx.toFixed(2)); set("ca" + n, "y2", hy.toFixed(2));
+      set("ch" + n, "cx", hx.toFixed(2)); set("ch" + n, "cy", hy.toFixed(2));
+    }
+    let reach = 0;
+    for (let i = 0; i < 7; i++) {
+      const dy = OFF[i] / 0.11 * spread / 100 * 24, depth = 1 + OFF[i] * c * 1.2;
+      set("c" + i, "transform", `translate(0 ${dy.toFixed(2)}) translate(140 112) scale(${depth.toFixed(4)} 1) translate(-140 -112)`);
+      show("c" + i, drawn(i));
+      if (drawn(i)) reach = Math.max(reach, Math.abs(dy));
+    }
+    const half = reach + 8, mid = (half - 4) / 10;
+    set("platemid", "transform", `matrix(1 0 0 ${mid.toFixed(3)} 0 ${(112 * (1 - mid)).toFixed(2)})`);
+    set("platetop", "transform", `translate(0 ${(14 - half).toFixed(2)})`);
+    set("platebot", "transform", `translate(0 ${(half - 14).toFixed(2)})`);
+    chainRun("cc", s.chain, [148, 349, 112, 6, 10], 4.5 * (0.6 + mix * 0.009));
+    if (style === "lite") for (let i = 0; i < 7; i++) if (i !== 3 && on(i)) edgesRun("ce" + i + "_", s.chain + [0, 2, 4, 0, 1, 3, 5][i] / 6);
+    if (style === "lights") for (let k = 0; k < 7; k++) set("cl" + k, "fill", k < saws ? SIDE(ORDER[k]) : "#373D42");
+    set("cst", "transform", `rotate(${(s.spin % 360).toFixed(2)} 113 112)`);
+    set("cpom", "transform", `translate(0 ${(-Math.abs(Math.sin(s.hop)) * 3 * e).toFixed(2)})`);
+    const blink = st.ms % 4000 < 100; show("ceo", !blink); show("ces", blink);
+    const h = stack / 100 * 14;
+    set("pile", "d", `M296,160 Q330,${(160 - h * 2).toFixed(1)} 364,160Z`);
+    const ca = Math.cos(s.cut * Math.PI / 180), sa = Math.sin(s.cut * Math.PI / 180), bx = -241 * ca + 8 * sa, disc = bx * bx - (241 * 241 + 64 - 52 * 52);
+    const reachLog = disc > 0 ? -bx - Math.sqrt(disc) : 189, ox = 115 + reachLog * ca, oy = 112 + reachLog * sa + logY;
+    const chips = Math.round((3 + noise * 0.13) * e), steps = Math.floor(s.run / 35);
+    for (let k = 0; k < 16; k++) {
+      show("ck" + k, k < chips);
+      const age = steps + k * 5, cycle = Math.floor(age / 10), life = age % 10, hh = hash(k, cycle), p = life / 9;
+      const vx = ((hh & 63) - 24) * 1.1, vy = -50 - ((hh >> 6) & 15) * 3;
+      set("ck" + k, "transform", `translate(${(ox - 302).toFixed(2)} ${(oy - 112).toFixed(2)}) translate(${(vx * p).toFixed(2)} ${Math.min(155 - oy, vy * p + 120 * p * p).toFixed(2)}) rotate(${(life * 47 + k * 30) % 360} 302 112)`);
+    }
+  },
+};
+}
+const C = makeC("lite", "log scene (v9)", "What version 9 on the unit draws: seven filled saws; the centre one with its full wrapped chain, the side ones with teeth on their outer edge only.");
+const E = makeC("echo", "echo blades", "One toothed saw; the other saws are thin dimmed outlines behind it, no fill and no teeth, still fanned by spread and stretched by detune.");
+const F = makeC("lines", "motion lines", "One toothed saw; each other saw is a single thin line trailing from the mount plate into the log, opened up by spread and staggered by detune.");
+const G = makeC("lights", "engine lights", "One toothed saw and nothing else on the bar; a row of seven lights on the engine shows how many saws sound (lit in each saw's colour).");
+
+// ---------------------------------------------------------------- D: the head, the saws as sawtooth waves
+const D = {
+  name: "saw waves", about: "Just the head (the catalog icon), large. The seven saws are literal sawtooth waves running across the screen: detune gives each its own period so they beat against each other, spread opens them up and down, mix sets their height, cutoff their speed, stack adds the octave.",
+  build() {
+    const k = 2.7, X = (x) => (12 + (x - 12) * k).toFixed(1), Y = (y) => (14 + (y + 1) * k).toFixed(1);
+    let waves = "";
+    for (const i of [0, 6, 1, 5, 2, 4, 3]) waves += `<path id="w${i}" fill="none" stroke="${SIDE(i)}" stroke-width="${i === 3 ? 2.2 : 1.4}" stroke-linejoin="round"/>`;
+    let sparks = "";
+    for (let j = 0; j < 12; j++) sparks += `<circle id="dk${j}" r="1.6" fill="${["#E8503F", "#C9914F", "#E6E7E8"][j % 3]}"/>`;
+    return `${waves}<path id="woct" fill="none" stroke="#E6E7E8" stroke-width="1.2"/>
+      <g id="dhead">
+        <path d="${rr(+X(16), +Y(18), 28 * k, 28 * k, 7 * k)}" fill="#CDA27A"/>
+        <path d="M${X(16)},${Y(36)} H${X(44)} V${Y(39)} C${X(44)},${Y(43)} ${X(41)},${Y(46)} ${X(37)},${Y(46)} H${X(23)} C${X(19)},${Y(46)} ${X(16)},${Y(43)} ${X(16)},${Y(39)}Z" fill="#7A6352"/>
+        <line x1="${X(27)}" y1="${Y(40)}" x2="${X(33)}" y2="${Y(40)}" stroke="#4A2A10" stroke-width="${2 * k}" stroke-linecap="round"/>
+        <g id="deo"><circle cx="${X(24)}" cy="${Y(28)}" r="${2 * k}" fill="#000"/><circle cx="${X(36)}" cy="${Y(28)}" r="${2 * k}" fill="#000"/></g>
+        <g id="des"><path d="M${X(22)},${Y(28)} H${X(26)} M${X(34)},${Y(28)} H${X(38)}" stroke="#000" stroke-width="${1.5 * k}"/></g>
+        <path d="M${X(13)},${Y(20)} C${X(13)},${Y(9)} ${X(20)},${Y(4)} ${X(30)},${Y(4)} C${X(40)},${Y(4)} ${X(47)},${Y(9)} ${X(47)},${Y(20)}Z" fill="#E52817"/>
+        <path d="${rr(+X(12), +Y(17), 36 * k, 5 * k, 2.5 * k)}" fill="#8A1A10"/>
+        <g id="dpom"><circle cx="${X(30)}" cy="${Y(3)}" r="${4 * k}" fill="#E6E7E8"/></g>
+      </g>
+      <path d="${rr(126, 86, 40, 40, 9)}" fill="#E52817"/>
+      <circle cx="146" cy="106" r="10" fill="#000" stroke="#373D42" stroke-width="2"/>
+      <g id="dst"><path d="M146,100 V103 M151.2,109 L148.6,107.5 M140.8,109 L143.4,107.5" stroke="#E6E7E8" stroke-width="1.6" stroke-linecap="round"/></g>${sparks}`;
+  },
+  s: { scroll: 0, spin: 0, shake: 0, hop: 0, run: 0 },
+  update(moved, e) {
+    const [detune, mix, spread, saws, sub, noise, cutoff, stack] = st.v, s = this.s, c = curve();
+    s.shake += 0.04 * moved; s.hop += 0.0126 * moved; s.spin += (20 + cutoff) * 0.008 * moved; s.run += moved;
+    s.scroll += (0.02 + cutoff * 0.0009) * moved;
+    const bob = Math.sin(s.shake) * (sub * 0.03 + 0.3) * e;
+    set("dhead", "transform", `translate(0 ${bob.toFixed(2)})`);
+    const amp = (4 + mix * 0.08) * (0.35 + 0.65 * e), x0 = 168, x1 = 472;
+    const wave = (yc, P, A, phase) => {
+      let x = x0, f = ((x - x0 + phase) % P + P) % P / P, d = `M${x0},${(yc + A - 2 * A * f).toFixed(1)}`;
+      while (x < x1) {
+        const nx = Math.min(x1, x + (1 - f) * P);
+        d += ` L${nx.toFixed(1)},${(yc + A - 2 * A * (nx < x1 ? 1 : f + (nx - x) / P)).toFixed(1)}`;
+        if (nx < x1) d += ` L${nx.toFixed(1)},${(yc + A).toFixed(1)}`;
+        x = nx; f = 0;
+      }
+      return d;
+    };
+    for (let i = 0; i < 7; i++) {
+      const yc = 106 + OFF[i] / 0.11 * spread / 100 * 42, P = 34 * (1 - OFF[i] * c * 3.5);
+      set("w" + i, "d", wave(yc, P, amp, s.scroll * P));
+      show("w" + i, on(i));
+    }
+    set("woct", "d", wave(106, 17, amp * 0.55, s.scroll * 34));
+    set("woct", "stroke-opacity", stack / 100); show("woct", stack > 0);
+    set("dst", "transform", `rotate(${(s.spin % 360).toFixed(2)} 146 106)`);
+    set("dpom", "transform", `translate(0 ${(-Math.abs(Math.sin(s.hop)) * (3 + stack * 0.08) * e).toFixed(2)})`);
+    const blink = st.ms % 4000 < 100; show("deo", !blink); show("des", blink);
+    const dusts = Math.round((noise * 0.12) * e), steps = Math.floor(s.run / 40);
+    for (let k = 0; k < 12; k++) {
+      show("dk" + k, k < dusts);
+      const age = steps + k * 7, cycle = Math.floor(age / 12), life = age % 12, h = hash(k, cycle), p = life / 11;
+      const x = 190 + (h & 255), y = 106 + (((h >> 8) & 3) - 1.5) * spread * 0.2 - amp;
+      set("dk" + k, "cx", (x + p * 10).toFixed(1)); set("dk" + k, "cy", (y - p * 26 + p * p * 30).toFixed(1));
+      set("dk" + k, "fill-opacity", (1 - p).toFixed(2));
+    }
+  },
+};
+
+// ---------------------------------------------------------------- the harness: screen, knob row, controls, switcher
+const VARIANTS = { X: { name: "side by side: v9, echo, lines, lights" }, C, E, F, G, A, B, D };
+const SIDE_BY_SIDE = [["v9 (now)", C], ["1. echo blades", E], ["2. motion lines", F], ["3. engine lights", G]];
+const KEYS = Object.keys(VARIANTS);
+let key = new URLSearchParams(location.search).get("variant");
+if (!VARIANTS[key]) key = "X";
+let screens = [];
+
+function knobRow() {
+  const first = st.shift ? 4 : 0;
+  let out = `<line x1="16" y1="172.5" x2="464" y2="172.5" stroke="#373D42" stroke-width="1"/>`;
+  for (let i = 0; i < 4; i++) {
+    out += `<text x="${60 + 120 * i}" y="195" fill="${VALUE_COLOURS[i]}" font-family="-apple-system, system-ui, sans-serif" font-size="18" font-weight="600" text-anchor="middle">${st.v[first + i]}</text>
+      <text x="${60 + 120 * i}" y="214" fill="#A2A4A6" font-family="-apple-system, system-ui, sans-serif" font-size="11" text-anchor="middle">${NAMES[first + i]}</text>`;
+  }
+  return out;
+}
+
+function mount() {
+  const v = VARIANTS[key];
+  $("label").textContent = `${key} (${v.name})`;
+  if (key === "X") {
+    $("single").style.display = "none"; $("grid").style.display = "grid";
+    $("grid").innerHTML = SIDE_BY_SIDE.map(([title], k) => `<figure><figcaption>${title}</figcaption><svg id="sbs${k}" viewBox="0 0 480 224" xmlns="http://www.w3.org/2000/svg"></svg></figure>`).join("");
+    screens = SIDE_BY_SIDE.map(([title, variant], k) => {
+      const root = document.getElementById("sbs" + k);
+      root.innerHTML = `<g id="scene">${variant.build()}</g><g id="knobs">${knobRow()}</g>`;
+      return [root, variant];
+    });
+    $("about").textContent = "The same knobs drive all four screens. Turn sub, spread, detune and saws, and hold the keys, to compare. " + SIDE_BY_SIDE.map(([t, v]) => t + ": " + v.about).join(" ");
+  } else {
+    $("single").style.display = ""; $("grid").style.display = "none";
+    $("screen").innerHTML = `<g id="scene">${v.build()}</g><g id="knobs">${knobRow()}</g>`;
+    screens = [[$("screen"), v]];
+    $("about").textContent = v.about;
+  }
+  try { history.replaceState(null, "", "?variant=" + key); } catch (e) { }
+}
+
+function step(delta) { key = KEYS[(KEYS.indexOf(key) + delta + KEYS.length) % KEYS.length]; mount(); }
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+addEventListener("keydown", (ev) => {
+  const t = ev.target;
+  if (t.matches && t.matches("input, textarea, [contenteditable]")) return;
+  if (ev.key === "ArrowLeft") step(-1);
+  if (ev.key === "ArrowRight") step(1);
+  if (ev.key === " ") { st.space = true; ev.preventDefault(); }
+});
+addEventListener("keyup", (ev) => { if (ev.key === " ") st.space = false; });
+
+const controls = $("controls");
+NAMES.forEach((n, i) => {
+  const l = document.createElement("label");
+  l.innerHTML = `<span>${n} <b id="lv${i}">${st.v[i]}</b></span><input type="range" min="${RANGE[i][0]}" max="${RANGE[i][1]}" value="${st.v[i]}" id="k${i}">`;
+  controls.append(l);
+  l.querySelector("input").oninput = (ev) => { st.v[i] = +ev.target.value; $("lv" + i).textContent = st.v[i]; document.querySelectorAll("[id=knobs]").forEach((e) => (e.innerHTML = knobRow())); };
+});
+$("held").onchange = (ev) => (st.held = ev.target.checked);
+$("shift").onchange = (ev) => { st.shift = ev.target.checked; document.querySelectorAll("[id=knobs]").forEach((e) => (e.innerHTML = knobRow())); };
+for (const [name, vals] of PRESETS) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = name;
+  b.onclick = () => { vals.forEach((x, i) => { st.v[i] = x; $("k" + i).value = x; $("lv" + i).textContent = x; }); document.querySelectorAll("[id=knobs]").forEach((e) => (e.innerHTML = knobRow())); };
+  $("presets").append(b);
+}
+
+let last = performance.now();
+function frame(now) {
+  const gone = Math.min(100, now - last);
+  last = now; st.ms += gone;
+  if (st.held || st.space) st.energy = Math.min(1, st.energy + gone * 40 / 1024);
+  else { st.energy -= st.energy * Math.min(1, gone * 3 / 1024); if (st.energy < 8 / 1024) st.energy = 0; }
+  for (const [root, variant] of screens) { ROOT = root; variant.update(gone * st.energy, st.energy); }
+  ROOT = null;
+  requestAnimationFrame(frame);
+}
+mount();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "id": "pump",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "effects"
+  ],
+  "description": "Tempo-synced volume pump: depth, rate from 1 bar to 1/16, curve and swing. On synths, drums or the master.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "0eec692a5831196d7f81740dfd7e22fbe2989679",
+  "path": "docs/packs/pump.pack",
+  "sha256": "77b4359cb304cc02ce8472b335932a5231554af0312764eb8dae4a63b9bcd6bf",
+  "bytes": 38176,
+  "version": 1,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/pump.png",
+    "sha256": "09276e66d5fe05efc131b0df50cafde91ee749722b55aa99daf5c4ddc016136f",
+    "bytes": 3041
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "about": "hypersaw: a seven-saw supersaw engine for hyperpop, kawaii future bass and future funk. Stereo, no working memory. detune, mix, spread and saws on the knobs; sub, noise, cutoff (a lowpass) and stack (an octave-up layer) with shift. T1 shows a lumberjack holding a chainsaw whose bars are the saws, drawn as the pack's own picture.",
+  "name": "hypersaw",
+  "version": 10,
+  "interface": 1,
+  "build": "hypersaw",
+  "sources": [
+    "../packs/hypersaw/hypersaw.cpp",
+    "../packs/hypersaw/hypersaw_card.s",
+    "../packs/hypersaw/hypersaw_dsp.s",
+    "../packs/hypersaw/hypersaw_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "hypersaw.svg",
+      "file": "../packs/hypersaw/hypersaw.svg.make"
+    }
+  ],
+  "card": {
+    "level": 10,
+    "frame": "hypersaw_frame",
+    "pick": null,
+    "pictures": true,
+    "input": null,
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "hypersaw",
+        "stereo": true,
+        "cycles": 40000,
+        "voice_bytes": 0,
+        "voice_align": 4,
+        "render": "hypersaw_render",
+        "reset": null,
+        "shown": "hypersaw_shown",
+        "params": [
+          {
+            "name": "detune",
+            "low": 0,
+            "high": 100,
+            "start": 45
+          },
+          {
+            "name": "mix",
+            "low": 0,
+            "high": 100,
+            "start": 55
+          },
+          {
+            "name": "spread",
+            "low": 0,
+            "high": 100,
+            "start": 60
+          },
+          {
+            "name": "saws",
+            "low": 1,
+            "high": 7,
+            "start": 7
+          },
+          {
+            "name": "sub",
+            "low": 0,
+            "high": 100,
+            "start": 20
+          },
+          {
+            "name": "noise",
+            "low": 0,
+            "high": 100,
+            "start": 0
+          },
+          {
+            "name": "cutoff",
+            "low": 0,
+            "high": 100,
+            "start": 100
+          },
+          {
+            "name": "stack",
+            "low": 0,
+            "high": 100,
+            "start": 0
+          }
+        ],
+        "sounds": [
+          {
+            "name": "anthem",
+            "file": "anthem.json"
+          },
+          {
+            "name": "kawaii pluck",
+            "file": "kawaii_pluck.json"
+          },
+          {
+            "name": "wide pad",
+            "file": "wide_pad.json"
+          },
+          {
+            "name": "hoover",
+            "file": "hoover.json"
+          },
+          {
+            "name": "funk stab",
+            "file": "funk_stab.json"
+          },
+          {
+            "name": "glide lead",
+            "file": "glide_lead.json"
+          },
+          {
+            "name": "sub bass",
+            "file": "sub_bass.json"
+          },
+          {
+            "name": "glass pad",
+            "file": "glass_pad.json"
+          },
+          {
+            "name": "funk keys",
+            "file": "funk_keys.json"
+          },
+          {
+            "name": "kawaii bell",
+            "file": "kawaii_bell.json"
+          },
+          {
+            "name": "dark drone",
+            "file": "dark_drone.json"
+          },
+          {
+            "name": "lofi saw",
+            "file": "lofi_saw.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

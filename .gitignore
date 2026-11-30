@@ -1,0 +1,13 @@
+open-field/
+out/
+*.pack
+*_card.s
+*_pictures.s
+*.svg.make
+*.wav
+.DS_Store
+packs/*/test/hs_test
+packs/*/test/svg_page_test
+!docs/packs/*.pack
+packs/*/test/asm_vectors
+packs/*/test/asm_vectors.txt

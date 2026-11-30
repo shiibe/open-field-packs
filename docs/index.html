@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OP-1 field packs</title>
+<meta name="description" content="Open Field packs for the OP-1 field, free to download.">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Allo"; src: url("fonts/AlloVariableFriendly.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0c0d; color: #e6e7e8; font: 400 17px/1.6 "Allo", system-ui, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 48px 16px 40px; }
+h1 { font-size: 48px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 12px; }
+.lede { color: #a2a4a6; margin: 0 0 32px; max-width: 46ch; }
+a { color: #f2f2f2; }
+a:focus-visible { outline: 2px solid #e52817; outline-offset: 3px; border-radius: 4px; }
+code { font: 500 0.92em ui-monospace, Menlo, monospace; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.tile { background: #141618; border: 1px solid #2a2e32; border-radius: 16px; overflow: hidden; }
+.tile img { display: block; width: 100%; height: auto; background: #000; border-bottom: 1px solid #2a2e32; }
+.tile .in { padding: 16px 18px 18px; display: grid; gap: 10px; }
+.tile h2 { margin: 0; font-size: 22px; font-weight: 500; color: #e6e7e8; }
+.tile p { margin: 0; color: #c4c6c8; font-size: 16px; }
+.chips { display: flex; gap: 6px; }
+.chips i { width: 18px; height: 18px; border-radius: 50%; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #a2a4a6; font-size: 14px; }
+.dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #e52817; color: #000; font-weight: 600; text-decoration: none; }
+.dl:hover { background: #f0432f; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 40px 0 0; padding: 0; list-style: none; }
+.steps li { border-top: 2px solid #2a2e32; padding-top: 12px; color: #c4c6c8; font-size: 16px; }
+.steps b { display: block; color: #e6e7e8; font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+.steps li:nth-child(1) { border-color: #5b8fc7; } .steps li:nth-child(2) { border-color: #c9914f; } .steps li:nth-child(3) { border-color: #e52817; }
+footer { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; color: #6e757c; font-size: 14px; }
+footer p { margin: 0 0 6px; }
+footer a { color: #a2a4a6; }
+@media (max-width: 640px) { h1 { font-size: 36px; } .steps { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>OP-1 field packs</h1>
+  <p class="lede">Free packs for <a href="https://lap0573.github.io/open-field/">Open Field</a> on OS 1.7.3. Download one, then send it to your OP-1 field from the Open Field install page.</p>
+
+  <div class="tiles">
+    <article class="tile" id="hypersaw">
+      <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw of seven stacked saws">
+      <div class="in">
+        <div class="row"><h2>hypersaw</h2><span class="chips" aria-hidden="true"><i style="background:#5b8fc7"></i><i style="background:#c9914f"></i><i style="background:#a2a4a6"></i><i style="background:#e52817"></i></span></div>
+        <p>Seven detuned saws per voice, spread, sub, noise, an octave stack and a lowpass. Twelve presets, among them anthem, kawaii pluck, hoover and glass pad.</p>
+        <div class="row"><span>synth · v10 · 33.2 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
+      </div>
+    </article>
+  </div>
+
+  <ol class="steps">
+    <li><b>1. Open Field</b>Install it from the <a href="https://lap0573.github.io/open-field/">Open Field install page</a>. It adds <code>base.pack</code> for you.</li>
+    <li><b>2. Send the pack</b>Boot normally and connect USB. On the install page, click connect, then + and pick the <code>.pack</code> you downloaded, and send. Press T1 on the OP-1 field to confirm.</li>
+    <li><b>3. Play</b>Hold shift and press T1 on a synth patch to pick the engine. Presets show after one more reboot.</li>
+  </ol>
+</main>
+<footer>
+  <p>On Windows or Linux you can also copy the <code>.pack</code> into <code>packs/</code> in disk mode and reboot. On a Mac, Finder doesn't show the OP-1 field's drive, so use the install page.</p>
+  <p>Stuck at start-up? Hold help while powering on to skip every pack, then delete the pack from <code>packs/</code> in disk mode (on a Mac that needs an MTP app or another computer).</p>
+  <p>Unofficial, not made or supported by Teenage Engineering. Set in Allo by Josh Puckett (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
+</footer>
+</body>
+</html>

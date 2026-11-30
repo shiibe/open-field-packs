@@ -1,7 +1,7 @@
 {
   "about": "hypersaw: a seven-saw supersaw engine for hyperpop, kawaii future bass and future funk. Stereo, no working memory. detune, mix, spread and saws on the knobs; sub, noise, cutoff (a lowpass) and stack (an octave-up layer) with shift. T1 shows a lumberjack holding a chainsaw whose bars are the saws, drawn as the pack's own picture.",
   "name": "hypersaw",
-  "version": 10,
+  "version": 1,
   "interface": 1,
   "build": "hypersaw",
   "sources": [

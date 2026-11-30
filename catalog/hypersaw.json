@@ -7,10 +7,10 @@
   ],
   "description": "Supersaw engine: up to seven detuned saws per voice, stereo spread, sub, noise, an octave stack and a lowpass.",
   "repository": "https://github.com/shiibe/open-field-packs",
-  "commit": "adf1716b8bad52745716e63b9fc496f4adc6bbcb",
+  "commit": "11eb2071c2f2623f82d5f21970a018bcfe2bf1e4",
   "path": "docs/packs/hypersaw.pack",
-  "sha256": "ba4337307a82921e73435dc2ec07c4a53a363e26821258269ccbc7488bcd8f4c",
-  "bytes": 33243,
+  "sha256": "9324080ffcccb976746fe0af2cc956d7f33ea9367b0ad362c32d5239775bc2cc",
+  "bytes": 34664,
   "version": 1,
   "firmware": "1.7.3",
   "places": 0,
@@ -19,7 +19,7 @@
   "folders": [],
   "picture": {
     "path": "thumbs/hypersaw.png",
-    "sha256": "511f6d999c42fe993005157bb78a4bbe30d7bbf0154264f91cdfd9856d190838",
-    "bytes": 4442
+    "sha256": "ba604c864eb423d252ac5a2c70c67ca58a26d1de9137a9b82457e826da5c502d",
+    "bytes": 5666
   }
 }

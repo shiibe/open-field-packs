@@ -29,10 +29,14 @@ mid = (half - 4) / 10
 body = body.replace('<g id="plate_mid">', '<g id="plate_mid" transform="matrix(1 0 0 %.4f 0 %.2f)">' % (mid, 112 * (1 - mid)))
 body = body.replace('<g id="plate_top">', '<g id="plate_top" transform="translate(0 %.2f)">' % (14 - half))
 body = body.replace('<g id="plate_bot">', '<g id="plate_bot" transform="translate(0 %.2f)">' % (half - 14))
-head = body[body.index('<g id="head">'):]
-head = head[:head.index("</g>\n", head.index('<g id="pom">')) + 5] + "</g>\n"
-head = head.replace('<g id="pom">\n<circle fill="#E6E7E8"', '<g id="pom">\n<circle fill="#A2A4A6"')
-tile = re.sub(r' id="[^"]*"', "", head)
+tile = ('<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
+        '<path stroke="#111111" stroke-width="1.4" d="M39,72.4 C35,72.4 35,77.6 39,77.6 M67,72.4 C71,72.4 71,77.6 67,77.6"/>'
+        '<path stroke="#111111" stroke-width="1.8" d="M39,68 V85 C39,88.87 42.13,92 46,92 H60 C63.87,92 67,88.87 67,85 V68"/>'
+        '<path fill="#111111" fill-rule="evenodd" d="M39.5,79.5 H66.5 V85 C66.5,88.59 63.59,91.5 60,91.5 H46 C42.41,91.5 39.5,88.59 39.5,85z M49,84.5 H57 C57.83,84.5 58.5,85.17 58.5,86 C58.5,86.83 57.83,87.5 57,87.5 H49 C48.17,87.5 47.5,86.83 47.5,86 C47.5,85.17 48.17,84.5 49,84.5z"/>'
+        '<circle fill="#111111" cx="47" cy="73" r="1.5"/><circle fill="#111111" cx="59" cy="73" r="1.5"/>'
+        '<path fill="#E52817" d="M35.5,64 C35.5,54.5 42.8,49.5 53,49.5 C63.2,49.5 70.5,54.5 70.5,64z"/>'
+        '<path fill="#8A1A10" d="M37.5,63 H68.5 C69.88,63 71,64.12 71,65.5 C71,66.88 69.88,68 68.5,68 H37.5 C36.12,68 35,66.88 35,65.5 C35,64.12 36.12,63 37.5,63z"/>'
+        '<circle stroke="#111111" stroke-width="1.4" cx="53" cy="46.2" r="3.6"/></g>\n')
 open(os.path.join(root, "thumbs/hypersaw.svg"), "w").write(
     '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="16.25 39.1 73.5 58.8">' + tile + "</svg>\n")
 print("wrote thumbs/hypersaw.svg")

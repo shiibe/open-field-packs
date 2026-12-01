@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OP-1 field packs</title>
-<meta name="description" content="Free packs for Open Field on the OP-1 field.">
+<title>OP-1 field Expansion Packs</title>
+<meta name="description" content="Free synths and effects for the OP-1 field, made with Open Field.">
 <meta name="theme-color" content="#f6f1e7">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,7 +16,10 @@ a { color: inherit; }
 a:focus-visible { outline: 3px solid #2f6fc1; outline-offset: 3px; border-radius: 6px; }
 main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 40px; }
 h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line-height: 1; }
-.sub { margin: 8px 0 36px; opacity: .7; }
+.sub { margin: 10px 0 36px; max-width: 60ch; opacity: .75; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.gh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; text-decoration: none; }
+.gh:hover { background: #1c1d1f; color: #fff; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; }
 .cart { border-radius: 16px 16px 10px 10px; padding: 0 18px 18px; display: flex; flex-direction: column; }
 .cart .label { flex: 1; }
@@ -24,6 +27,7 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .label { background: #fff; border-radius: 8px; padding: 10px; }
 .label img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 4px; }
 .label h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 2px 0; }
+.fw { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
 .beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: #1c1d1f; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .03em; }
 .label p { font-size: 14px; opacity: .65; margin: 0 2px 2px; }
 .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; }
@@ -31,8 +35,14 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #000; }
 .label { cursor: pointer; }
-.more { display: inline-block; margin: 6px 2px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cart .label { display: flex; flex-direction: column; }
+.more { align-self: flex-end; margin: auto 2px 0; padding: 8px 0 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: #1c1d1f; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog { scrollbar-width: thin; scrollbar-color: rgba(28,29,31,.3) transparent; }
+dialog::-webkit-scrollbar { width: 12px; }
+dialog::-webkit-scrollbar-track { background: transparent; margin: 16px 0; }
+dialog::-webkit-scrollbar-thumb { background: rgba(28,29,31,.25); border: 4px solid transparent; border-radius: 8px; background-clip: padding-box; }
+dialog::-webkit-scrollbar-thumb:hover { background-color: rgba(28,29,31,.45); }
 dialog::backdrop { background: rgba(28,29,31,.45); }
 dialog .top { padding: 18px 18px 0; }
 dialog .top img { display: block; width: 100%; height: auto; background: #000; border-radius: 10px; }
@@ -56,15 +66,15 @@ footer p { margin: 0 0 6px; }
 </head>
 <body>
 <main>
-  <h1>OP-1 field packs</h1>
-  <p class="sub">Free packs for <a href="https://lap0573.github.io/open-field/">Open Field</a>.</p>
+  <header class="head"><h1>OP-1 field Expansion Packs</h1><a class="gh" href="https://github.com/shiibe/open-field-packs" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></header>
+  <p class="sub">Free synths and effects for the OP-1 field. They need <a href="https://lap0573.github.io/open-field/">Open Field</a> installed first, which lets your field run add-on packs.</p>
 
   <div class="grid">
     <article class="cart" id="hypersaw" style="background:#f4b8ae">
       <div class="ridges"></div>
       <div class="label">
         <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
-        <h2>hypersaw</h2>
+        <h2>hypersaw<span class="fw">OS 1.7.3</span></h2>
         <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
         <button class="more" type="button" data-pack="hypersaw">What's this?</button>
       </div>
@@ -74,7 +84,7 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
-        <h2>pump</h2>
+        <h2>pump<span class="fw">OS 1.7.3</span></h2>
         <p>Tempo-synced volume pump.</p>
         <button class="more" type="button" data-pack="pump">What's this?</button>
       </div>
@@ -84,7 +94,7 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="vhs.svg" width="480" height="224" alt="The vhs T3 page: bigfoot walking below the mountains on a camcorder tape">
-        <h2>vhs<span class="beta">beta</span></h2>
+        <h2>vhs<span class="beta">beta</span><span class="fw">OS 1.7.3</span></h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
         <button class="more" type="button" data-pack="vhs">What's this?</button>
       </div>
@@ -103,7 +113,7 @@ const INSTALL = [
   "Click <b>+</b>, pick the file you downloaded and send it.",
   "Press <b>T1</b> on your OP-1 field to say yes. That's it.",
 ];
-const COLOURS = ["#4C7DA8", "#C9A227", "#A2A4A6", "#E52817"];
+const COLOURS = ["#1C1D1F", "#D9CBAE", "#A2A4A6", "#F0642A"];
 const PACKS = {
   hypersaw: {
     lede: "A huge, bright synth sound: seven saw waves stacked into one, for anthems, pads and plucks. Comes with 12 sounds to start from.",

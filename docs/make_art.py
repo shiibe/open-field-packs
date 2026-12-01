@@ -6,6 +6,30 @@ Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then
 import os
 import re
 
+
+def wrap(body, start, end=None, cls=""):
+    """Wraps the group with id `start` (or every element from it up to the group with id `end`) in <g class="cls">."""
+    a = body.index('<g id="%s"' % start)
+    if end:
+        b = body.index('<g id="%s"' % end, a)
+    else:
+        depth, at = 0, a
+        while True:
+            o, c = body.find("<g", at), body.find("</g>", at)
+            if o != -1 and o < c:
+                depth, at = depth + 1, o + 2
+            else:
+                depth, at = depth - 1, c + 4
+                if depth == 0:
+                    b = at + 1
+                    break
+    return body[:a] + '<g class="%s">' % cls + body[a:b] + "</g>\n" + body[b:]
+
+
+def animated(view, body, css):
+    calm = "@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }"
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s"><style>%s %s</style>%s</svg>\n' % (view, css, calm, body)
+
 OFF = [-0.11002313, -0.06288439, -0.01952356, 0, 0.01991221, 0.06216538, 0.10745242]
 DETUNE, SPREAD = 0.45, 0.60
 
@@ -16,8 +40,8 @@ for pattern in (r'<g id="(value|name)_\d+">.*?</g>\n', r'<g id="status">.*?</g>\
                 r'<g id="chip_\d+">.*?</g>\n', r'<g id="pile">.*?</g>\n'):
     body = re.sub(pattern, "", body, flags=re.S)
 body = re.sub(r'<g id="eyes_shut">.*?</g>\n', "", body, flags=re.S)
-for p in range(1, 6):
-    body = body.replace('<g id="teeth_%d">' % p, '<g id="teeth_%d" visibility="hidden">' % p)
+for p in range(6):
+    body = body.replace('<g id="teeth_%d">' % p, '<g id="teeth_%d" class="chain" style="animation-delay:-%.3fs">' % (p, (6 - p) * 0.05))
 curve = 0.1 * DETUNE + 0.9 * DETUNE ** 1.6
 reach = 0
 for i, off in enumerate(OFF):
@@ -43,8 +67,11 @@ print("wrote thumbs/hypersaw.svg")
 open(os.path.join(root, "docs/favicon.svg"), "w").write(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="29 44.5 48 48">' + tile + "</svg>\n")
 print("wrote docs/favicon.svg")
+body = wrap(body, "saw", cls="buzz")
 body = re.sub(r' id="[^"]*"', "", body)
-svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">' + body + "</svg>\n"
+svg = animated("0 0 480 168", body,
+               ".chain { opacity: 0; animation: chain .3s steps(1) infinite; } @keyframes chain { 0% { opacity: 1; } 16.6% { opacity: 0; } }"
+               " .buzz { animation: buzz .12s steps(1) infinite; } @keyframes buzz { 0% { transform: translate(0, 0); } 33% { transform: translate(.6px, -.4px); } 66% { transform: translate(-.4px, .5px); } }")
 open(os.path.join(root, "docs/t1.svg"), "w").write(svg)
 print("wrote docs/t1.svg")
 recipe = open(os.path.join(root, "packs/hypersaw/recipe.json")).read()
@@ -72,7 +99,16 @@ for k, at in enumerate([8, 22, 36, 48, 58]):
     body = body.replace('<g id="pulse_%d">' % k, '<g id="pulse_%d" transform="matrix(%.4f %.4f %.4f %.4f %.2f %.2f)">' % (k, c, s_, -s_, c, e, f))
 for k, (dx, dy) in enumerate([(0, 2), (0.4, 5), (8, 6.2), (20, 7.5), (0, 0), (0, 0)]):
     body = body.replace('<g id="spit_%d">' % k, '<g id="spit_%d"%s>' % (k, ' visibility="hidden"' if k > 3 else ' transform="translate(%s %s)"' % (dx, dy)))
+body = wrap(body, "water", cls="duck")
+body = wrap(body, "float", cls="duck")
+body = wrap(body, "wheel", cls="turn")
+body = wrap(body, "pump", cls="shudder")
+body = body.replace('<g id="led_on">', '<g id="led_on" class="led">')
 body = re.sub(r' id="[^"]*"', "", body)
+pump_css = (".duck { animation: duck .5s cubic-bezier(.2, .8, .3, 1) infinite; } @keyframes duck { 0% { transform: translateY(26px); } 100% { transform: translateY(0); } }"
+            " .turn { transform-box: view-box; transform-origin: 240px 114px; animation: turn 8s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } }"
+            " .shudder { animation: shudder .5s steps(1) infinite; } @keyframes shudder { 0% { transform: translate(.8px, 0); } 10% { transform: translate(-.8px, .4px); } 20% { transform: translate(0, 0); } }"
+            " .led { animation: led .5s steps(1) infinite; } @keyframes led { 0% { opacity: 1; } 30% { opacity: 0; } }")
 pump_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
              '<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
              '<path stroke="#4C7DA8" stroke-width="4" d="M48,72 C52,69 56,69 60,72 C64,75 68,75 72,72 C76,69 80,69 84,72 C88,75 92,75 96,72 C99,70 101,70 102,71"/>'
@@ -83,7 +119,7 @@ pump_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
              '<circle fill="#E52817" cx="93" cy="72" r="6.5"/></svg>\n')
 open(os.path.join(root, "thumbs/pump.svg"), "w").write(pump_tile)
 print("wrote thumbs/pump.svg")
-open(os.path.join(root, "docs/pump.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 8 480 208">' + body + "</svg>\n")
+open(os.path.join(root, "docs/pump.svg"), "w").write(animated("0 8 480 208", body, pump_css))
 print("wrote docs/pump.svg")
 recipe = open(os.path.join(root, "packs/pump/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
@@ -97,11 +133,23 @@ print("docs/index.html: pump v%s, %.1f KB" % (version, size))
 
 vhs = open(os.path.join(root, "packs/vhs/vhs.svg.make")).read()
 body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+body = wrap(body, "bleed_b", "speck_0", cls="walk")
 body = re.sub(r'<g id="(?:num_|mode_|rate_|name_|speck_|band|eyes|tc_)[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
 body = re.sub(r'<g id="name_[^"]*">.*?</g>\n', "", body, flags=re.S)
-body = body.replace('<g id="bleed_b">', '<g id="bleed_b" transform="translate(-3.8 0)">').replace('<g id="bleed_r">', '<g id="bleed_r" transform="translate(3.8 0)">')
+body = body.replace('<g id="bleed_b">', '<g id="bleed_b" class="jb">').replace('<g id="bleed_r">', '<g id="bleed_r" class="jr">')
+for part, cls in [("leg_n_w", "leg"), ("leg_f_w", "leg back"), ("arm_n_w", "arm back"), ("arm_f_w", "arm")]:
+    body = body.replace('<g id="%s">' % part, '<g id="%s" class="%s">' % (part, cls))
+body = body.replace('<circle id="dot"', '<circle id="dot" class="blink"')
 body = re.sub(r' id="[^"]*"', "", body)
-open(os.path.join(root, "docs/vhs.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 224">' + body + "</svg>\n")
+vhs_css = (".walk { animation: walk 36s linear infinite; animation-delay: -18s; } @keyframes walk { from { transform: translateX(-310px); } to { transform: translateX(310px); } }"
+           " .leg, .arm { transform-box: view-box; animation: swing 1.6s ease-in-out infinite alternate; }"
+           " .leg { transform-origin: 240px 140.8px; } .arm { transform-origin: 247.7px 76.8px; animation-name: reach; } .back { animation-delay: -1.6s; }"
+           " @keyframes swing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } } @keyframes reach { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }"
+           " .jb { animation: jb .4s steps(1) infinite; } .jr { animation: jr .4s steps(1) infinite; }"
+           " @keyframes jb { 0% { transform: translate(-4px, 0); } 25% { transform: translate(-6px, 1px); } 50% { transform: translate(-3px, -1px); } 75% { transform: translate(-5px, 0); } }"
+           " @keyframes jr { 0% { transform: translate(4px, 0); } 25% { transform: translate(3px, -1px); } 50% { transform: translate(6px, 1px); } 75% { transform: translate(5px, 0); } }"
+           " .blink { animation: blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }")
+open(os.path.join(root, "docs/vhs.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
 print("wrote docs/vhs.svg")
 recipe = open(os.path.join(root, "packs/vhs/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)

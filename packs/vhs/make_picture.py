@@ -217,9 +217,9 @@ def markup():
     out += path(mapped(MOUNTAINS, scene_pt), "#000000", WATER, 1.6)
     out += path(mapped(HILLS, scene_pt), "#000000", GREEN, 1.8)
     out += path(mapped("M60,160.5 H420", scene_pt), stroke=OCHRE, width=2.4)
+    out += path(" ".join(tuft(x) for x in (14, 71, 152, 177, 263, 346)), stroke=GREEN, width=1.6)
     out += group("bleed_b", ghost(WATER)) + group("bleed_r", ghost(RED))
     out += figure()
-    out += path(" ".join(tuft(x) for x in (14, 71, 152, 177, 263, 346)), stroke=GREEN, width=1.6)
     for k in range(SPECKS):
         out += group("speck_%d" % k, '<rect fill="%s" x="0" y="0" width="2" height="1.4"/>\n' % LINE, hidden=True)
     out += group("band", path("M0,0 H130 M152,0 H300 M322,0 H480 M24,3 H200 M236,3 H430", stroke=GREY, width=1.2, cap="butt"), hidden=True)

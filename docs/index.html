@@ -30,6 +30,25 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .bottom span { opacity: .75; }
 .dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #000; }
+.label { cursor: pointer; }
+.more { display: inline-block; margin: 6px 2px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: #1c1d1f; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(28,29,31,.45); }
+dialog .top { padding: 18px 18px 0; }
+dialog .top img { display: block; width: 100%; height: auto; background: #000; border-radius: 10px; }
+dialog .body { padding: 6px 24px 24px; }
+dialog h2 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 14px 0 4px; }
+dialog .lede { font-size: 17px; margin: 0; }
+dialog h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 22px 0 10px; }
+.close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.knobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.knobs li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; font-size: 15px; line-height: 1.4; }
+.knobs b { font-weight: 700; }
+.dot { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.shiftnote { font-size: 14px; opacity: .7; margin: 14px 0 8px; }
+.where { font-size: 15px; background: #f6f1e7; border-radius: 8px; padding: 10px 12px; margin: 0; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+dialog .actions { margin-top: 22px; }
 footer { max-width: 1040px; margin: 0 auto; padding: 8px 16px 48px; font-size: 14px; opacity: .7; }
 footer p { margin: 0 0 6px; }
 @media (max-width: 640px) { h1 { font-size: 36px; } }
@@ -47,6 +66,7 @@ footer p { margin: 0 0 6px; }
         <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
         <h2>hypersaw</h2>
         <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
+        <button class="more" type="button" data-pack="hypersaw">What's this?</button>
       </div>
       <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
     </article>
@@ -56,6 +76,7 @@ footer p { margin: 0 0 6px; }
         <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
         <h2>pump</h2>
         <p>Tempo-synced volume pump.</p>
+        <button class="more" type="button" data-pack="pump">What's this?</button>
       </div>
       <div class="bottom"><span>effect · v1 · 37.9 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
     </article>
@@ -65,6 +86,7 @@ footer p { margin: 0 0 6px; }
         <img src="vhs.svg" width="480" height="224" alt="The vhs T3 page: bigfoot walking below the mountains on a camcorder tape">
         <h2>vhs<span class="beta">beta</span></h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
+        <button class="more" type="button" data-pack="vhs">What's this?</button>
       </div>
       <div class="bottom"><span>effect · v1 · 83.9 KB</span><a class="dl" href="packs/vhs.pack" download>Download</a></div>
     </article>
@@ -74,5 +96,53 @@ footer p { margin: 0 0 6px; }
   <p>Install with the <a href="https://lap0573.github.io/open-field/">Open Field</a> install page.</p>
   <p>Unofficial, not made or supported by Teenage Engineering. Use at your own risk.</p>
 </footer>
+<script>
+const INSTALL = [
+  "Download the pack.",
+  "Open the <a href=\"https://lap0573.github.io/open-field/\">Open Field install page</a> and plug your OP-1 field in with USB. Click <b>connect</b>.",
+  "Click <b>+</b>, pick the file you downloaded and send it.",
+  "Press <b>T1</b> on your OP-1 field to say yes. That's it.",
+];
+const COLOURS = ["#4C7DA8", "#C9A227", "#A2A4A6", "#E52817"];
+const PACKS = {
+  hypersaw: {
+    lede: "A huge, bright synth sound: seven saw waves stacked into one, for anthems, pads and plucks. Comes with 12 sounds to start from.",
+    where: "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>hypersaw</b>.",
+    knobs: [["detune", "how out of tune the saws are with each other. More is wider and lusher."], ["mix", "how loud the outer saws are next to the middle one."], ["spread", "how wide it sits between left and right."], ["saws", "how many saws play, from 1 to 7."]],
+    shift: [["sub", "adds a deep note an octave below."], ["noise", "adds a little breathy hiss."], ["cutoff", "makes it darker or brighter."], ["stack", "adds a layer an octave up on top."]],
+  },
+  pump: {
+    lede: "Makes your sound dip and swell in time with the beat, like it's breathing with a kick drum that isn't there.",
+    where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>pump</b>.",
+    knobs: [["depth", "how far the sound dips."], ["rate", "how often it dips, from once a bar to every 1/16."], ["curve", "a smooth swell back, or a sharp snap."], ["swing", "pushes every other dip a little late, for a groovier feel."]],
+  },
+  vhs: {
+    lede: "A chorus that makes things sound like a worn videotape: wobbly, warm and a little bit haunted. It's still in beta, so things may change.",
+    where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>vhs</b>.",
+    knobs: [["mode", "the kind of wobble: VHS, TAPE, or a classic chorus (I, II, I+II)."], ["rate", "how fast it wobbles, on its own or in time with your tempo."], ["depth", "how strong the wobble is."], ["mix", "how much of the effect you hear."]],
+    shift: [["tone", "darker or brighter."], ["hiss", "tape noise, from none to plenty."], ["track", "a slow, wandering drift, like bad tracking."], ["width", "how wide it sits between left and right."]],
+  },
+};
+const list = (ks) => `<ul class="knobs">${ks.map(([n, d], i) => `<li><span class="dot" style="background:${COLOURS[i]}"></span><span><b>${n}</b>: ${d}</span></li>`).join("")}</ul>`;
+function openPack(id) {
+  const p = PACKS[id], tile = document.getElementById(id), d = document.createElement("dialog");
+  d.setAttribute("aria-label", id);
+  d.innerHTML = `<button class="close" type="button" aria-label="Close">&times;</button><div class="top">${tile.querySelector("img").outerHTML}</div><div class="body">
+    <h2>${tile.querySelector("h2").innerHTML}</h2><p class="lede">${p.lede}</p>
+    <h3>The knobs</h3>${list(p.knobs)}${p.shift ? `<p class="shiftnote">Hold <b>shift</b> and the same knobs do four more things:</p>${list(p.shift)}` : ""}
+    <h3>Where to find it</h3><p class="where">${p.where}</p>
+    <h3>How to install</h3><ol class="steps">${INSTALL.map((s) => `<li>${s}</li>`).join("")}</ol>
+    <div class="actions">${tile.querySelector(".dl").outerHTML}</div></div>`;
+  document.body.append(d);
+  d.querySelector(".close").onclick = () => d.close();
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  d.addEventListener("close", () => { d.remove(); tile.querySelector(".more").focus(); });
+  d.showModal();
+}
+document.querySelectorAll(".cart").forEach((c) => {
+  c.querySelector(".more").addEventListener("click", (e) => { e.stopPropagation(); openPack(c.id); });
+  c.querySelector(".label").addEventListener("click", () => openPack(c.id));
+});
+</script>
 </body>
 </html>

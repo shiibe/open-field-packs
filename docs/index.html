@@ -54,6 +54,8 @@ dialog::-webkit-scrollbar-thumb { background: rgba(28,29,31,.25); border: 4px so
 dialog::-webkit-scrollbar-thumb:hover { background-color: rgba(28,29,31,.45); }
 dialog::backdrop { background: rgba(28,29,31,.45); }
 .drawer-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 12px 12px 24px; background: #efeee9; border-bottom: 1px solid #c9c8c2; }
+.bar-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.dl.small { min-height: 32px; padding: 0 14px; font-size: 14px; }
 .drawer-bar h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
 .drawer-bar .tag { font-size: 13px; color: #7a7a76; margin-top: 2px; }
 .close { width: 40px; height: 40px; border: 0.6px solid #1c1d1f; border-radius: 4px; background: #f4f3ee; font-size: 22px; line-height: 1; cursor: pointer; }
@@ -199,7 +201,7 @@ function openPack(id) {
   const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : "T3";
   const t = (p.where.match(/press <b>T(\d)<\/b>/) || [, page[1]])[1], shifted = /<b>shift<\/b>/.test(p.where);
   d.setAttribute("aria-label", id + " manual");
-  d.innerHTML = `<div class="drawer-bar"><div class="title"><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div><button class="close" type="button" aria-label="Close">&times;</button></div><div class="man">
+  d.innerHTML = `<div class="drawer-bar"><div class="title"><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys" style="margin:20px 0 12px">${capKey(word("shift"), true)}<span class="sub">hold, then turn</span><span class="shifted">shifted</span></div>${knobs(p.shift)}` : ""}</div>
     <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>

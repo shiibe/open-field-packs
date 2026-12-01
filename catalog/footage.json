@@ -1,0 +1,25 @@
+{
+  "id": "footage",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "effects"
+  ],
+  "description": "Chorus like a worn VHS tape: classic stereo modes, tape and vhs warble, tempo sync, tone, hiss and width.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "4a36ed6b5a7fe75c804b468bdb79e15d6ce9ceb1",
+  "path": "docs/packs/footage.pack",
+  "sha256": "d513cc516104e899e1828bfc9edf54aaecd65e777104b5b3a8964bd9963ea74f",
+  "bytes": 76904,
+  "version": 1,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/footage.png",
+    "sha256": "9dc0562a14d357a5f23db813d1a1a924750d6de6977294cf808b859acb461214",
+    "bytes": 3308
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "flamingo",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "effects"
+  ],
+  "description": "Flanger: a classic jet sweep, through-zero tape flanging, or a comb tuned to a note. Free speed or tempo sync.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "4a36ed6b5a7fe75c804b468bdb79e15d6ce9ceb1",
+  "path": "docs/packs/flamingo.pack",
+  "sha256": "53be151ac88f9295787959a2c3afaf27b61a74241cac189f0a88b3c61301516b",
+  "bytes": 101978,
+  "version": 1,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/flamingo.png",
+    "sha256": "7a20829cf46134db9f0f0c03f0e11cd50e63d35bba226d0d2b2d4c04abb4c9bb",
+    "bytes": 4272
+  }
+}

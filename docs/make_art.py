@@ -1,4 +1,4 @@
-"""Writes docs/vhs.svg, the vhs T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
+"""Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
 lumberjack's head, on transparency), and docs/favicon.svg, the same head for the site's tab, from the pack's own picture;
 and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
 Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
@@ -139,7 +139,7 @@ open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: pump v%s, %.1f KB" % (version, size))
 
 
-vhs = open(os.path.join(root, "packs/vhs/vhs.svg.make")).read()
+vhs = open(os.path.join(root, "packs/footage/footage.svg.make")).read()
 body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
 body = wrap(body, "bleed_b", "speck_0", cls="walk")
 body = re.sub(r'<g id="(?:num_|mode_|rate_|name_|speck_|band|eyes|tc_)[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
@@ -157,16 +157,16 @@ vhs_css = (".walk { animation: walk 36s linear infinite; animation-delay: -18s; 
            " @keyframes jb { 0% { transform: translate(-4px, 0); } 25% { transform: translate(-6px, 1px); } 50% { transform: translate(-3px, -1px); } 75% { transform: translate(-5px, 0); } }"
            " @keyframes jr { 0% { transform: translate(4px, 0); } 25% { transform: translate(3px, -1px); } 50% { transform: translate(6px, 1px); } 75% { transform: translate(5px, 0); } }"
            " .blink { animation: blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }")
-open(os.path.join(root, "docs/vhs.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
-print("wrote docs/vhs.svg")
-recipe = open(os.path.join(root, "packs/vhs/recipe.json")).read()
+open(os.path.join(root, "docs/footage.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
+print("wrote docs/footage.svg")
+recipe = open(os.path.join(root, "packs/footage/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/vhs.pack")) / 1000
+size = os.path.getsize(os.path.join(root, "docs/packs/footage.pack")) / 1000
 page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/vhs.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: vhs's version and size line is gone"
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/footage.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+assert found == 1, "docs/index.html: footage's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: vhs v%s, %.1f KB" % (version, size))
+print("docs/index.html: footage v%s, %.1f KB" % (version, size))
 
 
 flamingo = open(os.path.join(root, "packs/flamingo/flamingo.svg.make")).read()

@@ -22,7 +22,7 @@ FACTS = {
         "categories": ["effects"],
         "description": "Flanger: a classic jet sweep, through-zero tape flanging, or a comb tuned to a note. Free speed or tempo sync.",
     },
-    "vhs": {
+    "footage": {
         "categories": ["effects"],
         "description": "Chorus like a worn VHS tape: classic stereo modes, tape and vhs warble, tempo sync, tone, hiss and width.",
     },

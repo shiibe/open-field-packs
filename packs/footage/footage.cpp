@@ -1,17 +1,17 @@
 #include "build_r6e_card.h"
-#include "vhs_dsp.h"
+#include "footage_dsp.h"
 
 typedef unsigned int u32;
 
-extern "C" const Op1fCard op1f_card_vhs OP1F_NAMED("op1f_card_vhs");
+extern "C" const Op1fCard op1f_card_footage OP1F_NAMED("op1f_card_footage");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024, QUIET = 64 };
 enum { CELLS = 3, SPECKS = 10, STEP = 2, UNHEARD = -1000, TEXT = 48 };
 
-static const char KEY[] = "vhs_shift";
+static const char KEY[] = "footage_shift";
 
-extern "C" void vhs_process(const Op1fEffectBlock* now) OP1F_NAMED("vhs_process");
-extern "C" void vhs_process(const Op1fEffectBlock* now) {
+extern "C" void footage_process(const Op1fEffectBlock* now) OP1F_NAMED("footage_process");
+extern "C" void footage_process(const Op1fEffectBlock* now) {
     if (now->bytes < (u32)BLOCK_LEVEL_8 || !now->state || now->frames < (u32)VH_FRAMES) return;
     vh_process(now->place, (VhState*)now->state, now->values, now->period, now->playing, now->fresh, now->left, now->right);
 }
@@ -36,8 +36,8 @@ static struct {
     void *name[KNOBS][2], *num[KNOBS][CELLS][10], *mode[VH_MODES], *rate[VH_RATES], *tc[CLOCK][10], *rnum[3][10], *rate_hz;
 } part;
 
-extern "C" void vhs_shown(unsigned where, unsigned how) OP1F_NAMED("vhs_shown");
-extern "C" void vhs_shown(unsigned where, unsigned how) {
+extern "C" void footage_shown(unsigned where, unsigned how) OP1F_NAMED("footage_shown");
+extern "C" void footage_shown(unsigned where, unsigned how) {
     shown_where = where;
     shown_how = how;
 }
@@ -58,8 +58,8 @@ static int keep_of(u32 place, u32* which) {
     return 0;
 }
 
-extern "C" void vhs_changed(unsigned where, unsigned which, unsigned how) OP1F_NAMED("vhs_changed");
-extern "C" void vhs_changed(unsigned where, unsigned which, unsigned how) {
+extern "C" void footage_changed(unsigned where, unsigned which, unsigned how) OP1F_NAMED("footage_changed");
+extern "C" void footage_changed(unsigned where, unsigned which, unsigned how) {
     (void)how;
     int place = place_of(where, which);
     if (place >= 0) dirty[place >> 5] = dirty[place >> 5] | (1u << (place & 31));
@@ -70,7 +70,7 @@ static void read_kept(u32 place) {
     int where = keep_of(place, &which);
     if (!where) return;
     char text[TEXT];
-    int got = op1f_value_get(&op1f_card_vhs, (u32)where, which, KEY, text, TEXT);
+    int got = op1f_value_get(&op1f_card_footage, (u32)where, which, KEY, text, TEXT);
     int found[KNOBS] = {0, 0, 0, 0}, k = 0, n = 0, in = 0, minus = 0;
     for (int i = 0; got > 0 && i < got && k < KNOBS; ++i) {
         char c = text[i];
@@ -105,7 +105,7 @@ static void write_kept(u32 place) {
         text[at++] = k + 1 < KNOBS ? ',' : ']';
     }
     text[at] = 0;
-    op1f_value_set(&op1f_card_vhs, (u32)where, which, KEY, text);
+    op1f_value_set(&op1f_card_footage, (u32)where, which, KEY, text);
 }
 
 // What each moving part was last told, so a part that has not changed is not sent again (each change redraws the page).
@@ -270,7 +270,7 @@ static void paint(u32 where, u32 how, u32 layer) {
     int v[VH_VALUES];
     for (int i = 0; i < KNOBS; ++i) {
         int got = 0;
-        if (op1f_param_heard(&op1f_card_vhs, ASK, where, (u32)i, &got) != 0) got = UNHEARD;
+        if (op1f_param_heard(&op1f_card_footage, ASK, where, (u32)i, &got) != 0) got = UNHEARD;
         v[i] = got;
         v[i + KNOBS] = vh_extra_of(where, i);
     }
@@ -346,8 +346,8 @@ static void paint(u32 where, u32 how, u32 layer) {
 }
 
 // Mode moves one step a tick; rate turns smoothly, its left half a free speed, its right half locked to the tempo; with shift, the four knobs turn tone, hiss, track and width, which the pack keeps.
-extern "C" int vhs_input(const Op1fInput* e) OP1F_NAMED("vhs_input");
-extern "C" int vhs_input(const Op1fInput* e) {
+extern "C" int footage_input(const Op1fInput* e) OP1F_NAMED("footage_input");
+extern "C" int footage_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
     int tick = e->turn > 0 ? 1 : e->turn < 0 ? -1 : 0;
     if (e->shift) {
@@ -364,8 +364,8 @@ static void step_knobs(u32 where) {
         int ticks = knob_ticks[i], now = 0;
         if (!ticks) continue;
         knob_ticks[i] = knob_ticks[i] - ticks;
-        if (op1f_param_get(&op1f_card_vhs, ASK, where, (u32)i, &now) == 0)
-            op1f_param_set(&op1f_card_vhs, ASK, where, (u32)i, clamp(now + ticks, 0, VH_HIGH[i]));
+        if (op1f_param_get(&op1f_card_footage, ASK, where, (u32)i, &now) == 0)
+            op1f_param_set(&op1f_card_footage, ASK, where, (u32)i, clamp(now + ticks, 0, VH_HIGH[i]));
     }
     int changed = 0;
     for (int k = 0; k < KNOBS; ++k) {
@@ -392,25 +392,25 @@ static void read_dirty() {
     }
 }
 
-extern "C" void vhs_frame(const Op1fFrame* now) OP1F_NAMED("vhs_frame");
-extern "C" void vhs_frame(const Op1fFrame* now) {
+extern "C" void footage_frame(const Op1fFrame* now) OP1F_NAMED("footage_frame");
+extern "C" void footage_frame(const Op1fFrame* now) {
     if (now->bytes < (u32)FRAME_LEVEL_4) return;
     read_dirty();
     if (!page.asked) {
         page.asked = 1;
-        page.document = op1f_picture(&op1f_card_vhs, "vhs.svg");
+        page.document = op1f_picture(&op1f_card_footage, "footage.svg");
         if (page.document) find_parts();
-        else op1f_log(2, "../src/main/vhs.cpp", 1, "vhs: its picture was not made; T3 shows the base's blank page");
+        else op1f_log(2, "../src/main/footage.cpp", 1, "footage: its picture was not made; T3 shows the base's blank page");
     }
     if (!page.stood) {
-        if (op1f_page_stand_in(&op1f_card_vhs, ASK, page.document)) page.stood = 1;
+        if (op1f_page_stand_in(&op1f_card_footage, ASK, page.document)) page.stood = 1;
         else if (!page.refusal_said) {
             page.refusal_said = 1;
-            op1f_log(2, "../src/main/vhs.cpp", 1, "vhs: the base did not take its page; T3 shows the base's blank page with its name");
+            op1f_log(2, "../src/main/footage.cpp", 1, "footage: the base did not take its page; T3 shows the base's blank page with its name");
         }
     }
     u32 how = shown_how, where = shown_where;
-    if (!page.document || now->page != &op1f_card_vhs || !(how & (u32)OP1F_SHOWN_UP)) {
+    if (!page.document || now->page != &op1f_card_footage || !(how & (u32)OP1F_SHOWN_UP)) {
         knob_ticks[0] = knob_ticks[1] = 0;
         for (int k = 0; k < KNOBS; ++k) shift_ticks[k] = 0;
         return;

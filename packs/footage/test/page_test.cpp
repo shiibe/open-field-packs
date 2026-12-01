@@ -1,4 +1,4 @@
-#include "../vhs.cpp"
+#include "../footage.cpp"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -7,7 +7,7 @@
 #include <map>
 #include <string>
 
-extern "C" const Op1fCard op1f_card_vhs = {0};
+extern "C" const Op1fCard op1f_card_footage = {0};
 
 static std::string svg;
 static std::map<std::string, int> ids;
@@ -17,7 +17,7 @@ static std::map<std::string, std::array<int, 9>> mats;
 static std::map<std::string, std::string> kept_text;
 static int missing, knobs[4] = {0, 20, 70, 50};
 
-extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "vhs.svg") == 0 ? (void*)&svg : nullptr; }
+extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "footage.svg") == 0 ? (void*)&svg : nullptr; }
 extern "C" void* op1f_node(void*, const char* name) {
     auto it = ids.find(name);
     if (it == ids.end()) { printf("missing part: %s\n", name); ++missing; return nullptr; }
@@ -55,10 +55,10 @@ static void play(int blocks, int level) {
         int l[VH_FRAMES], r[VH_FRAMES];
         for (int k = 0; k < VH_FRAMES; ++k) l[k] = r[k] = (k & 1 ? level : -level);
         Op1fEffectBlock block = {44, PLACE, VH_FRAMES, l, r, knobs, 1, 0, (unsigned)(44100.0 * 60 / 120 / 96 * 262144), 1, &state};
-        vhs_process(&block);
+        footage_process(&block);
     }
-    Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_vhs, 0, nullptr};
-    vhs_frame(&now);
+    Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_footage, 0, nullptr};
+    footage_frame(&now);
 }
 
 static std::string cell(int i) {
@@ -85,7 +85,7 @@ static double angle_of(const char* part) { const std::array<int, 9>& m = mats[pa
 static std::string counter() { std::string out; for (int c = 0; c < 5; ++c) for (int d = 0; d < 10; ++d) if (shown_now["tc_" + std::to_string(c) + "_" + std::to_string(d)]) out += std::to_string(d); return out; }
 
 int main() {
-    FILE* f = fopen("../vhs.svg.make", "rb");
+    FILE* f = fopen("../footage.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
     fclose(f);
@@ -94,7 +94,7 @@ int main() {
         size_t end = svg.find('"', at + 4);
         ids[svg.substr(at + 4, end - at - 4)] = 0;
     }
-    vhs_shown(PLACE, OP1F_SHOWN_UP);
+    footage_shown(PLACE, OP1F_SHOWN_UP);
     play(1, 1 << 28);
     assert(missing == 0 && "every part the page uses is in the picture");
     assert(shown_now.count("status_off") && !shown_now["status_off"] && "the off card is hidden from the first frame");
@@ -107,16 +107,16 @@ int main() {
     assert(spine() == "50 0 50 100" && names_shown(1) == 4 && names_shown(0) == 0 && "shift shows tone, hiss, track and width");
 
     Op1fInput turn = {40, OP1F_TURN, 0, 1024, 0, 0, 1, 1, nullptr, 0};
-    assert(vhs_input(&turn) == 1 && vhs_input(&turn) == 1);
+    assert(footage_input(&turn) == 1 && footage_input(&turn) == 1);
     turn.key = 3;
     turn.turn = -1024;
-    assert(vhs_input(&turn) == 1);
+    assert(footage_input(&turn) == 1);
     play(1, 1 << 28);
-    printf("after two ticks of tone and one back of width: %s, kept %s\n", spine().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "vhs_shift")].c_str());
-    assert(spine() == "54 0 50 98" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "vhs_shift")] == "[54,0,50,98]" && "shift turns are kept with the sound");
+    printf("after two ticks of tone and one back of width: %s, kept %s\n", spine().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")].c_str());
+    assert(spine() == "54 0 50 98" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] == "[54,0,50,98]" && "shift turns are kept with the sound");
 
-    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "vhs_shift")] = "[10,0,100,40]";
-    vhs_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] = "[10,0,100,40]";
+    footage_changed(OP1F_KEEP_SYNTH, PLACE, 1);
     play(1, 1 << 28);
     printf("a loaded sound's values: %s\n", spine().c_str());
     assert(spine() == "10 0 100 40" && vh_extra_of(PLACE, 3) == 40 && "a load is read back and reaches the sound");
@@ -125,11 +125,11 @@ int main() {
     turn.shift = 0;
     turn.key = 0;
     turn.turn = 1024;
-    assert(vhs_input(&turn) == 1);
+    assert(footage_input(&turn) == 1);
     turn.key = 1;
-    assert(vhs_input(&turn) == 0 && "rate turns smoothly, through the firmware");
+    assert(footage_input(&turn) == 0 && "rate turns smoothly, through the firmware");
     turn.key = 2;
-    assert(vhs_input(&turn) == 0 && "depth and mix go on to the firmware");
+    assert(footage_input(&turn) == 0 && "depth and mix go on to the firmware");
     knobs[1] = 84;
     play(1, 1 << 28);
     printf("mode up one, rate at 84: %s\n", spine().c_str());
@@ -143,8 +143,8 @@ int main() {
     printf("the rate's name moved %.2f px left for 1/4\n", -mats["name_1_0"][6] / 1024.0);
     assert(mats["name_1_0"][6] == -(21135 + 5652) && mats["name_3_0"][6] == -(2 * 8110 - 1966 + 5652) && "right-hand names sit a space left of their values");
 
-    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "vhs_shift")] = "[50,30,50,100]";
-    vhs_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] = "[50,30,50,100]";
+    footage_changed(OP1F_KEEP_SYNTH, PLACE, 1);
     knobs[1] = 0;
     knobs[3] = 0;
     int x0 = mats["fig_w"][6], bleed_moves = 0, last_dx = mats["bleed_r"][6], legs_moved = 0;
@@ -185,8 +185,8 @@ int main() {
     for (int i = 0; i < 4; ++i) play(1, 0);
     assert(!shown_now["bleed_r"] && !shown_now["bleed_b"] && "depth 0 lines the copies up out of sight");
 
-    vhs_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
+    footage_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, 0);
     assert(shown_now["status_off"] && "switched off says so");
-    puts("ok: vhs's page checks passed");
+    puts("ok: footage's page checks passed");
 }

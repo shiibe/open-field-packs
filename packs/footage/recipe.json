@@ -1,43 +1,43 @@
 {
-  "about": "vhs: a chorus that sounds like a worn VHS tape, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Five modes: I, II and I+II, the classic two-delay stereo chorus; tape, a warbling wow and flutter; and vhs, a slow drifting warble, narrower and darker. Mode, rate (free or locked to the tempo), depth and mix on the knobs; with shift on its page, tone, hiss, track (a slow tracking wander) and width, which the pack keeps with the sound. The low end stays dry and centred. T3 shows bigfoot on a camcorder tape, the values in its on-screen text; red and blue copies of him bleed out with the wobble.",
-  "name": "vhs",
+  "about": "footage: a chorus that sounds like a worn VHS tape, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Five modes: I, II and I+II, the classic two-delay stereo chorus; tape, a warbling wow and flutter; and vhs, a slow drifting warble, narrower and darker. Mode, rate (free or locked to the tempo), depth and mix on the knobs; with shift on its page, tone, hiss, track (a slow tracking wander) and width, which the pack keeps with the sound. The low end stays dry and centred. T3 shows bigfoot on a camcorder tape, the values in its on-screen text; red and blue copies of him bleed out with the wobble.",
+  "name": "footage",
   "version": 1,
   "interface": 1,
-  "build": "vhs",
+  "build": "footage",
   "sources": [
-    "../packs/vhs/vhs.cpp",
-    "../packs/vhs/vhs_card.s",
-    "../packs/vhs/vhs_pictures.s"
+    "../packs/footage/footage.cpp",
+    "../packs/footage/footage_card.s",
+    "../packs/footage/footage_pictures.s"
   ],
   "works_with": [],
   "serves": [],
   "exports": [],
   "pictures": [
     {
-      "name": "vhs.svg",
-      "file": "../packs/vhs/vhs.svg.make"
+      "name": "footage.svg",
+      "file": "../packs/footage/footage.svg.make"
     }
   ],
   "card": {
     "level": 10,
-    "frame": "vhs_frame",
+    "frame": "footage_frame",
     "pick": null,
     "pictures": true,
-    "input": "vhs_input",
+    "input": "footage_input",
     "folders": [],
     "asks": [
       {
         "kind": "effect",
-        "name": "vhs",
+        "name": "footage",
         "rides": "cwo",
         "mono": false,
         "tails": false,
         "cycles": 33000,
         "state_bytes": 2096,
         "state_align": 4,
-        "process": "vhs_process",
+        "process": "footage_process",
         "reset": null,
-        "shown": "vhs_shown",
+        "shown": "footage_shown",
         "wagons": true,
         "params": [
           {
@@ -68,11 +68,11 @@
       },
       {
         "kind": "keeps",
-        "name": "vhs",
-        "changed": "vhs_changed",
+        "name": "footage",
+        "changed": "footage_changed",
         "keys": [
           {
-            "name": "vhs_shift",
+            "name": "footage_shift",
             "files": [
               "synth",
               "drum",

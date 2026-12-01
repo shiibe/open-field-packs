@@ -1,4 +1,4 @@
-#include "../vhs_dsp.h"
+#include "../footage_dsp.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -118,5 +118,5 @@ int main() {
         printf("free rate 20 (0.25 Hz): %d LFO cycles in 10 s\n", wraps);
         assert(wraps >= 2 && wraps <= 3 && "rate 20 is a quarter hertz");
     }
-    puts("vhs: all checks passed");
+    puts("footage: all checks passed");
 }

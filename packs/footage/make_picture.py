@@ -1,9 +1,9 @@
-"""Writes vhs.svg.make: the T3 page as an open-field Format 2 picture (tempo.svg's header and closing tag around our
+"""Writes footage.svg.make: the T3 page as an open-field Format 2 picture (tempo.svg's header and closing tag around our
 own markup, and the unit's own FX OFF card from its lfo_popup.svg). Run from this folder: python3 -I make_picture.py
 
 Found footage: a camcorder tape of bigfoot walking along a creek between firs, behind a fallen log. The scene is drawn
 three times, white over a red and a blue copy that the page slides apart for the colour bleed. The values sit in the
-camcorder's on-screen text, in our own capital letters. The page code (vhs.cpp) moves and shows the parts named here;
+camcorder's on-screen text, in our own capital letters. The page code (footage.cpp) moves and shows the parts named here;
 the picture holds no transforms, as the firmware's parser wants."""
 
 import re
@@ -259,9 +259,9 @@ def main():
             b"c 0 0 371\na %d\n" % (371 + len(before) + stock + len(after) + 7, len(before)) + before + b"\n"
             + b"".join(b"c 1 %d %d\n" % span for span in FX_OFF)
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
-    with open("vhs.svg.make", "wb") as f:
+    with open("footage.svg.make", "wb") as f:
         f.write(text)
-    print("wrote vhs.svg.make: %d bytes of our markup" % (len(before) + len(after)))
+    print("wrote footage.svg.make: %d bytes of our markup" % (len(before) + len(after)))
     print("rate widths (Q10):", [round(width(r) * 1024) for r in RATES], "free", round(width(FREE) * 1024), "space", round(SPACE * 1024), "cell", round(CELL * 1024), "gap", round(GAP * SCALE * 1024))
 
 

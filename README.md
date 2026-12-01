@@ -10,6 +10,7 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 | [flamingo](packs/flamingo/README.md) | <img src="docs/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.*<br>Flanger that struts, dunks and sings. |
 | [footage](packs/footage/README.md) | <img src="docs/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
 | [pump](packs/pump/README.md) | <img src="docs/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.*<br>Tempo-synced volume pump. |
+| [smash](packs/smash/README.md) | <img src="docs/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *Order up: one burger, smashed flat, stacked high, extra cheese.*<br>Three-band compressor that squashes and lifts. In beta. |
 
 ## Install
 

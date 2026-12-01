@@ -1,0 +1,25 @@
+{
+  "id": "smash",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "effects"
+  ],
+  "description": "Three-band compressor that pushes loud parts down and lifts quiet ones: attack, release, band levels and mix.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "21c2f3bd54bcfa5cfb28b6c862432062bc3c8879",
+  "path": "docs/packs/smash.pack",
+  "sha256": "0c6a63f34bf38485e2bc4a7253c512998342cf31ae664c3157c7af76c8ffdb78",
+  "bytes": 120843,
+  "version": 1,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/smash.png",
+    "sha256": "9fad8d2916f3c5987f9b76c1fac7e192140777e323a74c8334cee25bf01858c4",
+    "bytes": 4213
+  }
+}

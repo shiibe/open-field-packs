@@ -1,0 +1,25 @@
+{
+  "id": "laundromat",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "effects"
+  ],
+  "description": "Delay whose echoes wash out into reverb: free or synced time, scatter, feedback, mix, tone, tape drift, heads and freeze.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "21c2f3bd54bcfa5cfb28b6c862432062bc3c8879",
+  "path": "docs/packs/laundromat.pack",
+  "sha256": "525c7e685f51284e3d7abec9b9c655830792d2704a67fa8467f3ba2780123b20",
+  "bytes": 188572,
+  "version": 1,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/laundromat.png",
+    "sha256": "7fc720533c838e3824ae1a76d23a7eb3378437e6e7f4b3a00292660fd4e822bf",
+    "bytes": 9792
+  }
+}

@@ -26,6 +26,14 @@ FACTS = {
         "categories": ["effects"],
         "description": "Chorus like a worn VHS tape: classic stereo modes, tape and vhs warble, tempo sync, tone, hiss and width.",
     },
+    "smash": {
+        "categories": ["effects"],
+        "description": "Three-band compressor that pushes loud parts down and lifts quiet ones: attack, release, band levels and mix.",
+    },
+    "laundromat": {
+        "categories": ["effects"],
+        "description": "Delay whose echoes wash out into reverb: free or synced time, scatter, feedback, mix, tone, tape drift, heads and freeze.",
+    },
 }
 
 

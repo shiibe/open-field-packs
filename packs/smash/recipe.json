@@ -1,0 +1,70 @@
+{
+  "about": "smash: a three-band upward and downward compressor in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). The sound splits at 120 Hz and 2.5 kHz; each band is pushed down when it is loud and lifted when it is quiet. Downward, upward, attack (1 to 100 ms) and release (10 to 500 ms) on the knobs; with shift on its page, the low, mid and high bands' levels and the mix, which the pack keeps with the sound. T3 shows a diner's flat-top: a burger whose patty, cheese and tomato, and top bun squash and puff with the low, mid and high bands, under the cook's spatula, and the four values on the stove's dials.",
+  "name": "smash",
+  "version": 1,
+  "interface": 1,
+  "build": "smash",
+  "sources": [
+    "../packs/smash/smash.cpp",
+    "../packs/smash/smash_card.s",
+    "../packs/smash/smash_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "smash.svg",
+      "file": "../packs/smash/smash.svg.make"
+    }
+  ],
+  "card": {
+    "level": 10,
+    "frame": "smash_frame",
+    "pick": null,
+    "pictures": true,
+    "input": "smash_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "effect",
+        "name": "smash",
+        "rides": "punch",
+        "mono": false,
+        "tails": false,
+        "cycles": 38000,
+        "state_bytes": 72,
+        "state_align": 4,
+        "process": "smash_process",
+        "reset": null,
+        "shown": "smash_shown",
+        "wagons": true,
+        "params": [
+          {"name": "downward", "low": 0, "high": 100, "start": 70},
+          {"name": "upward", "low": 0, "high": 100, "start": 70},
+          {"name": "attack", "low": 0, "high": 100, "start": 20},
+          {"name": "release", "low": 0, "high": 100, "start": 30}
+        ]
+      },
+      {
+        "kind": "keeps",
+        "name": "smash",
+        "changed": "smash_changed",
+        "keys": [
+          {
+            "name": "smash_shift",
+            "files": [
+              "synth",
+              "drum",
+              "master"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

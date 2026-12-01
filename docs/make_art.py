@@ -1,5 +1,5 @@
 """Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
-lumberjack's head, on transparency), thumbs/footage.svg and thumbs/flamingo.svg (their catalog tiles), and docs/favicon.svg, a cartridge for the site's tab;
+lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), docs/smash.svg (the smash T3 page with its knobs only), and docs/favicon.svg, a cartridge for the site's tab;
 and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
 Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
@@ -142,7 +142,7 @@ recipe = open(os.path.join(root, "packs/pump/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
 size = os.path.getsize(os.path.join(root, "docs/packs/pump.pack")) / 1000
 page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/pump.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/pump.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
 assert found == 1, "docs/index.html: pump's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: pump v%s, %.1f KB" % (version, size))
@@ -172,7 +172,7 @@ recipe = open(os.path.join(root, "packs/footage/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
 size = os.path.getsize(os.path.join(root, "docs/packs/footage.pack")) / 1000
 page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/footage.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/footage.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
 assert found == 1, "docs/index.html: footage's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: footage v%s, %.1f KB" % (version, size))
@@ -200,7 +200,7 @@ recipe = open(os.path.join(root, "packs/flamingo/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
 size = os.path.getsize(os.path.join(root, "docs/packs/flamingo.pack")) / 1000
 page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/flamingo.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/flamingo.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
 assert found == 1, "docs/index.html: flamingo's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: flamingo v%s, %.1f KB" % (version, size))
@@ -230,6 +230,83 @@ flamingo_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="24
                  '<circle cx="98" cy="11" r="1.7" fill="#111111"/></svg>\n')
 open(os.path.join(root, "thumbs/flamingo.svg"), "w").write(flamingo_tile)
 print("wrote thumbs/flamingo.svg")
-for name in ("hypersaw", "pump", "footage", "flamingo"):                      # the site shows each tile beside its pack's name
+# smash: the flat-top at rest with its knobs at their starting places, the number windows and names left out, steam rising.
+_spec = _iu.spec_from_file_location("smash_picture", os.path.join(root, "packs/smash/make_picture.py"))
+_sp = _iu.module_from_spec(_spec)
+_spec.loader.exec_module(_sp)
+smash = open(os.path.join(root, "packs/smash/smash.svg.make")).read()
+body = smash.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+# The burger on a loop, from the same poses the unit shows: at rest, the spatula comes down and squashes it (the patty
+# hardest), it lets go and the parts puff up past rest, and it settles. Each step is (low, mid, high) poses.
+KEYS = [(0, (4, 4, 4)), (0.15, (4, 4, 4)), (0.27, (1, 2, 3)), (0.42, (1, 2, 3)), (0.68, (6, 6, 7)), (0.84, (5, 5, 5)), (1, (4, 4, 4))]
+FRAMES, LOOP = 24, 1.6                                       # 15 frames a second
+
+
+def _pose_at(f):
+    for (t0, a), (t1, b) in zip(KEYS, KEYS[1:]):
+        if t0 <= f <= t1:
+            s = (f - t0) / (t1 - t0) if t1 > t0 else 0
+            return tuple(int(round(x + (y - x) * s)) for x, y in zip(a, b))
+    return KEYS[-1][1]
+
+
+STEPS = [_pose_at(k / FRAMES) for k in range(FRAMES)]
+_, rest, heights, lettuce_h = _sp.burger()
+mid = _sp.POSES // 2
+moves = {name: [] for name in ("cheese", "tomato", "lettuce", "bun", "cook")}
+for low, mids, high in STEPS:
+    cheese = rest["patty"] - heights["patty"][low]
+    tomato = cheese - heights["cheese"][mids]
+    lettuce = tomato - heights["tomato"][mids] + 1
+    bun = lettuce - (lettuce_h - 2)
+    top = bun - heights["bun"][high]
+    press = max(0, min(mid, mid - min(low, mids, high))) / mid
+    for name, y in (("cheese", cheese), ("tomato", tomato), ("lettuce", lettuce), ("bun", bun), ("cook", top - 18 + press * 12)):
+        moves[name].append((y - rest[name]) * _sp.SCALE)
+at = lambda k: "%.1f%%" % (k * 100 / len(STEPS))
+smash_steps = ""
+for name, ys in moves.items():
+    body = body.replace('<g id="%s">' % name, '<g class="m_%s">' % name, 1)
+    smash_steps += " .m_%s { animation: m_%s %ss steps(1) infinite; } @keyframes m_%s { %s }" % (
+        name, name, LOOP, name, " ".join("%s { transform: translateY(%.1fpx); }" % (at(k), y) for k, y in enumerate(ys)))
+for layer, band in (("patty", 0), ("cheese", 1), ("tomato", 1), ("bun", 2)):
+    for k in range(_sp.POSES):
+        on = [step[band] == k for step in STEPS]
+        if not any(on):
+            body = re.sub(r'<g id="%s_%d"[^>]*>.*?</g>\n' % (layer, k), "", body, flags=re.S)
+            continue
+        body = re.sub(r'<g id="%s_%d"[^>]*>' % (layer, k), '<g class="p_%s_%d">' % (layer, k), body)
+        smash_steps += " .p_%s_%d { animation: p_%s_%d %ss steps(1) infinite; } @keyframes p_%s_%d { %s }" % (
+            layer, k, layer, k, LOOP, layer, k, " ".join("%s { opacity: %d; }" % (at(i), o) for i, o in enumerate(on)))
+body = re.sub(r'<g id="[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
+body = re.sub(r'<g id="(?:window|drum)_\d">.*?</g>\n', "", body, flags=re.S)
+for i, sx in enumerate(_sp.SLOT_X):
+    angle = -135 + [70, 70, 20, 30][i] * 2.7
+    body = body.replace('<g id="ptr_%d">' % i, '<g transform="translate(%s %s) rotate(%s)">' % (sx + _sp.DIAL_DX, _sp.DIAL_Y, _sp.n(angle)))
+for k in range(3):
+    body = body.replace('<g id="steam_%d">' % k, '<g class="steam" style="animation-delay:-%.1fs">' % (k * 0.8))
+body = re.sub(r' id="[^"]*"', "", body)
+smash_css = (".steam { animation: steam 2.4s linear infinite; }"
+             " @keyframes steam { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }" + smash_steps)
+open(os.path.join(root, "docs/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))
+print("wrote docs/smash.svg")
+recipe = open(os.path.join(root, "packs/smash/recipe.json")).read()
+version = re.search(r'"version": (\d+)', recipe).group(1)
+size = os.path.getsize(os.path.join(root, "docs/packs/smash.pack")) / 1000
+page = open(os.path.join(root, "docs/index.html")).read()
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/smash.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+assert found == 1, "docs/index.html: smash's version and size line is gone"
+open(os.path.join(root, "docs/index.html"), "w").write(page)
+print("docs/index.html: smash v%s, %.1f KB" % (version, size))
+smash_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+              '<path d="M30,56 H120 C121,33 101,16 75,16 C49,16 29,33 30,56z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
+              '<path d="M54,32 L60,30 M73,25 L79,26 M95,31 L100,35 M64,42 L70,41 M86,41 L91,43" stroke="#111111" stroke-width="4" stroke-linecap="round"/>'
+              '<path d="M26,64 L34,59 L42,64 L50,59 L58,64 L66,59 L74,64 L82,59 L90,64 L98,59 L106,64 L114,59 L122,64" fill="none" stroke="#5DAA5B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+              '<path d="M26,70 H124 V75 H112 C109,75 108,77 107,80 C106,84 102,84 101,80 C100,77 99,75 96,75 H78 C75,75 74,78 73,82 C72,86 68,86 67,82 C66,78 65,75 62,75 H48 C45,75 44,77 43,80 C42,84 38,84 37,80 C36,77 35,75 32,75 H26z" fill="#F0642A" stroke="#111111" stroke-width="3.5" stroke-linejoin="round"/>'
+              '<path d="M34,80 H116 C121,80 124,83 124,88 C124,93 121,96 116,96 H34 C29,96 26,93 26,88 C26,83 29,80 34,80z" fill="#111111"/>'
+              '<path d="M38,101 H112 C116,101 118,103 118,106 C118,109 116,110 112,110 H38 C34,110 32,109 32,106 C32,103 34,101 38,101z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/></svg>\n')
+open(os.path.join(root, "thumbs/smash.svg"), "w").write(smash_tile)
+print("wrote thumbs/smash.svg")
+for name in ("hypersaw", "pump", "footage", "flamingo", "smash"):                      # the site shows each tile beside its pack's name
     shutil.copy(os.path.join(root, "thumbs", name + ".svg"), os.path.join(root, "docs/thumbs", name + ".svg"))
 print("copied the tiles to docs/thumbs")

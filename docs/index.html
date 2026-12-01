@@ -62,6 +62,8 @@ dialog::backdrop { background: rgba(28,29,31,.45); }
 .bar-actions { display: flex; align-items: center; gap: 10px; flex: none; }
 .dl.small { min-height: 32px; padding: 0 14px; font-size: 14px; }
 .drawer-bar h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
+.beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #1c1d1f; color: #fff; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; position: relative; top: -1px; }
+.drawer-bar .beta { font-size: 10px; padding: 2px 7px; top: -3px; }
 .drawer-bar .tag { font-size: 13px; color: #7a7a76; margin-top: 2px; }
 .close { width: 40px; height: 40px; border: 0.6px solid #1c1d1f; border-radius: 4px; background: #f4f3ee; font-size: 22px; line-height: 1; cursor: pointer; }
 .man .head { padding: 18px 24px 22px; display: grid; gap: 14px; }
@@ -188,6 +190,16 @@ footer { font-size: 11px; }
         </div>
         <div class="bottom"><div class="info"><span>effect · v1 · 37.9 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/pump.pack" download>Download</a></div>
       </article>
+      <article class="pack" id="smash">
+        <div class="ridges"></div>
+        <div class="label">
+        <img src="smash.svg" width="480" height="224" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below">
+        <h2><span>smash<span class="beta">beta</span></span><img class="mark" src="thumbs/smash.svg" width="300" height="240" alt=""></h2>
+        <p>Three-band compressor that squashes and lifts.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="smash">Show Manual</button></div>
+        </div>
+        <div class="bottom"><div class="info"><span>effect · v1 · 120.6 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/smash.pack" download>Download</a></div>
+      </article>
     </div></section>
   </div>
 </main>
@@ -237,6 +249,14 @@ const PACKS = {
     shift: [["tone", "darker or brighter."], ["hiss", "tape noise, from none to plenty."], ["track", "a slow, wandering drift, like bad tracking."], ["width", "how wide it sits between left and right."]],
     changelog: [["v1", ["First release."]]],
   },
+  smash: {
+    story: "Order up: one burger, smashed flat, stacked high, extra cheese.",
+    lede: "A three-band compressor that pushes the loud parts down and pulls the quiet parts up, for that squashed, in-your-face sound. It splits your sound into lows, mids and highs and works on each one on its own. Turn up downward to tame the peaks and upward to bring out the quiet detail, then set how fast it grabs and lets go. Under shift you can rebalance the three bands and blend it back with the dry sound. It's still in beta, so things may change.",
+    where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>smash</b>.",
+    knobs: [["downward", "how hard the loud parts get pushed down."], ["upward", "how far the quiet parts get pulled up."], ["attack", "how fast it grabs, from 1 to 100 ms."], ["release", "how fast it lets go, from 10 to 500 ms."]],
+    shift: [["low", "the lows' level, from 12 dB down to 12 dB up."], ["mid", "the mids' level, the same way."], ["high", "the highs' level, the same way."], ["mix", "how much of the effect you hear."]],
+    changelog: [["v1", ["First release."]]],
+  },
 };
 const INK = "#1c1d1f", FACE = "#f4f3ee";
 // keys and encoders drawn the way the OP-1 field guide draws them: hairline square cells, a round key face, an encoder's two rings round its disc
@@ -260,7 +280,7 @@ function openPack(id, log = false, from = null) {
   const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : "T3";
   const t = (p.where.match(/press <b>T(\d)<\/b>/) || [, page[1]])[1], shifted = /<b>shift<\/b>/.test(p.where);
   d.setAttribute("aria-label", id + (log ? " changelog" : " manual"));
-  d.innerHTML = `<div class="drawer-bar"><div class="title">${tile.querySelector(".mark").outerHTML}<div><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">${log ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : `
+  d.innerHTML = `<div class="drawer-bar"><div class="title">${tile.querySelector(".mark").outerHTML}<div><h2>${id}${tile.querySelector(".beta") ? '<span class="beta">beta</span>' : ""}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">${log ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : `
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys shift-row">${capKey(word("shift"), true)}<span>Hold <b>shift</b> to control the following:</span></div>${knobs(p.shift)}` : ""}</div>
     <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>

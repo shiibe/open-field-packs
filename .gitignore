@@ -17,3 +17,5 @@ packs/*/test/*.dSYM
 packs/*/test/footage_test
 packs/*/test/flamingo_test
 __pycache__/
+packs/smash/smash_shape.h
+packs/*/test/smash_test

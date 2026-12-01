@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OP-1 field Expansion Packs</title>
 <meta name="description" content="Free synths and effects for the OP-1 field, made with Open Field.">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#ecebe7">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Allo"; src: url("fonts/AlloVariableFriendly.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #f6f1e7; color: #1c1d1f; font: 400 17px/1.5 "Allo", system-ui, sans-serif; }
+body { margin: 0; background: #ecebe7; color: #1c1d1f; font: 400 17px/1.5 "Allo", system-ui, sans-serif; }
 a { color: inherit; }
 a:focus-visible { outline: 3px solid #2f6fc1; outline-offset: 3px; border-radius: 6px; }
 main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 40px; }
@@ -20,45 +20,63 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .gh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; text-decoration: none; }
 .gh:hover { background: #1c1d1f; color: #fff; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; }
-.cart { border-radius: 16px 16px 10px 10px; padding: 0 18px 18px; display: flex; flex-direction: column; }
-.cart .label { flex: 1; }
-.ridges { height: 26px; margin: 0 -18px 14px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 6px, transparent 6px 14px); }
-.label { background: #fff; border-radius: 8px; padding: 10px; }
-.label img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 4px; }
-.label h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 2px 0; }
+.groups { display: grid; gap: 44px; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 34px 28px; }
+.type { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding-bottom: 6px; border-bottom: 2px solid #1c1d1f; }
+.pack { position: relative; display: flex; flex-direction: column; cursor: pointer; background: var(--tint, #dde6f7); border: 6px solid var(--ring, #1f4fb4); border-radius: 18px 18px 10px 10px; padding: 10px 14px 14px; margin-bottom: 18px; transition: transform .12s ease; }
+.ridges { height: 20px; margin: 0 18px 10px; background: repeating-linear-gradient(180deg, var(--ring, #1f4fb4) 0 3px, transparent 3px 7px); border-radius: 2px; }
+.label { flex: 1; display: flex; flex-direction: column; background: #fff; border: 3px solid var(--ring, #1f4fb4); border-radius: 10px; padding: 10px; }
+.pack::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -24px; height: 12px; border: 6px solid var(--ring, #1f4fb4); border-top: 0; border-radius: 0 0 8px 8px; background: repeating-linear-gradient(90deg, var(--tint, #dce5f7) 0 5px, var(--ring, #1f4fb4) 5px 8px) content-box, var(--tint, #dce5f7); }
+.pack:hover { transform: translateY(-3px); }
+@media (prefers-reduced-motion: reduce) { .pack { transition: none; } .pack:hover { transform: none; } }
+.pack img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 6px; border: 2px solid #1c1d1f; }
+.pack h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 0 0; }
+.pack p { font-size: 14px; opacity: .7; margin: 0 0 2px; }
 .fw { display: inline-block; vertical-align: middle; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
-.label p { font-size: 14px; opacity: .65; margin: 0 2px 2px; }
-.bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; }
-.bottom span { opacity: .75; }
-.dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
+.bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; }
+.bottom span { opacity: .7; }
+.dl { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #000; }
-.label { cursor: pointer; }
-.cart .label { display: flex; flex-direction: column; }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 2px 0; padding-top: 10px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 0 0; padding-top: 8px; }
 .more { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: #1c1d1f; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog { border: 0; border-radius: 0; padding: 0; margin: 0; inset: 0 0 0 auto; width: min(720px, 100%); height: 100dvh; max-height: 100dvh; max-width: 100vw; color: #1c1d1f; background: #efeee9; box-shadow: -20px 0 60px rgba(0,0,0,.25); overflow-y: auto; }
+dialog[open] { animation: drawer-in .28s cubic-bezier(.2, .8, .2, 1); }
+dialog.leaving { animation: drawer-out .2s ease-in forwards; }
+dialog[open]::backdrop { animation: fade-in .28s ease-out; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes drawer-out { to { transform: translateX(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog[open], dialog.leaving, dialog[open]::backdrop { animation: none; } }
 dialog { scrollbar-width: thin; scrollbar-color: rgba(28,29,31,.3) transparent; }
 dialog::-webkit-scrollbar { width: 12px; }
 dialog::-webkit-scrollbar-track { background: transparent; margin: 16px 0; }
 dialog::-webkit-scrollbar-thumb { background: rgba(28,29,31,.25); border: 4px solid transparent; border-radius: 8px; background-clip: padding-box; }
 dialog::-webkit-scrollbar-thumb:hover { background-color: rgba(28,29,31,.45); }
 dialog::backdrop { background: rgba(28,29,31,.45); }
-dialog .top { padding: 18px 18px 0; }
-dialog .top img { display: block; width: 100%; height: auto; background: #000; border-radius: 10px; }
-dialog .body { padding: 6px 24px 24px; }
-dialog h2 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 14px 0 4px; }
-dialog .lede { font-size: 17px; margin: 0; }
-dialog h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 22px 0 10px; }
-.close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-.knobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.knobs li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; font-size: 15px; line-height: 1.4; }
-.knobs b { font-weight: 700; }
-.dot { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
-.shiftnote { font-size: 14px; opacity: .7; margin: 14px 0 8px; }
-.where { font-size: 15px; background: #f6f1e7; border-radius: 8px; padding: 10px 12px; margin: 0; }
-.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
-dialog .actions { margin-top: 22px; }
+.drawer-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 12px 12px 24px; background: #efeee9; border-bottom: 1px solid #c9c8c2; }
+.drawer-bar h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 0; }
+.drawer-bar .tag { font-size: 13px; color: #7a7a76; margin-top: 2px; }
+.close { width: 40px; height: 40px; border: 0.6px solid #1c1d1f; border-radius: 4px; background: #f4f3ee; font-size: 22px; line-height: 1; cursor: pointer; }
+.man .head { padding: 18px 24px 22px; display: grid; gap: 14px; }
+.man .head img { display: block; width: 100%; height: auto; background: #000; }
+.man .sub { font-size: 13px; color: #7a7a76; }
+.man .story { margin: 4px 0; padding: 2px 0 2px 16px; border-left: 5px solid var(--ring, #1c1d1f); font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.man .lede { margin: 0; color: #3a3a37; }
+.man .sec { padding: 22px 24px; border-top: 1px solid #c9c8c2; }
+.man h3 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
+.man .encs { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; border-top: 1px solid #c9c8c2; border-bottom: 1px solid #c9c8c2; }
+.man .encs > div { padding: 14px 10px 16px; border-left: 1px solid #c9c8c2; }
+.man .encs > div:first-child { border-left: 0; }
+.man .encs svg { display: block; margin: 0 auto; }
+.man .encs b { display: block; font-size: 16px; font-weight: 700; margin-top: 8px; }
+.man .encs small { display: block; font-size: 13px; line-height: 1.4; color: #6b6b66; margin-top: 4px; }
+.man .keys { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.man .keys svg { flex: none; }
+.man .shifted { font-size: 12px; color: #7a7a76; border: 1px solid #8b8b87; border-radius: 4px; padding: 0 6px; }
+.man .note { font-size: 14px; color: #55554f; margin: 10px 0 0; }
+.man .steps { display: grid; gap: 14px; }
+.man .step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 15px; }
+@media (max-width: 560px) { .man .encs { grid-template-columns: repeat(2, 1fr); } .man .encs > div:nth-child(3) { border-left: 0; } .man .encs > div:nth-child(n+3) { border-top: 1px solid #c9c8c2; } }
 footer { max-width: 1040px; margin: 0 auto; padding: 8px 16px 48px; font-size: 14px; opacity: .7; }
 footer p { margin: 0 0 6px; }
 .heart { color: #E52817; }
@@ -70,47 +88,51 @@ footer p { margin: 0 0 6px; }
   <header class="head"><h1>OP-1 field Expansion Packs</h1><a class="gh" href="https://github.com/shiibe/open-field-packs" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></header>
   <p class="sub">Free synths and effects for the OP-1 field. They need <a href="https://lap0573.github.io/open-field/">Open Field</a> installed first, which lets your field run add-on packs.</p>
 
-  <div class="grid">
-    <article class="cart" id="hypersaw" style="background:#f4b8ae">
-      <div class="ridges"></div>
-      <div class="label">
+  <div class="groups">
+    <section class="group"><h2 class="type">Synths</h2><div class="cells">
+      <article class="pack" id="hypersaw">
+        <div class="ridges"></div>
+        <div class="label">
         <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
         <h2>hypersaw</h2>
         <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="hypersaw">What's this?</button></div>
-      </div>
-      <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
-    </article>
-    <article class="cart" id="pump" style="background:#aec8ef">
-      <div class="ridges"></div>
-      <div class="label">
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="hypersaw">Show Manual</button></div>
+        </div>
+        <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
+      </article>
+    </div></section>
+    <section class="group"><h2 class="type">Effects</h2><div class="cells">
+      <article class="pack" id="pump">
+        <div class="ridges"></div>
+        <div class="label">
         <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
         <h2>pump</h2>
         <p>Tempo-synced volume pump.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="pump">What's this?</button></div>
-      </div>
-      <div class="bottom"><span>effect · v1 · 37.9 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
-    </article>
-    <article class="cart" id="footage" style="background:#c9c3e6">
-      <div class="ridges"></div>
-      <div class="label">
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="pump">Show Manual</button></div>
+        </div>
+        <div class="bottom"><span>effect · v1 · 37.9 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
+      </article>
+      <article class="pack" id="footage">
+        <div class="ridges"></div>
+        <div class="label">
         <img src="footage.svg" width="480" height="224" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape">
         <h2>footage</h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="footage">What's this?</button></div>
-      </div>
-      <div class="bottom"><span>effect · v1 · 76.9 KB</span><a class="dl" href="packs/footage.pack" download>Download</a></div>
-    </article>
-    <article class="cart" id="flamingo" style="background:#f3c3cf">
-      <div class="ridges"></div>
-      <div class="label">
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="footage">Show Manual</button></div>
+        </div>
+        <div class="bottom"><span>effect · v1 · 76.9 KB</span><a class="dl" href="packs/footage.pack" download>Download</a></div>
+      </article>
+      <article class="pack" id="flamingo">
+        <div class="ridges"></div>
+        <div class="label">
         <img src="flamingo.svg" width="480" height="224" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving">
         <h2>flamingo</h2>
         <p>Flanger that struts, dunks and sings.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">What's this?</button></div>
-      </div>
-      <div class="bottom"><span>effect · v1 · 102.0 KB</span><a class="dl" href="packs/flamingo.pack" download>Download</a></div>
-    </article>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">Show Manual</button></div>
+        </div>
+        <div class="bottom"><span>effect · v1 · 102.0 KB</span><a class="dl" href="packs/flamingo.pack" download>Download</a></div>
+      </article>
+    </div></section>
   </div>
 </main>
 <footer>
@@ -119,6 +141,7 @@ footer p { margin: 0 0 6px; }
 </footer>
 <script>
 const INSTALL = [
+  "Check the catalog on the <a href=\"https://lap0573.github.io/open-field/\">Open Field install page</a> first. If the pack is listed there, install it from there and you're done.",
   "Download the pack.",
   "Open the <a href=\"https://lap0573.github.io/open-field/\">Open Field install page</a> and plug your OP-1 field in with USB. Click <b>connect</b>.",
   "Click <b>+</b>, pick the file you downloaded and send it.",
@@ -127,48 +150,80 @@ const INSTALL = [
 const COLOURS = ["#1C1D1F", "#D9CBAE", "#A2A4A6", "#F0642A"];
 const PACKS = {
   hypersaw: {
-    lede: "A huge, bright synth sound: seven saw waves stacked into one, for anthems, pads and plucks. Comes with 12 sounds to start from.",
+    story: "A lumberjack got tired of one blade, so he bolted seven onto his chainsaw.",
+    lede: "A big supersaw synth: up to seven detuned saw waves per note, spread out across the stereo field. Add a sub an octave down for weight, a little noise for air, or an octave-up layer for that bright anthem sound, then tame it with the filter. It comes with 12 sounds to start from, including anthem, kawaii pluck, hoover and glass pad.",
     where: "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>hypersaw</b>.",
     knobs: [["detune", "how out of tune the saws are with each other. More is wider and lusher."], ["mix", "how loud the outer saws are next to the middle one."], ["spread", "how wide it sits between left and right."], ["saws", "how many saws play, from 1 to 7."]],
     shift: [["sub", "adds a deep note an octave below."], ["noise", "adds a little breathy hiss."], ["cutoff", "makes it darker or brighter."], ["stack", "adds a layer an octave up on top."]],
   },
   pump: {
-    lede: "Makes your sound dip and swell in time with the beat, like it's breathing with a kick drum that isn't there.",
+    story: "Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.",
+    lede: "Makes your sound duck and swell in time with the beat, like it's sidechained to a kick drum that isn't there. Set how far it dips, how often (from once a bar down to every 1/16), and whether it swells back smoothly or snaps. Swing pushes every other dip a little late, and it locks to your tempo, restarting with the tape.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>pump</b>.",
     knobs: [["depth", "how far the sound dips."], ["rate", "how often it dips, from once a bar to every 1/16."], ["curve", "a smooth swell back, or a sharp snap."], ["swing", "pushes every other dip a little late, for a groovier feel."]],
   },
   flamingo: {
-    lede: "A flanger: the whooshing, swirling sweep you hear on old records and big drops. Turn it up for jet-plane swooshes, or tune it to a note for a ringing, metallic shimmer.",
+    story: "A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.",
+    lede: "A flanger with three moods. Strut is the classic jet-plane sweep, dunk is a deep through-zero swoop where the sound almost disappears, and sing tunes the effect to a note so it rings in key. Color takes it from hollow and dark to bright and metallic, the sweep can run free or in time with your tempo, and the low end stays clean and centred.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>flamingo</b>.",
     knobs: [["mode", "strut (the classic swoosh), dunk (a deep swoop that almost disappears), or sing (rings on a note)."], ["rate", "how fast it sweeps, on its own or in time with your tempo."], ["depth", "how far it sweeps."], ["color", "in the middle it's plain; turn left for hollow and dark, right for bright and metallic."]],
     shift: [["manual", "where the sweep sits, or which note it rings on in sing mode."], ["mix", "how much of the effect you hear."], ["tone", "darker or brighter."], ["width", "how wide it sits between left and right."]],
   },
   footage: {
-    lede: "A chorus that makes things sound like a worn videotape: wobbly, warm and a little bit haunted.",
+    story: "Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.",
+    lede: "A chorus that sounds like a worn VHS tape: wobbly, warm and a little bit haunted. VHS and tape modes add slow drift and flutter, while I, II and I+II give you a cleaner classic chorus. Under shift you can darken it, add tape hiss, let the tracking wander, and set how wide it sits. The low end stays clean and centred.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>footage</b>.",
     knobs: [["mode", "the kind of wobble: VHS, TAPE, or a classic chorus (I, II, I+II)."], ["rate", "how fast it wobbles, on its own or in time with your tempo."], ["depth", "how strong the wobble is."], ["mix", "how much of the effect you hear."]],
     shift: [["tone", "darker or brighter."], ["hiss", "tape noise, from none to plenty."], ["track", "a slow, wandering drift, like bad tracking."], ["width", "how wide it sits between left and right."]],
   },
 };
-const list = (ks) => `<ul class="knobs">${ks.map(([n, d], i) => `<li><span class="dot" style="background:${COLOURS[i]}"></span><span><b>${n}</b>: ${d}</span></li>`).join("")}</ul>`;
+const INK = "#1c1d1f", FACE = "#f4f3ee";
+// keys and encoders drawn the way the OP-1 field guide draws them: hairline square cells, a round key face, an encoder's two rings round its disc
+const capKey = (glyph, lit) => `<svg width="44" height="44" viewBox="0 0 47.1 47.1" aria-hidden="true"><rect x="0.5" y="0.5" width="46.1" height="46.1" rx="3.8" fill="${FACE}" stroke="${INK}" stroke-width="0.6"/><circle cx="23.55" cy="23.55" r="15.57" fill="${lit ? "#d3d2cc" : "none"}" stroke="${INK}" stroke-width="0.6"/><g transform="translate(1.55 1.55)">${glyph}</g></svg>`;
+const num = (n) => `<text x="22" y="27" text-anchor="middle" font-family="Allo, system-ui" font-size="14" fill="${INK}">${n}</text>`;
+const word = (w) => `<text x="22" y="25" text-anchor="middle" font-family="Allo, system-ui" font-size="8" fill="${INK}">${w}</text>`;
+const line = (d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const encoder = (col) => `<svg width="76" height="76" viewBox="0 0 94.2 94.2" aria-hidden="true"><rect x="0.5" y="0.5" width="93.2" height="93.2" rx="3.8" fill="${FACE}" stroke="${INK}" stroke-width="0.6"/><circle cx="47.1" cy="47.1" r="25.8" fill="none" stroke="${INK}" stroke-width="0.6"/><circle cx="47.1" cy="47.1" r="15.2" fill="none" stroke="${INK}" stroke-width="0.6"/><circle cx="47.1" cy="47.1" r="12.15" fill="${col}"/></svg>`;
+// install steps: plain line icons for what happens on the computer, an OP-1 keycap only where a key on the unit is pressed
+const icon = (inner) => `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const STEP_KEYS = [
+  icon(`<circle cx="19" cy="19" r="9"/><path d="M25.5,25.5 L34,34"/>`),
+  icon(`<path d="M22,8 V26 M15,19 L22,26 L29,19 M10,30 V35 H34 V30"/>`),
+  icon(`<path d="M17,8 H27 V20 H17Z M19.5,8 V4.5 M24.5,8 V4.5 M22,20 V27 C22,33 14,32 14,39"/>`),
+  icon(`<rect x="8" y="12" width="28" height="20" rx="10"/><path d="M22,17 V27 M17,22 H27"/>`),
+  capKey(num("1"), true),
+];
+const knobs = (ks) => `<div class="encs">${ks.map(([n, d], i) => `<div>${encoder(COLOURS[i])}<b>${n}</b><small>${d}</small></div>`).join("")}</div>`;
 function openPack(id) {
   const p = PACKS[id], tile = document.getElementById(id), d = document.createElement("dialog");
-  d.setAttribute("aria-label", id);
-  d.innerHTML = `<button class="close" type="button" aria-label="Close">&times;</button><div class="top">${tile.querySelector("img").outerHTML}</div><div class="body">
-    <h2>${tile.querySelector("h2").innerHTML}<span class="fw" style="margin-left:6px">${tile.querySelector(".fw").textContent}</span></h2><p class="lede">${p.lede}</p>
-    <h3>The knobs</h3>${list(p.knobs)}${p.shift ? `<p class="shiftnote">Hold <b>shift</b> and the same knobs do four more things:</p>${list(p.shift)}` : ""}
-    <h3>Where to find it</h3><p class="where">${p.where}</p>
-    <h3>How to install</h3><ol class="steps">${INSTALL.map((s) => `<li>${s}</li>`).join("")}</ol>
-    <div class="actions">${tile.querySelector(".dl").outerHTML}</div></div>`;
+  const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : "T3";
+  const t = (p.where.match(/press <b>T(\d)<\/b>/) || [, page[1]])[1], shifted = /<b>shift<\/b>/.test(p.where);
+  d.setAttribute("aria-label", id + " manual");
+  d.innerHTML = `<div class="drawer-bar"><div class="title"><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div><button class="close" type="button" aria-label="Close">&times;</button></div><div class="man">
+    <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
+    <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys" style="margin:20px 0 12px">${capKey(word("shift"), true)}<span class="sub">hold, then turn</span><span class="shifted">shifted</span></div>${knobs(p.shift)}` : ""}</div>
+    <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
+    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>
+    <div class="sec">${tile.querySelector(".dl").outerHTML}</div></div>`;
   document.body.append(d);
-  d.querySelector(".close").onclick = () => d.close();
-  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  const shut = () => {
+    if (d.classList.contains("leaving")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return d.close();
+    d.classList.add("leaving");
+    d.addEventListener("animationend", () => d.close(), { once: true });
+  };
+  d.querySelector(".close").onclick = shut;
+  d.addEventListener("click", (e) => { if (e.target === d) shut(); });
+  d.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
   d.addEventListener("close", () => { d.remove(); tile.querySelector(".more").focus(); });
   d.showModal();
 }
-document.querySelectorAll(".cart").forEach((c) => {
+const RINGS = ["#e0312b", "#f2bd1f", "#1f8a4c", "#1f4fb4"], TINTS = ["#fbe0dc", "#fdf0cc", "#d8eedf", "#dce5f7"];
+document.querySelectorAll(".pack").forEach((c, i) => {
+  c.style.setProperty("--ring", RINGS[i % RINGS.length]);
+  c.style.setProperty("--tint", TINTS[i % TINTS.length]);
   c.querySelector(".more").addEventListener("click", (e) => { e.stopPropagation(); openPack(c.id); });
-  c.querySelector(".label").addEventListener("click", () => openPack(c.id));
+  c.addEventListener("click", (e) => { if (!e.target.closest("a")) openPack(c.id); });
 });
 </script>
 </body>

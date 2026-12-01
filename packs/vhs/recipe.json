@@ -49,8 +49,8 @@
           {
             "name": "rate",
             "low": 0,
-            "high": 5,
-            "start": 0
+            "high": 100,
+            "start": 20
           },
           {
             "name": "depth",

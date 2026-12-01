@@ -4,8 +4,8 @@ A chorus effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) that so
 
 | Knob | Name | Range |
 | --- | --- | --- |
-| blue | mode | vhs (a slow drifting warble, narrower and darker), tape (wow and flutter), I, II, I+II (the classic two-delay stereo chorus): one step a knob tick |
-| ochre | rate | free (the mode's own speed), 2 bar, 1 bar, 1/2, 1/4, 1/8: one step a knob tick |
+| blue | mode | vhs (a slow drifting warble, narrower and darker), tape (wow and flutter), I (the classic two-delay stereo chorus), II (the same, deeper), I+II (a shallow chorus for a fast shimmer): one step a knob tick |
+| ochre | rate | 0 to 49: a free speed from 0.02 to 9.99 Hz (shown in Hz; I+II's fast shimmer is near the top); 50 to 100: locked to the tempo, 4 bar, 2 bar, 1 bar, 1/2, 1/4, 1/8 |
 | grey | depth | 0 to 100: how far the delays swing |
 | red | mix | 0 to 100: how much of the chorus comes through (in vhs and tape, 100 is all wet) |
 

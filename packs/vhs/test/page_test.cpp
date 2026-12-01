@@ -15,7 +15,7 @@ static std::map<void*, std::string> names;
 static std::map<std::string, int> shown_now;
 static std::map<std::string, std::array<int, 9>> mats;
 static std::map<std::string, std::string> kept_text;
-static int missing, knobs[4] = {0, 0, 70, 50};
+static int missing, knobs[4] = {0, 20, 70, 50};
 
 extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "vhs.svg") == 0 ? (void*)&svg : nullptr; }
 extern "C" void* op1f_node(void*, const char* name) {
@@ -63,10 +63,15 @@ static void play(int blocks, int level) {
 
 static std::string cell(int i) {
     static const char* MODE[5] = {"VHS", "TAPE", "I", "II", "I+II"};
-    static const char* RATE[6] = {"FREE", "2 BAR", "1 BAR", "1/2", "1/4", "1/8"};
+    static const char* RATE[6] = {"4 BAR", "2 BAR", "1 BAR", "1/2", "1/4", "1/8"};
     std::string out;
     if (i == 0) for (int k = 0; k < 5; ++k) if (shown_now["mode_" + std::to_string(k)]) out += MODE[k];
     if (i == 1) for (int k = 0; k < 6; ++k) if (shown_now["rate_" + std::to_string(k)]) out += RATE[k];
+    if (i == 1 && shown_now["rate_hz"]) {
+        std::string hz;
+        for (int c = 0; c < 3; ++c) for (int d = 0; d < 10; ++d) if (shown_now["rnum_" + std::to_string(c) + "_" + std::to_string(d)]) hz += std::to_string(d);
+        out += hz.substr(0, 1) + "." + hz.substr(1) + " HZ";
+    }
     std::string digits;
     for (int c = 0; c < 3; ++c)
         for (int d = 0; d < 10; ++d)
@@ -93,7 +98,7 @@ int main() {
     play(1, 1 << 28);
     assert(missing == 0 && "every part the page uses is in the picture");
     printf("spine: %s\n", spine().c_str());
-    assert(spine() == "VHS FREE 70 50" && names_shown(0) == 4 && names_shown(1) == 0);
+    assert(spine() == "VHS 0.25 HZ 70 50" && names_shown(0) == 4 && names_shown(1) == 0);
 
     shift_held = 1;
     play(1, 1 << 28);
@@ -121,16 +126,21 @@ int main() {
     turn.turn = 1024;
     assert(vhs_input(&turn) == 1);
     turn.key = 1;
-    turn.turn = 1024;
-    vhs_input(&turn);
-    vhs_input(&turn);
+    assert(vhs_input(&turn) == 0 && "rate turns smoothly, through the firmware");
     turn.key = 2;
     assert(vhs_input(&turn) == 0 && "depth and mix go on to the firmware");
+    knobs[1] = 84;
     play(1, 1 << 28);
-    printf("mode up one, rate up two: %s\n", spine().c_str());
-    assert(spine() == "TAPE 1 BAR 70 50");
-    printf("the rate's name moved %.2f px left for 1 BAR\n", -mats["name_1_0"][6] / 1024.0);
-    assert(mats["name_1_0"][6] == -(39813 + 5652) && mats["name_3_0"][6] == -(2 * 8110 - 1966 + 5652) && "right-hand names sit a space left of their values");
+    printf("mode up one, rate at 84: %s\n", spine().c_str());
+    assert(spine() == "TAPE 1/4 70 50");
+    knobs[1] = 49;
+    play(1, 1 << 28);
+    printf("rate at 49: %s, its name %.2f px left\n", spine().c_str(), -mats["name_1_0"][6] / 1024.0);
+    assert(spine() == "TAPE 9.99 HZ 70 50" && mats["name_1_0"][6] == -(51118 + 5652) && "the free half shows its speed");
+    knobs[1] = 84;
+    play(1, 1 << 28);
+    printf("the rate's name moved %.2f px left for 1/4\n", -mats["name_1_0"][6] / 1024.0);
+    assert(mats["name_1_0"][6] == -(21135 + 5652) && mats["name_3_0"][6] == -(2 * 8110 - 1966 + 5652) && "right-hand names sit a space left of their values");
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "vhs_shift")] = "[50,30,50,100]";
     vhs_changed(OP1F_KEEP_SYNTH, PLACE, 1);

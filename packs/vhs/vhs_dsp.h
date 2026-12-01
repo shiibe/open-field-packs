@@ -4,21 +4,26 @@ typedef unsigned int vh_u32;
 
 enum { VH_FRAMES = 64, VH_PLACES = 96, VH_RING = 1024, VH_HP = 739, VH_FLUTTER = 662263, VH_DRIFT = 12661 };
 enum { VH_MODE, VH_RATE, VH_DEPTH, VH_MIX, VH_TONE, VH_HISS, VH_TRACK, VH_WIDTH, VH_VALUES };
-enum { VH_MODES = 5, VH_RATES = 6, VH_VHS = 0, VH_TAPE = 1, VH_I = 2 };
+enum { VH_MODES = 5, VH_RATES = 6, VH_FREE = 50, VH_VHS = 0, VH_TAPE = 1, VH_I = 2 };
 
-// Each mode: the LFO's step a sample when free, the delay at rest and its swing (samples, Q8), how the right side
+// Each mode: the delay at rest and its swing (samples, Q8), how the right side
 // follows the left (Q15, -1 to 1), flutter (samples, Q8), the tone row, how wide the wet sound sits (Q15).
-struct VhMode { vh_u32 step; int base, swing, follow, flutter, tone, width; };
+struct VhMode { int base, swing, follow, flutter, tone, width; };
 static const VhMode VH_MODE_OF[VH_MODES] = {
-    {24347, 90317, 40652, 19661, 1129, 3, 19661},
-    {53565, 79027, 36126, 32767, 1355, 1, 8192},
-    {49962, 39514, 20890, -32768, 0, 0, 32767},
-    {84049, 39514, 20890, -32768, 0, 0, 32767},
-    {949568, 37253, 3951, -32768, 0, 0, 32767},
+    {90317, 40652, 19661, 1129, 3, 19661},
+    {79027, 36126, 32767, 1355, 1, 8192},
+    {39514, 20890, -32768, 0, 0, 32767},
+    {50803, 29357, -32768, 0, 0, 32767},
+    {37253, 3951, -32768, 0, 0, 32767},
 };
-static const vh_u32 VH_BEATS96[VH_RATES] = {0, 768, 384, 192, 96, 48};
-static const int VH_START[VH_VALUES] = {0, 0, 70, 50, 50, 0, 50, 100};
-static const int VH_HIGH[VH_VALUES] = {4, 5, 100, 100, 100, 100, 100, 100};
+// Rate 0 to 49 is a free speed (its LFO step a sample, and the speed in hundredths of a hertz for the page); 50 to
+// 100 locks to the tempo in six steps from 4 bars to 1/8 (96ths of a beat).
+static const vh_u32 VH_BEATS96[VH_RATES] = {1536, 768, 384, 192, 96, 48};
+static const vh_u32 VH_FREE_STEP[VH_FREE] = {1948, 1948, 2922, 2922, 2922, 3896, 3896, 4870, 5843, 5843, 6817, 7791, 8765, 9739, 11687, 12661, 14609, 16557, 19478, 21426, 24348, 28244, 32139, 36035, 40904, 46748, 52591, 59409, 68174, 76939, 87652, 99339, 112974, 127583, 145113, 164592, 186992, 212314, 241531, 273670, 310679, 353531, 401253, 454819, 516175, 586297, 666158, 755758, 858020, 972942};
+static const short VH_FREE_CENTI[VH_FREE] = {2, 2, 3, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 12, 13, 15, 17, 20, 22, 25, 29, 33, 37, 42, 48, 54, 61, 70, 79, 90, 102, 116, 131, 149, 169, 192, 218, 248, 281, 319, 363, 412, 467, 530, 602, 684, 776, 881, 999};
+static inline int vh_synced(int rate) { if (rate < VH_FREE) return -1; int i = ((rate - VH_FREE) * 123) >> 10; return i > VH_RATES - 1 ? VH_RATES - 1 : i; }
+static const int VH_START[VH_VALUES] = {0, 20, 70, 50, 50, 0, 50, 100};
+static const int VH_HIGH[VH_VALUES] = {4, 100, 100, 100, 100, 100, 100, 100};
 
 // The one-pole lowpass on the wet sound, by tone (0 to 100), for a mode's tone row: Q15.
 static const short VH_LP[4][101] = {
@@ -100,15 +105,15 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         s->started = 1;
         s->from_l = s->from_r = -1;
     }
-    int mode = vh_pick(value[VH_MODE], 0, VH_MODES - 1), rate = vh_pick(value[VH_RATE], 0, VH_RATES - 1);
+    int mode = vh_pick(value[VH_MODE], 0, VH_MODES - 1), rate = vh_pick(value[VH_RATE], 0, 100), sync = vh_synced(rate);
     int depth = vh_pick(value[VH_DEPTH], 0, 100), mix = vh_pick(value[VH_MIX], 0, 100);
     int tone = vh_extra_of(place, 0), hiss = vh_extra_of(place, 1), track = vh_extra_of(place, 2), width = vh_extra_of(place, 3);
     const VhMode* m = &VH_MODE_OF[mode];
 
-    vh_u32 step = m->step;
-    if (rate) {
-        vh_u32 frames = ((period >> 6) * VH_BEATS96[rate]) >> 12;
-        step = frames > 64u ? vh_udiv(0xffffffffu, frames) : m->step;
+    vh_u32 step = sync < 0 ? VH_FREE_STEP[rate] : VH_FREE_STEP[20];
+    if (sync >= 0) {
+        vh_u32 frames = ((period >> 8) * VH_BEATS96[sync]) >> 10;
+        if (frames > 64u) step = vh_udiv(0xffffffffu, frames);
         if (playing && !s->playing) s->lfo = 0;
     }
     s->playing = playing != 0;

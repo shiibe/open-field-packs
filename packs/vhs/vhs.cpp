@@ -18,9 +18,9 @@ extern "C" void vhs_process(const Op1fEffectBlock* now) {
 
 // How far each mode's delay swings (16ths of a sample) as a fraction's inverse; the rate words' widths and the text's
 // space and digit cell (Q10 px); bigfoot's hips and shoulders on the screen at home (Q10).
-static const int SWING[VH_MODES] = {2541, 2258, 1306, 1306, 247}, SWING_INVERSE[VH_MODES] = {105642, 118878, 205605, 205605, 1086783};
-static const int RATE_W[VH_RATES] = {33546, 39813, 39813, 21135, 21135, 21135};
-enum { SPACE_W = 5652, CELL_W = 8110, GAP_W = 1966, HIP_X = 245760, HIP_Y = 144179, SHOULDER_X = 253624, SHOULDER_Y = 78643 };
+static const int SWING[VH_MODES] = {2541, 2258, 1306, 1835, 247}, SWING_INVERSE[VH_MODES] = {105642, 118878, 205605, 146287, 1086783};
+static const int RATE_W[VH_RATES] = {39813, 39813, 39813, 21135, 21135, 21135};
+enum { FREE_W = 51118, SPACE_W = 5652, CELL_W = 8110, GAP_W = 1966, HIP_X = 245760, HIP_Y = 144179, SHOULDER_X = 253624, SHOULDER_Y = 78643 };
 enum { CLOCK = 5, WALK = 4294967, STRIDES = 22, EVERY = 3 };
 
 static volatile u32 shown_where, shown_how, dirty[3];
@@ -33,7 +33,7 @@ static struct {
 static struct {
     void *bleed_b, *bleed_r, *speck[SPECKS], *band, *off, *dot, *eyes, *eye_side;
     void *fig, *leg_n, *leg_f, *arm_n, *arm_f;
-    void *name[KNOBS][2], *num[KNOBS][CELLS][10], *mode[VH_MODES], *rate[VH_RATES], *tc[CLOCK][10];
+    void *name[KNOBS][2], *num[KNOBS][CELLS][10], *mode[VH_MODES], *rate[VH_RATES], *tc[CLOCK][10], *rnum[3][10], *rate_hz;
 } part;
 
 extern "C" void vhs_shown(unsigned where, unsigned how) OP1F_NAMED("vhs_shown");
@@ -190,6 +190,9 @@ static void find_parts() {
         }
     for (int k = 0; k < VH_MODES; ++k) part.mode[k] = node_of("mode_", k, -1);
     for (int k = 0; k < VH_RATES; ++k) part.rate[k] = node_of("rate_", k, -1);
+    for (int c = 0; c < 3; ++c)
+        for (int d = 0; d < 10; ++d) part.rnum[c][d] = node_of("rnum_", c, d);
+    part.rate_hz = node("rate_hz");
     static const int START[CLOCK] = {3, 0, 4, 0, 0};
     for (int c = 0; c < CLOCK; ++c) { page.clock[c] = START[c]; page.drawn[c] = -1; }
     page.off = 0;
@@ -201,15 +204,31 @@ static void put_cell(int i, int layer, int got) {
     int key = (layer << 12) | (got & 0xfff);
     if (page.cell[i] == key) return;
     page.cell[i] = key;
-    int which = i + layer * KNOBS, word = got != UNHEARD && which < 2, right = i & 1, wide = 0;
+    int which = i + layer * KNOBS, heard = got != UNHEARD, right = i & 1, wide = 0;
+    int sync = which == 1 && heard ? vh_synced(vh_pick(got, 0, 100)) : -1, free = which == 1 && heard && sync < 0;
+    int word = heard && (which == 0 || (which == 1 && sync >= 0));
     for (int k = 0; k < VH_MODES; ++k)
         if (part.mode[k] && i == 0) op1f_show(part.mode[k], word && which == 0 && k == vh_pick(got, 0, VH_MODES - 1));
     for (int k = 0; k < VH_RATES; ++k)
-        if (part.rate[k] && i == 1) op1f_show(part.rate[k], word && which == 1 && k == vh_pick(got, 0, VH_RATES - 1));
-    if (word && which == 1) wide = RATE_W[vh_pick(got, 0, VH_RATES - 1)];
+        if (part.rate[k] && i == 1) op1f_show(part.rate[k], word && which == 1 && k == sync);
+    if (word && which == 1) wide = RATE_W[sync];
+    if (i == 1) {
+        int centi = free ? VH_FREE_CENTI[vh_pick(got, 0, VH_FREE - 1)] : -1, want[3] = {-1, -1, -1};
+        if (free) {
+            want[0] = want[1] = want[2] = 0;
+            while (centi >= 100) { centi -= 100; ++want[0]; }
+            while (centi >= 10) { centi -= 10; ++want[1]; }
+            want[2] = centi;
+            wide = FREE_W;
+        }
+        if (part.rate_hz) op1f_show(part.rate_hz, free);
+        for (int c = 0; c < 3; ++c)
+            for (int d = 0; d < 10; ++d)
+                if (part.rnum[c][d]) op1f_show(part.rnum[c][d], d == want[c]);
+    }
     char digits[4] = {0};
     u32 n = 0;
-    if (!word && got != UNHEARD) {
+    if (!word && !free && heard) {
         put_number(digits, vh_pick(got, 0, 100));
         while (digits[n]) ++n;
         wide = (int)n * CELL_W - GAP_W;
@@ -322,7 +341,7 @@ static void paint(u32 where, u32 how, u32 layer) {
 
 }
 
-// Mode and rate move one step a tick; with shift, the four knobs turn tone, hiss, track and width, which the pack keeps.
+// Mode moves one step a tick; rate turns smoothly, its left half a free speed, its right half locked to the tempo; with shift, the four knobs turn tone, hiss, track and width, which the pack keeps.
 extern "C" int vhs_input(const Op1fInput* e) OP1F_NAMED("vhs_input");
 extern "C" int vhs_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
@@ -331,13 +350,13 @@ extern "C" int vhs_input(const Op1fInput* e) {
         shift_ticks[e->key] = shift_ticks[e->key] + tick;
         return 1;
     }
-    if (e->key >= 2u) return 0;
+    if (e->key >= 1u) return 0;
     knob_ticks[e->key] = knob_ticks[e->key] + tick;
     return 1;
 }
 
 static void step_knobs(u32 where) {
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 1; ++i) {
         int ticks = knob_ticks[i], now = 0;
         if (!ticks) continue;
         knob_ticks[i] = knob_ticks[i] - ticks;

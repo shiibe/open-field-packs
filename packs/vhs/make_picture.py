@@ -149,6 +149,8 @@ GLYPHS = dict({d: (5, p) for d, p in DIGITS.items()}, **{
     "W": (7, "M0,-9 L1.8,0 L3.5,-6 L5.2,0 L7,-9"),
     "X": (6, "M0,-9 L6,0 M6,-9 L0,0"),
     "Y": (6, "M0,-9 L3,-4.5 L6,-9 M3,-4.5 V0"),
+    "Z": (6, "M0,-9 H6 L0,0 H6"),
+    ".": (2, "M1,-0.6 V-0.4"),
 })
 
 GAP, SCALE, INK = 1.6, 1.2, 2
@@ -157,7 +159,8 @@ SPACE = (3 + GAP) * SCALE
 LEFT, RIGHT, TOP, BOTTOM = 16, 464, 48, 208
 NAMES = [["MODE", "RATE", "DEPTH", "MIX"], ["TONE", "HISS", "TRACK", "WIDTH"]]
 MODES = ["VHS", "TAPE", "I", "II", "I+II"]
-RATES = ["FREE", "2 BAR", "1 BAR", "1/2", "1/4", "1/8"]
+RATES = ["4 BAR", "2 BAR", "1 BAR", "1/2", "1/4", "1/8"]
+FREE = "0.00 HZ"
 
 
 def width(text):
@@ -209,6 +212,17 @@ def text_parts():
         out += group("mode_%d" % k, osd(m, start, TOP, COLOURS[0]), hidden=True)
     for k, r in enumerate(RATES):
         out += group("rate_%d" % k, osd(r, RIGHT, TOP, COLOURS[1], True), hidden=True)
+    at, cell = RIGHT - width(FREE), 0
+    fixed = ""
+    for c in FREE:
+        if c == "0":
+            for d in "0123456789":
+                out += group("rnum_%d_%s" % (cell, d), osd(d, at, TOP, COLOURS[1]), hidden=True)
+            cell += 1
+        elif c != " ":
+            fixed += letters(c, at, TOP) + " "
+        at += (GLYPHS[c][0] + GAP) * SCALE
+    out += group("rate_hz", path(fixed.strip(), stroke=COLOURS[1], width=INK), hidden=True)
     return out
 
 
@@ -242,7 +256,7 @@ def main():
     with open("vhs.svg.make", "wb") as f:
         f.write(text)
     print("wrote vhs.svg.make: %d bytes of our markup" % (len(before) + len(after)))
-    print("rate widths (Q10):", [round(width(r) * 1024) for r in RATES], "space", round(SPACE * 1024), "cell", round(CELL * 1024), "gap", round(GAP * SCALE * 1024))
+    print("rate widths (Q10):", [round(width(r) * 1024) for r in RATES], "free", round(width(FREE) * 1024), "space", round(SPACE * 1024), "cell", round(CELL * 1024), "gap", round(GAP * SCALE * 1024))
 
 
 if __name__ == "__main__":

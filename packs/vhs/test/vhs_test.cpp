@@ -62,8 +62,9 @@ int main() {
     }
 
     extras(100, 100, 100, 100);
+    static const int RATES_TRIED[] = {0, 20, 49, 50, 60, 75, 84, 100};
     for (int mode = 0; mode < VH_MODES; ++mode)
-        for (int rate = 0; rate < VH_RATES; ++rate) {
+        for (int rate : RATES_TRIED) {
             Run run(mode, rate, 100, 100);
             vh_u32 lo = 0xffff, hi = 0;
             for (int b = 0; b < 700; ++b) {
@@ -92,7 +93,7 @@ int main() {
 
     {
         extras(50, 0, 0, 100);
-        Run run(VH_I, 4, 100, 100);
+        Run run(VH_I, 84, 100, 100);
         int wraps = 0;
         vh_u32 last = 0;
         for (int b = 0; b < 2756; ++b) {
@@ -103,6 +104,19 @@ int main() {
         }
         printf("1/4 at 120 bpm: %d LFO cycles in 4 s\n", wraps);
         assert(wraps >= 7 && wraps <= 8 && "a quarter note at 120 bpm is half a second");
+    }
+    {
+        Run run(VH_I, 20, 100, 100);
+        int wraps = 0;
+        vh_u32 last = 0;
+        for (int b = 0; b < 6891; ++b) {
+            int l[VH_FRAMES] = {0}, r[VH_FRAMES] = {0};
+            run.block(l, r);
+            if (run.s.lfo < last) ++wraps;
+            last = run.s.lfo;
+        }
+        printf("free rate 20 (0.25 Hz): %d LFO cycles in 10 s\n", wraps);
+        assert(wraps >= 2 && wraps <= 3 && "rate 20 is a quarter hertz");
     }
     puts("vhs: all checks passed");
 }

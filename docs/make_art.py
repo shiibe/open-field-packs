@@ -29,7 +29,9 @@ def wrap(body, start, end=None, cls=""):
 
 def animated(view, body, css):
     calm = "@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }"
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s"><style>%s %s</style>%s</svg>\n' % (view, css, calm, body)
+    x, y, w, h = view.split()
+    back = '<rect x="%s" y="%s" width="%s" height="%s" fill="#000"/>' % (x, y, w, h)       # its own black, so it reads on a white page too
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s"><style>%s %s</style>%s%s</svg>\n' % (view, css, calm, back, body)
 
 OFF = [-0.11002313, -0.06288439, -0.01952356, 0, 0.01991221, 0.06216538, 0.10745242]
 DETUNE, SPREAD = 0.45, 0.60
@@ -76,7 +78,7 @@ open(os.path.join(root, "docs/favicon.svg"), "w").write(                        
 print("wrote docs/favicon.svg")
 body = wrap(body, "saw", cls="buzz")
 body = re.sub(r' id="[^"]*"', "", body)
-svg = animated("0 0 480 168", body,
+svg = animated("0 -28 480 224", body,
                ".chain { opacity: 0; animation: chain .3s steps(1) infinite; } @keyframes chain { 0% { opacity: 1; } 16.6% { opacity: 0; } }"
                " .buzz { animation: buzz .12s steps(1) infinite; } @keyframes buzz { 0% { transform: translate(0, 0); } 33% { transform: translate(.6px, -.4px); } 66% { transform: translate(-.4px, .5px); } }")
 open(os.path.join(root, "docs/t1.svg"), "w").write(svg)
@@ -134,7 +136,7 @@ pump_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
              '<circle fill="#E52817" cx="93" cy="72" r="6.5"/></svg>\n')
 open(os.path.join(root, "thumbs/pump.svg"), "w").write(pump_tile)
 print("wrote thumbs/pump.svg")
-open(os.path.join(root, "docs/pump.svg"), "w").write(animated("0 8 480 208", body, pump_css))
+open(os.path.join(root, "docs/pump.svg"), "w").write(animated("0 0 480 224", body, pump_css))
 print("wrote docs/pump.svg")
 recipe = open(os.path.join(root, "packs/pump/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)

@@ -1,15 +1,29 @@
 # open-field-packs
 
-Engine and effect packs for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3).
+Free synths and effects for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3). Each pack's manual and download is on **[the packs site](https://shiibe.github.io/open-field-packs/)**.
 
-| Pack | What it is |
-| --- | --- |
-| [hypersaw](packs/hypersaw/README.md) | A seven-saw supersaw engine with cutoff and an octave stack, and a lumberjack on T1 |
-| [pump](packs/pump/README.md) | A tempo-synced volume pump effect (depth, rate, curve, swing), and a sump pump on T3 |
-| [flamingo](packs/flamingo/README.md) | A flanger (strut, a classic sweep; dunk, through zero; sing, a comb tuned to a note), and a flamingo whose neck waves with the sweep on T3 |
-| [footage](packs/footage/README.md) | A chorus that sounds like a worn VHS tape (five modes, tempo sync, tone, hiss, track, width), and bigfoot on a camcorder tape on T3 |
+My goal is to create stock-adjacent expansion packs that feel like they could have shipped with the stock firmware, and explore creative sounds and effects for the OP-1 field.
 
-## Layout
+| Pack | Page | What it is |
+| --- | --- | --- |
+| [hypersaw](packs/hypersaw/README.md) | <img src="docs/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *A lumberjack got tired of one blade, so he bolted seven onto his chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets. |
+| [flamingo](packs/flamingo/README.md) | <img src="docs/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.*<br>Flanger that struts, dunks and sings. |
+| [footage](packs/footage/README.md) | <img src="docs/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
+| [pump](packs/pump/README.md) | <img src="docs/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.*<br>Tempo-synced volume pump. |
+
+## Install
+
+1. Check the catalog on the [Open Field install page](https://lap0573.github.io/open-field/) first. If the pack is listed there, install it from there and you're done.
+2. Otherwise, download the pack from [the packs site](https://shiibe.github.io/open-field-packs/).
+3. Open the [Open Field install page](https://lap0573.github.io/open-field/) and plug your OP-1 field in with USB. Click **connect**.
+4. Click **+**, pick the file you downloaded and send it.
+5. Press **T1** on your OP-1 field to say yes.
+
+Using custom firmware is not supported by TE. Use at your own risk.
+
+## Building from source
+
+### Layout
 
 - `packs/<name>/`: one pack each: its recipe, sources, presets and host tests.
 - `open-field/`: a local clone of Open Field with its Blackfin toolchain (not committed). The build uses its tools and headers.
@@ -18,7 +32,7 @@ Engine and effect packs for the OP-1 field, built on [Open Field](https://github
 
 Generated files (`*_card.s`, `*_pictures.s`, `*.svg.make`) are not committed; `build.sh` writes them on every build.
 
-## Setup
+### Setup
 
 Clone Open Field into this folder and fetch the toolchain (see `open-field/docs/build.md`):
 
@@ -34,7 +48,7 @@ git clone https://github.com/etcetc000/open-xy open-field/open-xy && git -C open
 python3 open-field/open-xy/sdk.py toolchain fetch
 ```
 
-## Build
+### Build
 
 ```bash
 ./build.sh
@@ -46,13 +60,13 @@ python3 open-field/open-xy/sdk.py toolchain fetch
 
 Packs land in `out/`. Send one to the unit from the Open Field install page: boot normally, connect USB, click **connect**, then **+** and pick the `.pack`, send, and press **T1** on the unit to confirm. On Windows or Linux you can instead copy it into `packs/` in disk mode and reboot; on macOS Finder doesn't mount the drive.
 
-## Testing
+### Testing
 
 A passing build is not a test on the unit. For each change, say what was built, what ran on host checks, and what was tried on an OP-1 field. Unit logs are in `logs/` in disk mode (base 34 and later) or via the install page's **save logs**; keep them outside this repository.
 
 If a pack stops the unit from starting, hold **help** while powering on and remove the pack in disk mode (on macOS that needs an MTP app or another computer).
 
-## Listing a pack on the Open Field install page
+### Listing a pack on the Open Field install page
 
 The install page lists packs from Open Field's catalog and installs them over USB with a confirmation on T1 (`open-field/docs/catalog.md`). For each release:
 

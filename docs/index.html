@@ -102,6 +102,16 @@ footer p { margin: 0 0 6px; }
       </div>
       <div class="bottom"><span>effect · v1 · 94.9 KB</span><a class="dl" href="packs/vhs.pack" download>Download</a></div>
     </article>
+    <article class="cart" id="flamingo" style="background:#f3c3cf">
+      <div class="ridges"></div>
+      <div class="label">
+        <img src="flamingo.svg" width="480" height="224" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving">
+        <h2>flamingo<span class="beta">beta</span></h2>
+        <p>Flanger, from jet whoosh to a comb tuned to a note.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">What's this?</button></div>
+      </div>
+      <div class="bottom"><span>effect · v1 · 131.4 KB</span><a class="dl" href="packs/flamingo.pack" download>Download</a></div>
+    </article>
   </div>
 </main>
 <footer>
@@ -127,6 +137,12 @@ const PACKS = {
     lede: "Makes your sound dip and swell in time with the beat, like it's breathing with a kick drum that isn't there.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>pump</b>.",
     knobs: [["depth", "how far the sound dips."], ["rate", "how often it dips, from once a bar to every 1/16."], ["curve", "a smooth swell back, or a sharp snap."], ["swing", "pushes every other dip a little late, for a groovier feel."]],
+  },
+  flamingo: {
+    lede: "A flanger: the whooshing, swirling sweep you hear on old records and big drops. Turn it up for jet-plane swooshes, or tune it to a note for a ringing, metallic shimmer. It's still in beta, so things may change.",
+    where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>flamingo</b>.",
+    knobs: [["mode", "strut (the classic swoosh), dunk (a deep swoop that almost disappears), or sing (rings on a note)."], ["rate", "how fast it sweeps, on its own or in time with your tempo."], ["depth", "how far it sweeps."], ["color", "in the middle it's plain; turn left for hollow and dark, right for bright and metallic."]],
+    shift: [["manual", "where the sweep sits, or which note it rings on in sing mode."], ["mix", "how much of the effect you hear."], ["tone", "darker or brighter."], ["width", "how wide it sits between left and right."]],
   },
   vhs: {
     lede: "A chorus that makes things sound like a worn videotape: wobbly, warm and a little bit haunted. It's still in beta, so things may change.",

@@ -1,0 +1,178 @@
+#include "../flamingo.cpp"
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <map>
+#include <string>
+
+extern "C" const Op1fCard op1f_card_flamingo = {0};
+
+static std::string svg;
+static std::map<std::string, int> ids;
+static std::map<void*, std::string> names;
+static std::map<std::string, int> shown_now;
+static std::map<std::string, std::array<int, 9>> mats;
+static std::map<std::string, std::string> kept_text;
+static int missing, knobs[4] = {0, 20, 70, 75};
+
+extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "flamingo.svg") == 0 ? (void*)&svg : nullptr; }
+extern "C" void* op1f_node(void*, const char* name) {
+    auto it = ids.find(name);
+    if (it == ids.end()) { printf("missing part: %s\n", name); ++missing; return nullptr; }
+    names[&it->second] = name;
+    return &it->second;
+}
+extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); }
+extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; }
+extern "C" int op1f_text_set(void*, const char*, const char*, int, unsigned) { assert(!"the page draws its own letters"); return 0; }
+extern "C" void* op1f_text_node(void*, const char* part) { return op1f_node(nullptr, part); }
+extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
+extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
+extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
+static std::string slot(unsigned where, unsigned which, const char* key) { return std::to_string(where) + "/" + std::to_string(which) + "/" + key; }
+extern "C" int op1f_value_get(const Op1fCard*, unsigned where, unsigned which, const char* key, char* out, unsigned room) {
+    auto it = kept_text.find(slot(where, which, key));
+    if (it == kept_text.end()) return -1;
+    assert(it->second.size() + 1 <= room);
+    strcpy(out, it->second.c_str());
+    return (int)it->second.size();
+}
+extern "C" int op1f_value_set(const Op1fCard*, unsigned where, unsigned which, const char* key, const char* text) {
+    kept_text[slot(where, which, key)] = text;
+    return 0;
+}
+
+static const unsigned PLACE = 2;
+static unsigned shift_held;
+
+static void play(int blocks, int level) {
+    static FlState state;
+    for (int b = 0; b < blocks; ++b) {
+        int l[FL_FRAMES], r[FL_FRAMES];
+        for (int k = 0; k < FL_FRAMES; ++k) l[k] = r[k] = (k & 1 ? level : -level);
+        Op1fEffectBlock block = {44, PLACE, FL_FRAMES, l, r, knobs, 1, 0, (unsigned)(44100.0 * 60 / 120 / 96 * 262144), 1, &state};
+        flamingo_process(&block);
+    }
+    Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_flamingo, 0, nullptr};
+    flamingo_frame(&now);
+}
+static void frames(int n) { for (int i = 0; i < n; ++i) play(12, 1 << 28); }
+
+static std::string cell(int i) {
+    static const char* MODE[3] = {"STRUT", "DUNK", "SING"};
+    static const char* RATE[6] = {"4 BAR", "2 BAR", "1 BAR", "1/2", "1/4", "1/8"};
+    static const char* NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    std::string out;
+    if (i == 0) for (int k = 0; k < 3; ++k) if (shown_now["mode_" + std::to_string(k)]) out += MODE[k];
+    if (i == 0) for (int k = 0; k < 12; ++k) if (shown_now["note_" + std::to_string(k)]) out += NOTE[k];
+    if (i == 0) for (int k = 2; k < 6; ++k) if (shown_now["oct_" + std::to_string(k)]) out += std::to_string(k);
+    if (i == 1) for (int k = 0; k < 6; ++k) if (shown_now["rate_" + std::to_string(k)]) out += RATE[k];
+    if (i == 1 && shown_now["rate_hz"]) {
+        std::string hz;
+        for (int c = 0; c < 3; ++c) for (int d = 0; d < 10; ++d) if (shown_now["rnum_" + std::to_string(c) + "_" + std::to_string(d)]) hz += std::to_string(d);
+        out += hz.substr(0, 1) + "." + hz.substr(1) + " HZ";
+    }
+    if (i == 3 && shown_now["sign_minus"]) out += "-";
+    if (i == 3 && shown_now["sign_plus"]) out += "+";
+    std::string digits;
+    for (int c = 0; c < 3; ++c)
+        for (int d = 0; d < 10; ++d)
+            if (shown_now["num_" + std::to_string(i) + "_" + std::to_string(c) + "_" + std::to_string(d)]) digits += std::to_string(d);
+    if (i == 3) digits = std::string(digits.rbegin(), digits.rend());
+    return out + digits;
+}
+static std::string corners() { return cell(0) + " " + cell(1) + " " + cell(2) + " " + cell(3); }
+static int names_shown(int layer) { int n = 0; for (int i = 0; i < 4; ++i) n += shown_now["name_" + std::to_string(i) + "_" + std::to_string(layer)]; return n; }
+
+int main() {
+    FILE* f = fopen("../flamingo.svg.make", "rb");
+    static char buf[1 << 20];
+    size_t got = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    svg.assign(buf, got);
+    for (size_t at = svg.find("id=\""); at != std::string::npos; at = svg.find("id=\"", at + 4)) {
+        size_t end = svg.find('"', at + 4);
+        ids[svg.substr(at + 4, end - at - 4)] = 0;
+    }
+    flamingo_shown(PLACE, OP1F_SHOWN_UP);
+    play(1, 1 << 28);
+    assert(missing == 0 && "every part the page uses is in the picture");
+    assert(shown_now.count("status_off") && !shown_now["status_off"] && "the off card is hidden from the first frame");
+    printf("corners: %s\n", corners().c_str());
+    assert(corners() == "STRUT 0.25 HZ 70 +50" && names_shown(0) == 4 && names_shown(1) == 0);
+    printf("depth's digits shift %.2f px to centre; color's sign sits %.2f px left of the edge\n", -mats["digits_2"][6] / 1024.0, -mats["sign_plus"][6] / 1024.0);
+    assert(mats["digits_2"][6] == -((2 * 8786 - 2130) >> 1) && mats["sign_plus"][6] == -(2 * 8786 - 2130 + 2130) && "the row is justified");
+
+    knobs[3] = 20;
+    play(1, 1 << 28);
+    assert(cell(3) == "-60" && "below the middle, color is hollow and shows a minus");
+    knobs[3] = 50;
+    play(1, 1 << 28);
+    assert(cell(3) == "0" && !shown_now["sign_plus"] && !shown_now["sign_minus"]);
+    knobs[3] = 75;
+
+    shift_held = 1;
+    play(1, 1 << 28);
+    printf("with shift: %s\n", corners().c_str());
+    assert(corners() == "40 50 60 30" && names_shown(1) == 4 && names_shown(0) == 0 && "shift shows manual, mix, tone and width");
+
+    Op1fInput turn = {40, OP1F_TURN, 0, 1024, 0, 0, 1, 1, nullptr, 0};
+    assert(flamingo_input(&turn) == 1);
+    turn.key = 3;
+    turn.turn = -1024;
+    assert(flamingo_input(&turn) == 1);
+    play(1, 1 << 28);
+    printf("after a tick of manual and one back of width: %s, kept %s\n", corners().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")].c_str());
+    assert(corners() == "42 50 60 28" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] == "[42,50,60,28]");
+
+    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[30,100,20,0]";
+    flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+    knobs[0] = FL_TUNE;
+    play(1, 1 << 28);
+    printf("a loaded sound in tune mode: %s\n", corners().c_str());
+    assert(corners() == "A#2 100 20 0" && "in tune mode, manual is a note");
+
+    shift_held = 0;
+    turn.shift = 0;
+    turn.key = 0;
+    turn.turn = -1024;
+    assert(flamingo_input(&turn) == 1);
+    turn.key = 1;
+    assert(flamingo_input(&turn) == 0 && "rate, depth and color go on to the firmware");
+    knobs[1] = 84;
+    play(1, 1 << 28);
+    printf("mode down one, rate at 84: %s\n", corners().c_str());
+    assert(corners() == "DUNK 1/4 70 +50");
+
+    knobs[0] = FL_JET;
+    knobs[2] = 100;
+    frames(8);
+    auto visible = [] { std::string on; int count = shown_now["neck_still"]; if (count) on = "neck_still"; for (auto& [k, v] : shown_now) if (v && k.rfind("neck_", 0) == 0 && k != "neck_still") { ++count; on = k; } return std::make_pair(count, on); };
+    std::string last = visible().second;
+    int changes = 0;
+    for (int i = 0; i < 64; ++i) {
+        frames(1);
+        auto [count, on] = visible();
+        assert(count == 1 && "one neck at a time");
+        if (on != last) ++changes;
+        last = on;
+    }
+    printf("depth 100: the neck changed pose %d times in 64 frames, now %s\n", changes, last.c_str());
+    assert(changes >= 4 && last.rfind("neck_2_", 0) == 0 && "a wave runs up the neck, in the biggest size");
+    knobs[2] = 0;
+    frames(8);
+    assert(visible() == std::make_pair(1, std::string("neck_still")) && "depth 0 holds the neck still");
+    assert(shown_now["ring_0"] && !shown_now["ring_3"] && "color +50 sends two rings");
+    knobs[3] = 50;
+    frames(4);
+    assert(!shown_now["ring_0"] && "no color, no rings");
+
+    flamingo_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
+    play(1, 0);
+    assert(shown_now["status_off"] && "switched off says so");
+    puts("ok: flamingo's page checks passed");
+}

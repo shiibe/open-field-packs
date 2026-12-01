@@ -167,3 +167,31 @@ page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" hre
 assert found == 1, "docs/index.html: vhs's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: vhs v%s, %.1f KB" % (version, size))
+
+
+flamingo = open(os.path.join(root, "packs/flamingo/flamingo.svg.make")).read()
+body = flamingo.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+import importlib.util
+spec = importlib.util.spec_from_file_location("flamingo_picture", os.path.join(root, "packs/flamingo/make_picture.py"))
+flamingo_picture = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(flamingo_picture)
+body = re.sub(r'<g id="neck_still">.*?</g>\n', "", body, flags=re.S)
+POSES, CYCLE = 32, 1.6
+body += "".join('<g class="pose" style="animation-delay:-%.3fs">%s</g>\n' % ((POSES - k) * CYCLE / POSES, flamingo_picture.neck(5.5, k / POSES)) for k in range(POSES))
+for k in range(2):
+    body = body.replace('<g id="ring_%d" visibility="hidden">' % k, '<g id="ring_%d" class="ring" style="animation-delay:-%.1fs">' % (k, k * 1.2))
+body = re.sub(r'<g id="[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
+body = re.sub(r' id="[^"]*"', "", body)
+flamingo_css = (".pose { opacity: 0; animation: pose 1.6s steps(1) infinite; } @keyframes pose { 0% { opacity: 1; } 3.125% { opacity: 0; } }"
+                " .ring { animation: ring 2.4s linear infinite; }"
+                " @keyframes ring { from { transform: translate(246px, 158px) scale(.4, .3); opacity: 1; } to { transform: translate(246px, 158px) scale(2.8, 1.3); opacity: 0; } }")
+open(os.path.join(root, "docs/flamingo.svg"), "w").write(animated("0 0 480 224", body, flamingo_css))
+print("wrote docs/flamingo.svg")
+recipe = open(os.path.join(root, "packs/flamingo/recipe.json")).read()
+version = re.search(r'"version": (\d+)', recipe).group(1)
+size = os.path.getsize(os.path.join(root, "docs/packs/flamingo.pack")) / 1000
+page = open(os.path.join(root, "docs/index.html")).read()
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/flamingo.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+assert found == 1, "docs/index.html: flamingo's version and size line is gone"
+open(os.path.join(root, "docs/index.html"), "w").write(page)
+print("docs/index.html: flamingo v%s, %.1f KB" % (version, size))

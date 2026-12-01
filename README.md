@@ -6,6 +6,7 @@ Engine and effect packs for the OP-1 field, built on [Open Field](https://github
 | --- | --- |
 | [hypersaw](packs/hypersaw/README.md) | A seven-saw supersaw engine with cutoff and an octave stack, and a lumberjack on T1 |
 | [pump](packs/pump/README.md) | A tempo-synced volume pump effect (depth, rate, curve, swing), and a sump pump on T3 |
+| [flamingo](packs/flamingo/README.md) | A flanger (strut, a classic sweep; dunk, through zero; sing, a comb tuned to a note), and a flamingo whose neck waves with the sweep on T3 |
 | [vhs](packs/vhs/README.md) | A chorus that sounds like a worn VHS tape (five modes, tempo sync, tone, hiss, track, width), and bigfoot on a camcorder tape on T3 |
 
 ## Layout

@@ -5,7 +5,7 @@
   "categories": [
     "effects"
   ],
-  "description": "Three-band compressor that pushes loud parts down and lifts quiet ones: attack, release, band levels and mix.",
+  "description": "A compressor that works on the lows, mids and highs separately, pushing loud parts down and pulling quiet parts up.",
   "repository": "https://github.com/shiibe/open-field-packs",
   "commit": "21c2f3bd54bcfa5cfb28b6c862432062bc3c8879",
   "path": "docs/packs/smash.pack",

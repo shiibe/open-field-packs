@@ -5,7 +5,7 @@
   "categories": [
     "effects"
   ],
-  "description": "Delay whose echoes wash out into reverb: free or synced time, scatter, feedback, mix, tone, tape drift, heads and freeze.",
+  "description": "A delay where each echo comes back a little more washed out than the last, until the tail turns into reverb.",
   "repository": "https://github.com/shiibe/open-field-packs",
   "commit": "21c2f3bd54bcfa5cfb28b6c862432062bc3c8879",
   "path": "docs/packs/laundromat.pack",

@@ -28,11 +28,11 @@ FACTS = {
     },
     "smash": {
         "categories": ["effects"],
-        "description": "Three-band compressor that pushes loud parts down and lifts quiet ones: attack, release, band levels and mix.",
+        "description": "A compressor that works on the lows, mids and highs separately, pushing loud parts down and pulling quiet parts up.",
     },
     "laundromat": {
         "categories": ["effects"],
-        "description": "Delay whose echoes wash out into reverb: free or synced time, scatter, feedback, mix, tone, tape drift, heads and freeze.",
+        "description": "A delay where each echo comes back a little more washed out than the last, until the tail turns into reverb.",
     },
 }
 

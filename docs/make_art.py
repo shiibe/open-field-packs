@@ -59,8 +59,8 @@ print("docs/index.html: v%s, %.1f KB" % (version, size))
 
 pump = open(os.path.join(root, "packs/pump/pump.svg.make")).read()
 body = pump.split("\na ", 1)[1].split("\n", 1)[1].rsplit("\nc 0 43989 7", 1)[0]
-shown = {"num0_0_7", "num0_1_0", "rate_2", "num2_0_5", "num2_1_5", "num3_0_0"}
-body = re.sub(r'<g id="((?:num|rate_|status_off)[^"]*)">', lambda m: '<g id="%s"%s>' % (m.group(1), "" if m.group(1) in shown else ' visibility="hidden"'), body)
+body = re.sub(r'<g id="(?:num|rate_|status_off)[^"]*">.*?</g>\n', "", body, flags=re.S)
+body = re.sub(r'<path fill="none" stroke="#A2A4A6" stroke-width="1.3"[^>]*/>\n', "", body)
 cpp = open(os.path.join(root, "packs/pump/pump.cpp")).read()
 path = {k: [int(v) for v in re.search(r"PATH_%s\[PATH\] = \{([^}]*)\}" % k, cpp).group(1).split(",")] for k in "XYCS"}
 body = body.replace('<g id="water">', '<g id="water" transform="translate(0 -48)">')

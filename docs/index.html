@@ -4,69 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OP-1 field packs</title>
-<meta name="description" content="Open Field packs for the OP-1 field, free to download.">
-<meta name="theme-color" content="#0b0c0d">
+<meta name="description" content="Free packs for Open Field on the OP-1 field.">
+<meta name="theme-color" content="#f6f1e7">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Allo"; src: url("fonts/AlloVariableFriendly.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #0b0c0d; color: #e6e7e8; font: 400 17px/1.6 "Allo", system-ui, sans-serif; }
-main { max-width: 1000px; margin: 0 auto; padding: 48px 16px 40px; }
-h1 { font-size: 48px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 12px; }
-.lede { color: #a2a4a6; margin: 0 0 32px; max-width: 46ch; }
-a { color: #f2f2f2; }
-a:focus-visible { outline: 2px solid #e52817; outline-offset: 3px; border-radius: 4px; }
-code { font: 500 0.92em ui-monospace, Menlo, monospace; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.tile { background: #141618; border: 1px solid #2a2e32; border-radius: 16px; overflow: hidden; }
-.tile img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 200; object-fit: contain; background: #000; border-bottom: 1px solid #2a2e32; }
-.tile .in { padding: 16px 18px 18px; display: grid; gap: 10px; }
-.tile h2 { margin: 0; font-size: 22px; font-weight: 500; color: #e6e7e8; }
-.tile p { margin: 0; color: #c4c6c8; font-size: 16px; }
-.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #a2a4a6; font-size: 14px; }
-.dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #e52817; color: #000; font-weight: 600; text-decoration: none; }
-.dl:hover { background: #f0432f; }
-.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 46ch; margin: 40px 0 0; padding: 0; list-style: none; }
-.steps li { border-top: 2px solid #2a2e32; padding-top: 12px; color: #c4c6c8; font-size: 16px; }
-.steps b { display: block; color: #e6e7e8; font-size: 18px; font-weight: 500; margin-bottom: 4px; }
-.steps li { border-color: #e52817; }
-footer { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; color: #6e757c; font-size: 14px; }
+body { margin: 0; background: #f6f1e7; color: #1c1d1f; font: 400 17px/1.5 "Allo", system-ui, sans-serif; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid #2f6fc1; outline-offset: 3px; border-radius: 6px; }
+main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 40px; }
+h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line-height: 1; }
+.sub { margin: 8px 0 36px; opacity: .7; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; }
+.cart { border-radius: 16px 16px 10px 10px; padding: 0 18px 18px; display: flex; flex-direction: column; }
+.cart .label { flex: 1; }
+.ridges { height: 26px; margin: 0 -18px 14px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 6px, transparent 6px 14px); }
+.label { background: #fff; border-radius: 8px; padding: 10px; }
+.label img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 4px; }
+.label h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 2px 0; }
+.label p { font-size: 14px; opacity: .65; margin: 0 2px 2px; }
+.bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; }
+.bottom span { opacity: .75; }
+.dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
+.dl:hover { background: #000; }
+footer { max-width: 1040px; margin: 0 auto; padding: 8px 16px 48px; font-size: 14px; opacity: .7; }
 footer p { margin: 0 0 6px; }
-footer a { color: #a2a4a6; }
 @media (max-width: 640px) { h1 { font-size: 36px; } }
 </style>
 </head>
 <body>
 <main>
   <h1>OP-1 field packs</h1>
-  <p class="lede">Free packs for <a href="https://lap0573.github.io/open-field/">Open Field</a> on OS 1.7.3. Download one, then send it to your OP-1 field from the Open Field install page.</p>
+  <p class="sub">Free packs for <a href="https://lap0573.github.io/open-field/">Open Field</a>.</p>
 
-  <div class="tiles">
-    <article class="tile" id="hypersaw">
-      <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw of seven stacked saws">
-      <div class="in">
-        <div class="row"><h2>hypersaw</h2></div>
-        <p>Seven detuned saws per voice, spread, sub, noise, an octave stack and a lowpass. Twelve presets, among them anthem, kawaii pluck, hoover and glass pad.</p>
-        <div class="row"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
+  <div class="grid">
+    <article class="cart" id="hypersaw" style="background:#f4b8ae">
+      <div class="ridges"></div>
+      <div class="label">
+        <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
+        <h2>hypersaw</h2>
+        <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
       </div>
+      <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
     </article>
-    <article class="tile" id="pump">
-      <img src="pump.svg" width="480" height="200" alt="The pump T3 page: a sump pump in its pit, the water low and water climbing the pipe to spill onto the ground">
-      <div class="in">
-        <div class="row"><h2>pump</h2></div>
-        <p>A tempo-synced volume pump. Depth, rate from 1 bar to 1/16, curve from smooth to punchy, and swing. On a synth, a drum kit or the master.</p>
-        <div class="row"><span>effect · v1 · 38.2 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
+    <article class="cart" id="pump" style="background:#aec8ef">
+      <div class="ridges"></div>
+      <div class="label">
+        <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
+        <h2>pump</h2>
+        <p>Tempo-synced volume pump.</p>
       </div>
+      <div class="bottom"><span>effect · v1 · 38.2 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
     </article>
   </div>
-
-  <ol class="steps">
-    <li><b>Open Field</b>Install it from the <a href="https://lap0573.github.io/open-field/">Open Field install page</a>. It adds <code>base.pack</code> for you.</li>
-  </ol>
 </main>
 <footer>
+  <p>Install with the <a href="https://lap0573.github.io/open-field/">Open Field</a> install page.</p>
   <p>Unofficial, not made or supported by Teenage Engineering. Set in Allo by Josh Puckett (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
 </footer>
 </body>

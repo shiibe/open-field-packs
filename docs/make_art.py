@@ -1,5 +1,5 @@
 """Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
-lumberjack's head, on transparency), and docs/favicon.svg, the same head for the site's tab, from the pack's own picture;
+lumberjack's head, on transparency), thumbs/footage.svg and thumbs/flamingo.svg (their catalog tiles), and docs/favicon.svg, the same head for the site's tab, from the pack's own picture;
 and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
 Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
@@ -195,3 +195,29 @@ page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" hre
 assert found == 1, "docs/index.html: flamingo's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: flamingo v%s, %.1f KB" % (version, size))
+
+
+import importlib.util as _iu
+_spec = _iu.spec_from_file_location("footage_picture", os.path.join(root, "packs/footage/make_picture.py"))
+_fp = _iu.module_from_spec(_spec)
+_spec.loader.exec_module(_fp)
+_at = lambda x, y: (75 + x * 0.72, 104 + y * 0.9)
+_fig = " ".join(_fp.mapped(d, _at) for d in (_fp.LEG, _fp.ARM, _fp.TORSO))
+footage_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+                '<path d="M18,22 V12 H30 M120,12 H132 V22 M18,98 V108 H30 M120,108 H132 V98" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+                '<path d="M44,104 H110" stroke="#111111" stroke-width="5" stroke-linecap="round"/>'
+                '<path fill="#111111" stroke="#111111" stroke-width="2.5" stroke-linejoin="round" d="%s"/>'
+                '<circle fill="#FFFFFF" cx="%s" cy="%s" r="1.8"/><circle fill="#E52817" cx="36" cy="26" r="6"/></svg>\n'
+                % (_fig, _fp.n(_at(28, -73)[0]), _fp.n(_at(28, -73)[1])))
+open(os.path.join(root, "thumbs/footage.svg"), "w").write(footage_tile)
+print("wrote thumbs/footage.svg")
+flamingo_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+                 '<path d="M30,100 C38,95 46,95 54,100 C62,105 70,105 78,100 C86,95 94,95 102,100 C110,105 118,105 124,101" fill="none" stroke="#4C7DA8" stroke-width="5" stroke-linecap="round"/>'
+                 '<path d="M74,66 L76,82 L74,98 M68,66 L63,80 L74,77" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+                 '<path fill="#F28AA0" d="M48,54 C48,44 60,38 74,40 C86,42 94,48 92,56 C90,64 78,70 66,68 C56,67 48,62 48,54z"/>'
+                 '<path d="M84,46 C96,36 96,26 88,19 C83,14 86,9 92,10" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round"/>'
+                 '<circle cx="97" cy="12" r="6.5" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>'
+                 '<path d="M103,10 C108,9 113,11 115,17" fill="none" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/>'
+                 '<circle cx="98" cy="11" r="1.7" fill="#111111"/></svg>\n')
+open(os.path.join(root, "thumbs/flamingo.svg"), "w").write(flamingo_tile)
+print("wrote thumbs/flamingo.svg")

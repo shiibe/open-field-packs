@@ -1,9 +1,10 @@
 """Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
-lumberjack's head, on transparency), thumbs/footage.svg and thumbs/flamingo.svg (their catalog tiles), and docs/favicon.svg, the same head for the site's tab, from the pack's own picture;
+lumberjack's head, on transparency), thumbs/footage.svg and thumbs/flamingo.svg (their catalog tiles), and docs/favicon.svg, a cartridge for the site's tab;
 and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
 Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
 import os
+import shutil
 import re
 
 
@@ -64,8 +65,14 @@ tile = ('<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
 open(os.path.join(root, "thumbs/hypersaw.svg"), "w").write(
     '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="16.25 39.1 73.5 58.8">' + tile + "</svg>\n")
 print("wrote thumbs/hypersaw.svg")
-open(os.path.join(root, "docs/favicon.svg"), "w").write(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="29 44.5 48 48">' + tile + "</svg>\n")
+open(os.path.join(root, "docs/favicon.svg"), "w").write(                         # the site's tab: one of its cartridges, in the first card's red
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    '<path d="M5,3.5 Q5,1.5 7,1.5 H25 Q27,1.5 27,3.5 V25 Q27,27 25,27 H7 Q5,27 5,25Z" fill="#fbe0dc" stroke="#e0312b" stroke-width="2.4" stroke-linejoin="round"/>'
+    '<path d="M10,7 H22" stroke="#e0312b" stroke-width="2" stroke-linecap="round"/>'
+    '<rect x="8.5" y="11.5" width="15" height="11" rx="1.5" fill="#fff" stroke="#e0312b" stroke-width="1.4"/>'
+    '<rect x="10.5" y="13.5" width="11" height="5" rx="0.6" fill="#1c1d1f"/>'
+    '<path d="M10,27 V30.5 H22 V27" fill="none" stroke="#e0312b" stroke-width="1.6" stroke-linejoin="round"/>'
+    '<path d="M12.5,28 V30 M15,28 V30 M17.5,28 V30 M20,28 V30" stroke="#e0312b" stroke-width="1"/></svg>\n')
 print("wrote docs/favicon.svg")
 body = wrap(body, "saw", cls="buzz")
 body = re.sub(r' id="[^"]*"', "", body)
@@ -221,3 +228,6 @@ flamingo_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="24
                  '<circle cx="98" cy="11" r="1.7" fill="#111111"/></svg>\n')
 open(os.path.join(root, "thumbs/flamingo.svg"), "w").write(flamingo_tile)
 print("wrote thumbs/flamingo.svg")
+for name in ("hypersaw", "pump", "footage", "flamingo"):                      # the site shows each tile beside its pack's name
+    shutil.copy(os.path.join(root, "thumbs", name + ".svg"), os.path.join(root, "docs/thumbs", name + ".svg"))
+print("copied the tiles to docs/thumbs")

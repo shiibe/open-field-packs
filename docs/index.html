@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OP-1 field Expansion Packs</title>
 <meta name="description" content="Free synths and effects for the OP-1 field, made with Open Field.">
-<meta name="theme-color" content="#ecebe7">
+<meta name="theme-color" content="#f5f5f3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -17,27 +17,32 @@ a:focus-visible { outline: 3px solid #2f6fc1; outline-offset: 3px; border-radius
 main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 40px; }
 h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line-height: 1; }
 .sub { margin: 10px 0 36px; max-width: 60ch; opacity: .75; }
+.sub:has(+ .sub) { margin-bottom: 0; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .gh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; text-decoration: none; }
 .gh:hover { background: #1c1d1f; color: #fff; }
 .groups { display: grid; gap: 44px; }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 34px 28px; }
 .type { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding-bottom: 6px; border-bottom: 2px solid #1c1d1f; }
-.pack { position: relative; display: flex; flex-direction: column; cursor: pointer; background: var(--tint, #dde6f7); border: 6px solid var(--ring, #1f4fb4); border-radius: 18px 18px 10px 10px; padding: 10px 14px 14px; margin-bottom: 18px; transition: transform .12s ease; }
+.pack { position: relative; display: flex; flex-direction: column; cursor: pointer; background: var(--tint, #dde6f7); border: 6px solid var(--ring, #1f4fb4); border-radius: 18px 18px 10px 10px; padding: 10px 14px 14px; margin-bottom: 18px; }
 .ridges { height: 20px; margin: 0 18px 10px; background: repeating-linear-gradient(180deg, var(--ring, #1f4fb4) 0 3px, transparent 3px 7px); border-radius: 2px; }
 .label { flex: 1; display: flex; flex-direction: column; background: #fff; border: 3px solid var(--ring, #1f4fb4); border-radius: 10px; padding: 10px; }
-.pack::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -24px; height: 12px; border: 6px solid var(--ring, #1f4fb4); border-top: 0; border-radius: 0 0 8px 8px; background: repeating-linear-gradient(90deg, var(--tint, #dce5f7) 0 5px, var(--ring, #1f4fb4) 5px 8px) content-box, var(--tint, #dce5f7); }
-.pack:hover { transform: translateY(-3px); }
-@media (prefers-reduced-motion: reduce) { .pack { transition: none; } .pack:hover { transform: none; } }
-.pack img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 6px; border: 2px solid #1c1d1f; }
-.pack h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 0 0; }
-.pack p { font-size: 14px; opacity: .7; margin: 0 0 2px; }
+.pack::after { content: ""; position: absolute; left: 5%; right: 5%; bottom: -24px; height: 12px; border: 6px solid var(--ring, #1f4fb4); border-top: 0; border-radius: 0 0 8px 8px; background: repeating-linear-gradient(90deg, var(--tint, #dce5f7) 0 5px, var(--ring, #1f4fb4) 5px 8px) content-box, var(--tint, #dce5f7); }
+.pack img { display: block; width: calc(100% + 20px); height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; margin: -10px -10px 0; border-radius: 7px 7px 0 0; }
+.pack h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 0 0; }
+.pack img.mark, .drawer-bar img.mark { width: 40px; height: auto; margin: 0; aspect-ratio: 300 / 240; background: none; border: 0; border-radius: 0; flex: none; }
+.drawer-bar .title { display: flex; align-items: center; gap: 12px; }
+.drawer-bar img.mark { width: 48px; }
+.pack p { font-size: 14px; line-height: 1.45; opacity: .7; margin: 6px 0 4px; }
 .fw { display: inline-block; vertical-align: middle; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
 .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; }
-.bottom span { opacity: .7; }
+.bottom span { opacity: .7; white-space: nowrap; }
+.info { display: grid; justify-items: start; gap: 2px; }
+.log-btn { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: inherit; opacity: .7; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.log-btn:hover { opacity: 1; }
 .dl { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 22px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #000; }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 0 0; padding-top: 8px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 0 0; padding-top: 14px; }
 .more { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 dialog { border: 0; border-radius: 0; padding: 0; margin: 0; inset: 0 0 0 auto; width: min(720px, 100%); height: 100dvh; max-height: 100dvh; max-width: 100vw; color: #1c1d1f; background: #efeee9; box-shadow: -20px 0 60px rgba(0,0,0,.25); overflow-y: auto; }
 dialog[open] { animation: drawer-in .28s cubic-bezier(.2, .8, .2, 1); }
@@ -88,63 +93,108 @@ footer { max-width: 1040px; margin: 0 auto; padding: 8px 16px 48px; font-size: 1
 footer p { margin: 0 0 6px; }
 .heart { color: #E52817; }
 @media (max-width: 640px) { h1 { font-size: 36px; } }
+/* a Swiss frame: a 12-column grid, wide margins, numbered sections, small type */
+body { background: #f5f5f3; }
+main { max-width: 1200px; padding: 80px 40px 64px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; position: relative; }
+.head { grid-column: 1 / 8; grid-row: span 2; display: block; }
+h1 { font-size: 64px; letter-spacing: -.045em; line-height: .95; max-width: 9ch; }
+.gh { position: absolute; top: 20px; right: 28px; }
+.sub { grid-column: 8 / 13; margin: 4px 0 14px; max-width: none; font-size: 15px; line-height: 1.5; opacity: .75; }
+.sub:has(+ .sub) { margin-bottom: 14px; }
+.groups { grid-column: 1 / -1; margin-top: 120px; gap: 112px; counter-reset: sec; }
+.type { display: flex; gap: 0; margin: 0 0 40px; padding-bottom: 10px; border-bottom: 1px solid #1c1d1f; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.type::before { counter-increment: sec; content: counter(sec, decimal-leading-zero); width: calc((100% - 11 * 24px) / 12 + 24px); color: #8a8a86; font-variant-numeric: tabular-nums; }
+.cells { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 72px 24px; }
+footer { max-width: 1200px; padding: 18px 40px 64px; margin-top: 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; font-size: 13px; opacity: 1; color: #6b6b66; }
+footer::before { content: ""; grid-column: 1 / -1; border-top: 1px solid #1c1d1f; margin-bottom: 18px; }
+footer p:first-of-type { grid-column: 1 / 7; }
+footer p + p { grid-column: 7 / 13; }
+@media (max-width: 900px) { .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  main { padding: 48px 16px 40px; display: block; }
+  h1 { font-size: 44px; }
+  .gh { top: 4px; right: 4px; }
+  .sub { margin-top: 16px; }
+  .groups { margin-top: 64px; gap: 72px; }
+  .cells { grid-template-columns: 1fr; gap: 48px; }
+  .type::before { width: 48px; }
+  footer { padding: 18px 16px 48px; display: block; }
+}
+body { font-size: 12px; }
+h1 { font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
+.sub { font-size: 12px; line-height: 1.55; }
+.type { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.pack h2 { font-size: 14px; font-weight: 600; letter-spacing: 0; margin-top: 12px; }
+.pack img.mark { width: 28px; }
+.pack p { font-size: 11px; line-height: 1.5; margin-top: 4px; }
+.fw { font-size: 10px; padding: 0 6px; border-width: 1px; }
+.more { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.bottom { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.log-btn { font-size: 10px; }
+.dl { min-height: 30px; padding: 0 13px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+footer { font-size: 11px; }
+/* hover: the cartridge's body lightens a little */
+.pack { transition: background-color .15s ease; }
+.pack:hover { background-color: color-mix(in srgb, var(--tint, #dde6f7) 50%, #fff); }
 </style>
 </head>
 <body>
 <main>
   <header class="head"><h1>OP-1 field Expansion Packs</h1><a class="gh" href="https://github.com/shiibe/open-field-packs" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></header>
   <p class="sub">Free synths and effects for the OP-1 field. They need <a href="https://lap0573.github.io/open-field/">Open Field</a> installed first, which lets your field run add-on packs.</p>
+  <p class="sub">My goal is to create stock-adjacent expansion packs that feel like they could have shipped with the stock firmware, and explore creative sounds and effects for the OP-1 field.</p>
 
   <div class="groups">
-    <section class="group"><h2 class="type">Synths</h2><div class="cells">
+    <section class="group"><h2 class="type">Synth Engines</h2><div class="cells">
       <article class="pack" id="hypersaw">
         <div class="ridges"></div>
         <div class="label">
         <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
-        <h2>hypersaw</h2>
+        <h2>hypersaw<img class="mark" src="thumbs/hypersaw.svg" width="300" height="240" alt=""></h2>
         <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
         <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="hypersaw">Show Manual</button></div>
         </div>
-        <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
+        <div class="bottom"><div class="info"><span>synth · v1 · 34.7 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
       </article>
     </div></section>
     <section class="group"><h2 class="type">Effects</h2><div class="cells">
-      <article class="pack" id="pump">
+      <article class="pack" id="flamingo">
         <div class="ridges"></div>
         <div class="label">
-        <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
-        <h2>pump</h2>
-        <p>Tempo-synced volume pump.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="pump">Show Manual</button></div>
+        <img src="flamingo.svg" width="480" height="224" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving">
+        <h2>flamingo<img class="mark" src="thumbs/flamingo.svg" width="300" height="240" alt=""></h2>
+        <p>Flanger that struts, dunks and sings.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">Show Manual</button></div>
         </div>
-        <div class="bottom"><span>effect · v1 · 37.9 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
+        <div class="bottom"><div class="info"><span>effect · v1 · 102.0 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/flamingo.pack" download>Download</a></div>
       </article>
       <article class="pack" id="footage">
         <div class="ridges"></div>
         <div class="label">
         <img src="footage.svg" width="480" height="224" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape">
-        <h2>footage</h2>
+        <h2>footage<img class="mark" src="thumbs/footage.svg" width="300" height="240" alt=""></h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
         <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="footage">Show Manual</button></div>
         </div>
-        <div class="bottom"><span>effect · v1 · 76.9 KB</span><a class="dl" href="packs/footage.pack" download>Download</a></div>
+        <div class="bottom"><div class="info"><span>effect · v1 · 76.9 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/footage.pack" download>Download</a></div>
       </article>
-      <article class="pack" id="flamingo">
+      <article class="pack" id="pump">
         <div class="ridges"></div>
         <div class="label">
-        <img src="flamingo.svg" width="480" height="224" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving">
-        <h2>flamingo</h2>
-        <p>Flanger that struts, dunks and sings.</p>
-        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">Show Manual</button></div>
+        <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
+        <h2>pump<img class="mark" src="thumbs/pump.svg" width="300" height="240" alt=""></h2>
+        <p>Tempo-synced volume pump.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="pump">Show Manual</button></div>
         </div>
-        <div class="bottom"><span>effect · v1 · 102.0 KB</span><a class="dl" href="packs/flamingo.pack" download>Download</a></div>
+        <div class="bottom"><div class="info"><span>effect · v1 · 37.9 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/pump.pack" download>Download</a></div>
       </article>
     </div></section>
   </div>
 </main>
 <footer>
   <p>Install with the <a href="https://lap0573.github.io/open-field/">Open Field</a> install page.</p>
-  <p>Using custom firmware is not supported by TE. Use at your own risk. Made with <span class="heart" role="img" aria-label="love">&#9829;</span> by <a href="https://github.com/shiibe">shiibe</a>.</p>
+  <p>Using custom firmware is not supported by TE. Use at your own risk.</p>
+  <p>Made with <span class="heart" role="img" aria-label="love">&#9829;</span> by <a href="https://github.com/shiibe">shiibe</a>.</p>
 </footer>
 <script>
 const INSTALL = [
@@ -205,17 +255,16 @@ const STEP_KEYS = [
   capKey(num("1"), true),
 ];
 const knobs = (ks) => `<div class="encs">${ks.map(([n, d], i) => `<div>${encoder(COLOURS[i])}<b>${n}</b><small>${d}</small></div>`).join("")}</div>`;
-function openPack(id) {
+function openPack(id, log = false, from = null) {
   const p = PACKS[id], tile = document.getElementById(id), d = document.createElement("dialog");
   const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : "T3";
   const t = (p.where.match(/press <b>T(\d)<\/b>/) || [, page[1]])[1], shifted = /<b>shift<\/b>/.test(p.where);
-  d.setAttribute("aria-label", id + " manual");
-  d.innerHTML = `<div class="drawer-bar"><div class="title"><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">
+  d.setAttribute("aria-label", id + (log ? " changelog" : " manual"));
+  d.innerHTML = `<div class="drawer-bar"><div class="title">${tile.querySelector(".mark").outerHTML}<div><h2>${id}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">${log ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : `
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys" style="margin:20px 0 12px">${capKey(word("shift"), true)}<span class="sub">hold, then turn</span><span class="shifted">shifted</span></div>${knobs(p.shift)}` : ""}</div>
     <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
-    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>
-    ${p.changelog ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : ""}</div>`;
+    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>`}</div>`;
   document.body.append(d);
   const shut = () => {
     if (d.classList.contains("leaving")) return;
@@ -226,7 +275,7 @@ function openPack(id) {
   d.querySelector(".close").onclick = shut;
   d.addEventListener("click", (e) => { if (e.target === d) shut(); });
   d.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
-  d.addEventListener("close", () => { d.remove(); tile.querySelector(".more").focus(); });
+  d.addEventListener("close", () => { d.remove(); (from || tile.querySelector(".more")).focus(); });
   d.showModal();
 }
 const RINGS = ["#e0312b", "#f2bd1f", "#1f8a4c", "#1f4fb4"], TINTS = ["#fbe0dc", "#fdf0cc", "#d8eedf", "#dce5f7"];
@@ -234,6 +283,7 @@ document.querySelectorAll(".pack").forEach((c, i) => {
   c.style.setProperty("--ring", RINGS[i % RINGS.length]);
   c.style.setProperty("--tint", TINTS[i % TINTS.length]);
   c.querySelector(".more").addEventListener("click", (e) => { e.stopPropagation(); openPack(c.id); });
+  c.querySelector(".log-btn").addEventListener("click", (e) => { e.stopPropagation(); openPack(c.id, true, e.currentTarget); });
   c.addEventListener("click", (e) => { if (!e.target.closest("a")) openPack(c.id); });
 });
 </script>

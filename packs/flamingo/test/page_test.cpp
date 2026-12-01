@@ -171,6 +171,35 @@ int main() {
     frames(4);
     assert(!shown_now["ring_0"] && "no color, no rings");
 
+    knobs[3] = 75;
+    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[100,80,20,100]";
+    flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+    frames(8);
+    printf("manual 100 wades %.1f px; width 100 spreads the pads %.1f px each way\n", mats["bird"][6] / 1024.0, mats["pads_r"][6] / 1024.0);
+    assert(mats["bird"][6] == 50 * 819 && mats["pads_l"][6] == -100 * 256 && mats["pads_r"][6] == 100 * 256 && "manual wades, width spreads the pads");
+    assert(shown_now["flock_0"] && shown_now["flock_1"] && "mix 80 brings both friends");
+    assert(shown_now["moon"] && !shown_now["sun"] && mats["moon"][7] == 40 * 1024 && "a dark tone is night, the moon up by how dark");
+    kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[50,20,90,0]";
+    flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+    frames(8);
+    assert(!shown_now["flock_0"] && shown_now["sun"] && !shown_now["moon"] && mats["sun"][7] == 30 * 1024 && "mix 20 is alone; a bright tone is a high sun");
+
+    knobs[0] = FL_TAPE;
+    knobs[2] = 100;
+    knobs[1] = 49;
+    int dunks = 0;
+    for (int i = 0; i < 64; ++i) { frames(1); dunks += shown_now["neck_dunk"]; }
+    printf("dunk: the head was in the pond on %d of 64 frames\n", dunks);
+    assert(dunks > 0 && dunks < 48 && "dunk mode dips at the bottom of each sweep");
+    knobs[0] = FL_TUNE;
+    frames(8);
+    int y0 = mats["sing_0"][7];
+    frames(4);
+    assert(shown_now["sing_0"] && shown_now["sing_1"] && !shown_now["neck_dunk"] && mats["sing_0"][7] != y0 && "sing sends notes up from the beak");
+    knobs[0] = FL_JET;
+    frames(4);
+    assert(!shown_now["sing_0"] && "only sing has notes");
+
     flamingo_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, 0);
     assert(shown_now["status_off"] && "switched off says so");

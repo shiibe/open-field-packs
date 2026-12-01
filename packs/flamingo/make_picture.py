@@ -16,7 +16,7 @@ NECK = [((262, 92), (276, 80), (276, 62), (266, 52)), ((266, 52), (258, 44), (26
 
 
 def n(v):
-    s = ("%.2f" % v).rstrip("0").rstrip(".")
+    s = ("%.1f" % v).rstrip("0").rstrip(".")
     return "0" if s == "-0" else s
 
 
@@ -87,7 +87,7 @@ def pad(x, y, r):
 
 def neck(amp, phase):
     """The neck as one smooth curve, bent by a wave of `amp` px at `phase` (a whole turn is 1), with the head on top."""
-    count = 16
+    count = 8
     pts = []
     for k in range(count + 1):
         t = k / count
@@ -107,25 +107,49 @@ def neck(amp, phase):
     return out
 
 
+SUN, FAR = "#F2C14E", "#8E4F5C"
+
+
+def little(x, y, sc):
+    """A small flamingo on the far shore, feet at (x, y)."""
+    at = lambda px, py: (x + px * sc, y + py * sc)
+    d = mapped("M0,0 V-26 M-4,0 H4 M-6,-26 C-6,-34 6,-38 14,-34 C20,-31 18,-24 10,-23 C2,-22 -6,-22 -6,-26z", at)
+    d += " " + mapped("M12,-34 C20,-42 18,-52 12,-56 C8,-59 10,-64 16,-64 L22,-62", at)
+    return path(d, stroke=FAR, width=1.4)
+
+
 def scene():
     out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
-    out += path(up("M70,172 C70,158 410,158 410,172 C410,190 70,190 70,172z"), stroke=WATER, width=1.8)
+    out += group("sun", '<circle fill="none" stroke="%s" stroke-width="1.8" cx="420" cy="0" r="10"/>\n' % SUN
+                 + path("M420,-16 V-20 M420,16 V20 M404,0 H400 M436,0 H440 M409,-11 L406,-14 M431,-11 L434,-14 M409,11 L406,14 M431,11 L434,14", stroke=SUN, width=1.6), hidden=True)
+    out += group("moon", path("M424,-10 C416,-10 410,-4 410,3 C410,10 416,15 424,15 C418,12 415,8 415,3 C415,-3 418,-7 424,-10z", LINE), hidden=True)
+    out += group("flock_0", little(150, 147 + LIFT + 6, 0.55), hidden=True) + group("flock_1", little(352, 147 + LIFT + 4, 0.5), hidden=True)
+    out += path(up("M70,172 C70,158 410,158 410,172 C410,190 70,190 70,172z"), "#000000", WATER, 1.8)
     out += path(up("M120,180 H170 M300,182 H350 M200,186 H250"), stroke=DIM, width=1.2)
     for k in range(RINGS):
         out += group("ring_%d" % k, path("M-30,0 C-30,-6 30,-6 30,0 C30,6 -30,6 -30,0z", stroke=WATER, width=1.4), hidden=True)
-    out += path(" ".join(up(pad(*p)) for p in [(150, 172, 14), (330, 176, 11), (372, 168, 8)]), "#000000", GREEN, 1.6)
-    out += path(up("M326,170 C322,164 326,160 330,164 C334,160 338,164 334,170z"), PINK)
+    out += group("pads_l", path(up(pad(150, 172, 14)), "#000000", GREEN, 1.6))
+    out += group("pads_r", path(" ".join(up(pad(*p)) for p in [(330, 176, 11), (372, 168, 8)]), "#000000", GREEN, 1.6)
+                 + path(up("M326,170 C322,164 326,160 330,164 C334,160 338,164 334,170z"), PINK))
     out += path(up("M94,172 C92,150 96,132 100,118 M102,172 C104,146 108,136 112,128 M86,172 C82,156 80,146 76,138"), stroke=GREEN, width=1.8)
     out += path(up("M100,118 V108 M112,128 V118"), stroke=OCHRE, width=4.5)
-    out += path(up("M246,118 L248,144 L246,170 M246,170 L238,172 M246,170 L254,172 M236,118 L230,140 L246,134"), stroke=PINK, width=2.2)
-    out += '<circle fill="%s" cx="248" cy="%s" r="1.8"/>\n<circle fill="%s" cx="230" cy="%s" r="1.8"/>\n' % (PINK, n(144 + LIFT), PINK, n(140 + LIFT))
-    out += path(up("M210,104 C210,90 230,82 252,86 C268,88 278,98 274,108 C270,118 250,124 232,120 C218,118 210,112 210,104z"), "#000000", PINK, 2.4)
-    out += path(up("M222,104 C232,98 246,98 256,104"), stroke=PINK, width=1.6)
+    bird = path(up("M246,118 L248,144 L246,170 M246,170 L238,172 M246,170 L254,172 M236,118 L230,140 L246,134"), stroke=PINK, width=2.2)
+    bird += '<circle fill="%s" cx="248" cy="%s" r="1.8"/>\n<circle fill="%s" cx="230" cy="%s" r="1.8"/>\n' % (PINK, n(144 + LIFT), PINK, n(140 + LIFT))
+    bird += path(up("M210,104 C210,90 230,82 252,86 C268,88 278,98 274,108 C270,118 250,124 232,120 C218,118 210,112 210,104z"), "#000000", PINK, 2.4)
+    bird += path(up("M222,104 C232,98 246,98 256,104"), stroke=PINK, width=1.6)
     necks = group("neck_still", neck(0, 0))
     for size in range(SIZES):
         for pose in range(POSES):
             necks += group("neck_%d_%d" % (size, pose), neck(AMPS[size], pose / POSES), hidden=True)
-    return out + group("necks", necks)
+    dunk = path(up("M262,92 C286,92 300,112 302,140"), stroke=PINK, width=3)
+    dunk += '<circle fill="#000000" stroke="%s" stroke-width="2.2" cx="303" cy="%s" r="5.5"/>\n' % (PINK, n(145 + LIFT))
+    dunk += path(up("M306,149 L310,158"), stroke=LINE, width=2.2) + path(up("M292,158 C294,154 298,154 300,158 M308,158 C310,154 314,154 316,158"), stroke=WATER, width=1.4)
+    necks += group("neck_dunk", dunk, hidden=True)
+    bird += group("necks", necks)
+    out += group("bird", bird)
+    for k in range(2):
+        out += group("sing_%d" % k, '<circle fill="%s" cx="0" cy="0" r="2.4"/>\n' % LINE + path("M2.2,0 V-10 C5,-9 6,-7 5,-5", stroke=LINE, width=1.4), hidden=True)
+    return out
 
 
 # Our own letters, in lines: capitals and digits stand 9 high on the baseline (y 0, up negative). Each is
@@ -248,35 +272,35 @@ def ink(text, x, baseline, colour, scale=VALUE):
 
 
 def text_parts():
-    out = ""
+    out, names = "", ""
     cell = advance("0")
     for i in range(4):
         for layer in (0, 1):
             name = NAMES[layer][i]
-            out += group("name_%d_%d" % (i, layer), ink(name, placed(name, i, NAME), NAME_Y, PINK, NAME), hidden=True)
+            names += group("name_%d_%d" % (i, layer), ink(name, placed(name, i, NAME), NAME_Y, PINK, NAME), hidden=True)
         digits = ""
         for c in range(3):
-            for d in "0123456789":
+            for d in ("1" if ALIGN[i] == "r" else "0") if c == 2 else "0123456789":
                 x = X[i] - 5 * VALUE - c * cell if ALIGN[i] == "r" else X[i] + c * cell
                 digits += group("num_%d_%d_%s" % (i, c, d), ink(d, x, VALUE_Y, COLOURS[i]), hidden=True)
         out += group("digits_%d" % i, digits)
-    for k, m in enumerate(MODES):
-        out += group("mode_%d" % k, ink(m, X[0], VALUE_Y, COLOURS[0]), hidden=True)
-    for k, note in enumerate(NOTES):
-        out += group("note_%d" % k, ink(note, X[0], VALUE_Y, COLOURS[0]), hidden=True)
-    for o in range(2, 6):
-        out += group("oct_%d" % o, ink(str(o), X[0] + advance("C") + advance("#"), VALUE_Y, COLOURS[0]), hidden=True)
-    for k, r in enumerate(RATES):
-        out += group("rate_%d" % k, ink(r, placed(r, 1), VALUE_Y, COLOURS[1]), hidden=True)
+    out += group("names", names)
+    words = "".join(group("mode_%d" % k, ink(m, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, m in enumerate(MODES))
+    words += "".join(group("note_%d" % k, ink(note, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, note in enumerate(NOTES))
+    words += "".join(group("oct_%d" % o, ink(str(o), X[0] + advance("C") + advance("#"), VALUE_Y, COLOURS[0]), hidden=True) for o in range(2, 6))
+    out += group("words", words)
+    out += group("rates", "".join(group("rate_%d" % k, ink(r, placed(r, 1), VALUE_Y, COLOURS[1]), hidden=True) for k, r in enumerate(RATES)))
+    rnums = ""
     at, cell_no, fixed = placed(FREE, 1), 0, ""
     for c in FREE:
         if c == "0":
             for d in "0123456789":
-                out += group("rnum_%d_%s" % (cell_no, d), ink(d, at, VALUE_Y, COLOURS[1]), hidden=True)
+                rnums += group("rnum_%d_%s" % (cell_no, d), ink(d, at, VALUE_Y, COLOURS[1]), hidden=True)
             cell_no += 1
         elif c != " ":
             fixed += letters(c, at, VALUE_Y, VALUE) + " "
         at += advance(c)
+    out += group("rnums", rnums)
     out += group("rate_hz", path(fixed.strip(), stroke=COLOURS[1], width=INK), hidden=True)
     for sign, name in (("-", "minus"), ("+", "plus")):
         out += group("sign_" + name, ink(sign, X[3] - width(sign), VALUE_Y, COLOURS[3]), hidden=True)

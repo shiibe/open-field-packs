@@ -20,7 +20,7 @@ With shift held on its page (T3), the same knobs turn four more values, kept wit
 
 The low end under 160 Hz stays out of the flanger, so it stays dry and centred. Mix 0 leaves the sound untouched, bit for bit, in strut and sing; dunk holds the dry sound back 2.5 ms so the sweep can pass through it. A synced rate restarts its sweep when the tape starts.
 
-T3 shows a flamingo standing on one leg in a pond. Its neck waves with the sweep, bigger as depth goes up (still at 0), and rings spread on the water as color moves away from the middle. In sing the neck shivers, and manual shows its note.
+T3 shows a flamingo standing on one leg in a pond, and every knob does something. Its neck waves with the sweep, bigger as depth goes up (still at 0), and rings spread on the water as color moves away from the middle. In dunk it dips its head into the pond at the bottom of each sweep; in sing music notes float up from its beak and manual shows the note. Manual walks it left and right across the pond, mix brings one or two friends to the far shore, a dark tone is night under the moon and a bright one a high sun, and width spreads the lily pads apart.
 
 ## Files
 

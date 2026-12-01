@@ -22,13 +22,13 @@ enum { POND_X = 246, POND_Y = 158, CELL_W = 8786, GAP_W = 2130, EVERY = 3, RINGS
 static volatile u32 shown_where, shown_how, dirty[3];
 static volatile int knob_ticks[2], shift_ticks[KNOBS];
 static struct {
-    u32 stood, refusal_said, asked, off, tick, ripple, read_all, up, nudge;
+    u32 stood, refusal_said, asked, off, tick, ripple, read_all, up, nudge, song;
     void* neck;
     int cell[KNOBS];
     void* document;
 } page;
 static struct {
-    void *necks, *still, *neck[SIZES][POSES], *ring[RINGS], *off, *rate_hz, *sign_minus, *sign_plus;
+    void *bird, *pads_l, *pads_r, *flock[2], *sun, *moon, *dunk, *sing[2], *necks, *still, *neck[SIZES][POSES], *ring[RINGS], *off, *rate_hz, *sign_minus, *sign_plus;
     void *name[KNOBS][2], *digits[KNOBS], *num[KNOBS][CELLS][10], *mode[FL_MODES], *rate[FL_RATES], *rnum[3][10], *note[12], *oct[4];
 } part;
 
@@ -105,7 +105,7 @@ static void write_kept(u32 place) {
 }
 
 // What each moving part was last told, so a part that has not changed is not sent again (each change redraws the page).
-enum { KEPT = 40 };
+enum { KEPT = 48 };
 static struct Kept { void* p; int m[6], on; } kept[KEPT];
 static u32 kept_count;
 
@@ -152,7 +152,20 @@ static void* node_of(const char* stem, int a, int b) {
     return node(s);
 }
 
+// The third digit cell only ever holds the 0 of 100 (left-aligned) or its 1 (right-aligned).
+static const char HUNDRED[KNOBS] = {'0', '0', '0', '1'};
+
 static void find_parts() {
+    part.bird = node("bird");
+    part.pads_l = node("pads_l");
+    part.pads_r = node("pads_r");
+    part.sun = node("sun");
+    part.moon = node("moon");
+    part.dunk = node("neck_dunk");
+    for (int k = 0; k < 2; ++k) {
+        part.flock[k] = node_of("flock_", k, -1);
+        part.sing[k] = node_of("sing_", k, -1);
+    }
     part.necks = node("necks");
     part.still = node("neck_still");
     for (int z = 0; z < SIZES; ++z)
@@ -169,7 +182,7 @@ static void find_parts() {
         for (int c = 0; c < CELLS; ++c)
             for (int d = 0; d < 10; ++d) {
                 char s[10] = {'n', 'u', 'm', '_', (char)('0' + i), '_', (char)('0' + c), '_', (char)('0' + d), 0};
-                part.num[i][c][d] = node(s);
+                part.num[i][c][d] = c == 2 && '0' + d != HUNDRED[i] ? 0 : node(s);
             }
         page.cell[i] = 0x7fffffff;
     }
@@ -277,11 +290,13 @@ static void paint(u32 where, u32 how, u32 layer) {
 
     int depth = v[FL_DEPTH] == UNHEARD ? 0 : clamp(v[FL_DEPTH], 0, 100), color = v[FL_COLOR] == UNHEARD ? 50 : clamp(v[FL_COLOR], 0, 100);
     u32 phase = where < (u32)FL_PLACES ? fl_phase[where] : 0;
-    void* neck = depth <= 5 ? part.still : part.neck[depth <= 40 ? 0 : depth <= 75 ? 1 : 2][((phase >> 16) * (u32)POSES) >> 16];
+    int bottom = phase < 0x20000000u || phase >= 0xe0000000u;
+    void* neck = mode == FL_TAPE && depth > 5 && bottom ? part.dunk : depth <= 5 ? part.still : part.neck[depth <= 40 ? 0 : depth <= 75 ? 1 : 2][((phase >> 16) * (u32)POSES) >> 16];
     if (tune) neck = part.neck[0][(page.tick >> 2) & 1u ? 0 : 7];
     if (!page.up) {
         page.up = 1;
         if (part.still) op1f_show(part.still, 0);
+        if (part.dunk) op1f_show(part.dunk, 0);
         for (int z = 0; z < SIZES; ++z)
             for (int k = 0; k < POSES; ++k)
                 if (part.neck[z][k]) op1f_show(part.neck[z][k], 0);
@@ -295,12 +310,29 @@ static void paint(u32 where, u32 how, u32 layer) {
         moved(part.necks, (int)page.nudge, 0);
     }
 
+    int manual = v[FL_MANUAL], mix = v[FL_MIX], tone = v[FL_TONE], width = v[FL_WIDTH];
+    int wade = (manual - 50) * 819;
+    moved(part.bird, wade, 0);
+    moved(part.pads_l, -width * 256, 0);
+    moved(part.pads_r, width * 256, 0);
+    show(part.flock[0], mix > 33);
+    show(part.flock[1], mix > 66);
+    show(part.sun, tone >= 50);
+    show(part.moon, tone < 50);
+    moved(tone >= 50 ? part.sun : part.moon, 0, (70 - (tone >= 50 ? tone - 50 : 50 - tone)) * Q);
+    page.song += 0x0a000000u;
+    for (int k = 0; k < 2; ++k) {
+        int ph = (int)((page.song + (u32)k * 0x80000000u) >> 16);
+        show(part.sing[k], tune);
+        if (tune) moved(part.sing[k], 296 * Q + wade + ((24 * ph) >> 6), (24 - ((22 * ph) >> 16)) * Q);
+    }
+
     int strength = color < 50 ? 50 - color : color - 50, rings = (strength * 82) >> 10;
     page.ripple += 0x08000000u;
     for (int k = 0; k < RINGS; ++k) {
         int ph = (int)((page.ripple + (u32)k * 0x40000000u) >> 16);
         show(part.ring[k], k < rings);
-        if (k < rings) move(part.ring[k], 410 + ((2458 * ph) >> 16), 0, 0, 307 + ((1024 * ph) >> 16), POND_X * Q, POND_Y * Q);
+        if (k < rings) move(part.ring[k], 410 + ((2458 * ph) >> 16), 0, 0, 307 + ((1024 * ph) >> 16), POND_X * Q + wade, POND_Y * Q);
     }
 }
 

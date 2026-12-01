@@ -38,6 +38,10 @@ def circle(x, y, r, fill, stroke=None, width=0):
     return '<circle fill="%s"%s cx="%s" cy="%s" r="%s"/>\n' % (fill, st, n(x), n(y), n(r))
 
 
+# The unit's own FX OFF card, copied from its lfo_popup.svg on the unit.
+FX_OFF = ((404, 389), (6345, 3076))
+
+
 def group(name, inner):
     return '<g id="%s">\n%s</g>\n' % (name, inner)
 
@@ -216,7 +220,7 @@ def corners():
             left = x - (c + 1) * cell + GAP * VALUE_SCALE if right else x + c * cell
             for ch in ("1" if right and c == 2 else "0" if not right and c == 2 else "0123456789"):
                 out += digit("num%d_%d_%s" % (i, c, ch), ch, left, value_base, VALUE_SCALE, COLOURS[i], 2.2)
-    return out + group("status_off", words("off", 100, 96, VALUE_SCALE, RED, 2.2, gap=WORD_GAP))
+    return out
 
 
 def markup():
@@ -224,14 +228,17 @@ def markup():
 
 
 def main():
-    body = markup()
-    added = len(body.encode())
-    head, tail = 371, 7
-    text = ("op1f picture 2\nsize %d\nfrom tempo.svg 43996 eb050950\nc 0 0 %d\na %d\n%s\nc 0 43989 %d\n"
-            % (head + added + tail, head, added, body, tail))
-    with open("pump.svg.make", "w", newline="\n") as f:
+    before = (markup() + '<g id="status_off" visibility="hidden">\n'
+              '<rect x="0" y="0" width="480" height="220" fill="#000000" fill-opacity="0.8"/>\n').encode()
+    after = b"</g>\n"
+    stock = sum(length for _, length in FX_OFF)
+    text = (b"op1f picture 2\nsize %d\nfrom tempo.svg 43996 eb050950\nfrom lfo_popup.svg 9429 c015753e\n"
+            b"c 0 0 371\na %d\n" % (371 + len(before) + stock + len(after) + 7, len(before)) + before + b"\n"
+            + b"".join(b"c 1 %d %d\n" % span for span in FX_OFF)
+            + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
+    with open("pump.svg.make", "wb") as f:
         f.write(text)
-    print("wrote pump.svg.make: %d bytes of our markup" % added)
+    print("wrote pump.svg.make: %d bytes of our markup" % (len(before) + len(after)))
 
 
 if __name__ == "__main__":

@@ -85,3 +85,7 @@ cp catalog/<name>.json open-field/catalog/packs/ && (cd open-field && python3 -I
 
 4. Open a pull request to LaP0573/open-field that adds only `catalog/packs/<name>.json`, saying what it does, what was tested on a unit and where the source is. A new version is a pull request that updates `commit`, `sha256`, `bytes` and `version`.
 
+
+## License
+
+MIT, see [LICENSE](LICENSE). The site's font, Allo, is under its own license in `docs/fonts/OFL.txt`.

@@ -17,7 +17,7 @@ FIG_X, FIG_Y = 1.28, 1.6
 
 
 def n(v):
-    s = ("%.2f" % v).rstrip("0").rstrip(".")
+    s = ("%.1f" % v).rstrip("0").rstrip(".")
     return "0" if s == "-0" else s
 
 
@@ -186,42 +186,48 @@ def text_parts():
     out = '<circle id="dot" fill="%s" cx="21" cy="21" r="4.5"/>\n' % RED
     out += osd("REC", 32, 27, LINE) + osd("OCT 20 1987", RIGHT, 186, LINE, True)
     clock = "AM 3:04:00"
+    CLOCK_DIGITS = ["123456789", "012345", "0123456789", "012345", "0123456789"]
     at = RIGHT - width(clock)
-    cell = 0
+    cell, ticks = 0, ""
     for c in clock:
         adv = GLYPHS[c][0]
         if c.isdigit():
-            for d in "0123456789":
-                out += group("tc_%d_%s" % (cell, d), osd(d, at, 27, LINE), hidden=d != c)
+            for d in CLOCK_DIGITS[cell]:
+                ticks += group("tc_%d_%s" % (cell, d), osd(d, at, 27, LINE), hidden=d != c)
             cell += 1
         elif c != " ":
             out += osd(c, at, 27, LINE)
         at += (adv + GAP) * SCALE
+    out += group("clock", ticks)
+    names = ""
     for i in range(4):
         right, base = i & 1, BOTTOM if i >= 2 else TOP
         for layer in (0, 1):
             name = NAMES[layer][i]
-            out += group("name_%d_%d" % (i, layer), osd(name, RIGHT if right else LEFT, base, LINE, right), hidden=True)
+            names += group("name_%d_%d" % (i, layer), osd(name, RIGHT if right else LEFT, base, LINE, right), hidden=True)
         start = LEFT + max(width(NAMES[0][i]), width(NAMES[1][i])) + SPACE
+        cells = ""
         for c in range(3):
-            for d in "0123456789":
+            for d in ("1" if right else "0") if c == 2 else "0123456789":
                 x = RIGHT - 5 * SCALE - c * CELL if right else start + c * CELL
-                out += group("num_%d_%d_%s" % (i, c, d), osd(d, x, base, COLOURS[i]), hidden=True)
+                cells += group("num_%d_%d_%s" % (i, c, d), osd(d, x, base, COLOURS[i]), hidden=True)
+        out += group("cells_%d" % i, cells)
+    out += group("names", names)
     start = LEFT + max(width(NAMES[0][0]), width(NAMES[1][0])) + SPACE
-    for k, m in enumerate(MODES):
-        out += group("mode_%d" % k, osd(m, start, TOP, COLOURS[0]), hidden=True)
-    for k, r in enumerate(RATES):
-        out += group("rate_%d" % k, osd(r, RIGHT, TOP, COLOURS[1], True), hidden=True)
+    out += group("modes", "".join(group("mode_%d" % k, osd(m, start, TOP, COLOURS[0]), hidden=True) for k, m in enumerate(MODES)))
+    out += group("rates", "".join(group("rate_%d" % k, osd(r, RIGHT, TOP, COLOURS[1], True), hidden=True) for k, r in enumerate(RATES)))
+    rnums = ""
     at, cell = RIGHT - width(FREE), 0
     fixed = ""
     for c in FREE:
         if c == "0":
             for d in "0123456789":
-                out += group("rnum_%d_%s" % (cell, d), osd(d, at, TOP, COLOURS[1]), hidden=True)
+                rnums += group("rnum_%d_%s" % (cell, d), osd(d, at, TOP, COLOURS[1]), hidden=True)
             cell += 1
         elif c != " ":
             fixed += letters(c, at, TOP) + " "
         at += (GLYPHS[c][0] + GAP) * SCALE
+    out += group("rnums", rnums)
     out += group("rate_hz", path(fixed.strip(), stroke=COLOURS[1], width=INK), hidden=True)
     return out
 

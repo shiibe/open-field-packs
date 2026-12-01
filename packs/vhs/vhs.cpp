@@ -160,6 +160,9 @@ static void* node_of(const char* stem, int a, int b) {
     return node(s);
 }
 
+// The third digit cell only ever holds the 0 of 100 (left-aligned) or its 1 (right-aligned).
+static const char HUNDRED[KNOBS] = {'0', '1', '0', '1'};
+
 static void find_parts() {
     part.bleed_b = node("bleed_b");
     part.bleed_r = node("bleed_r");
@@ -179,14 +182,15 @@ static void find_parts() {
         for (int c = 0; c < CELLS; ++c)
             for (int d = 0; d < 10; ++d) {
                 char s[10] = {'n', 'u', 'm', '_', (char)('0' + i), '_', (char)('0' + c), '_', (char)('0' + d), 0};
-                part.num[i][c][d] = node(s);
+                part.num[i][c][d] = c == 2 && '0' + d != HUNDRED[i] ? 0 : node(s);
             }
         page.cell[i] = 0x7fffffff;
     }
     for (int c = 0; c < CLOCK; ++c)
         for (int d = 0; d < 10; ++d) {
+            static const int TOP[CLOCK] = {9, 5, 9, 5, 9};
             char s[7] = {'t', 'c', '_', (char)('0' + c), '_', (char)('0' + d), 0};
-            part.tc[c][d] = node(s);
+            part.tc[c][d] = d > TOP[c] || (c == 0 && d == 0) ? 0 : node(s);
         }
     for (int k = 0; k < VH_MODES; ++k) part.mode[k] = node_of("mode_", k, -1);
     for (int k = 0; k < VH_RATES; ++k) part.rate[k] = node_of("rate_", k, -1);

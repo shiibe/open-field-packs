@@ -77,6 +77,11 @@ dialog::backdrop { background: rgba(28,29,31,.45); }
 .man .shifted { font-size: 12px; color: #7a7a76; border: 1px solid #8b8b87; border-radius: 4px; padding: 0 6px; }
 .man .note { font-size: 14px; color: #55554f; margin: 10px 0 0; }
 .man .steps { display: grid; gap: 14px; }
+.man .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.man .log > li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; font-size: 15px; }
+.man .log .ver { font-size: 15px; font-weight: 700; }
+.man .log ul { margin: 0; padding-left: 18px; }
+@media (max-width: 560px) { .man .log > li { grid-template-columns: 1fr; gap: 2px; } }
 .man .step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 15px; }
 @media (max-width: 560px) { .man .encs { grid-template-columns: repeat(2, 1fr); } .man .encs > div:nth-child(3) { border-left: 0; } .man .encs > div:nth-child(n+3) { border-top: 1px solid #c9c8c2; } }
 footer { max-width: 1040px; margin: 0 auto; padding: 8px 16px 48px; font-size: 14px; opacity: .7; }
@@ -157,12 +162,14 @@ const PACKS = {
     where: "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>hypersaw</b>.",
     knobs: [["detune", "how out of tune the saws are with each other. More is wider and lusher."], ["mix", "how loud the outer saws are next to the middle one."], ["spread", "how wide it sits between left and right."], ["saws", "how many saws play, from 1 to 7."]],
     shift: [["sub", "adds a deep note an octave below."], ["noise", "adds a little breathy hiss."], ["cutoff", "makes it darker or brighter."], ["stack", "adds a layer an octave up on top."]],
+    changelog: [["v1", ["First release."]]],
   },
   pump: {
     story: "Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.",
     lede: "Makes your sound duck and swell in time with the beat, like it's sidechained to a kick drum that isn't there. Set how far it dips, how often (from once a bar down to every 1/16), and whether it swells back smoothly or snaps. Swing pushes every other dip a little late, and it locks to your tempo, restarting with the tape.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>pump</b>.",
     knobs: [["depth", "how far the sound dips."], ["rate", "how often it dips, from once a bar to every 1/16."], ["curve", "a smooth swell back, or a sharp snap."], ["swing", "pushes every other dip a little late, for a groovier feel."]],
+    changelog: [["v1", ["First release."]]],
   },
   flamingo: {
     story: "A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.",
@@ -170,6 +177,7 @@ const PACKS = {
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>flamingo</b>.",
     knobs: [["mode", "strut (the classic swoosh), dunk (a deep swoop that almost disappears), or sing (rings on a note)."], ["rate", "how fast it sweeps, on its own or in time with your tempo."], ["depth", "how far it sweeps."], ["color", "in the middle it's plain; turn left for hollow and dark, right for bright and metallic."]],
     shift: [["manual", "where the sweep sits, or which note it rings on in sing mode."], ["mix", "how much of the effect you hear."], ["tone", "darker or brighter."], ["width", "how wide it sits between left and right."]],
+    changelog: [["v1", ["First release."]]],
   },
   footage: {
     story: "Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.",
@@ -177,6 +185,7 @@ const PACKS = {
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>footage</b>.",
     knobs: [["mode", "the kind of wobble: VHS, TAPE, or a classic chorus (I, II, I+II)."], ["rate", "how fast it wobbles, on its own or in time with your tempo."], ["depth", "how strong the wobble is."], ["mix", "how much of the effect you hear."]],
     shift: [["tone", "darker or brighter."], ["hiss", "tape noise, from none to plenty."], ["track", "a slow, wandering drift, like bad tracking."], ["width", "how wide it sits between left and right."]],
+    changelog: [["v1", ["First release."]]],
   },
 };
 const INK = "#1c1d1f", FACE = "#f4f3ee";
@@ -205,7 +214,8 @@ function openPack(id) {
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys" style="margin:20px 0 12px">${capKey(word("shift"), true)}<span class="sub">hold, then turn</span><span class="shifted">shifted</span></div>${knobs(p.shift)}` : ""}</div>
     <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
-    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div></div>`;
+    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>
+    ${p.changelog ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : ""}</div>`;
   document.body.append(d);
   const shut = () => {
     if (d.classList.contains("leaving")) return;

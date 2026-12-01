@@ -16,3 +16,4 @@ packs/*/test/pump_test
 packs/*/test/*.dSYM
 packs/*/test/vhs_test
 packs/*/test/flamingo_test
+__pycache__/

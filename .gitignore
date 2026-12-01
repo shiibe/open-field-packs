@@ -19,3 +19,5 @@ packs/*/test/flamingo_test
 __pycache__/
 packs/smash/smash_shape.h
 packs/*/test/smash_test
+packs/laundromat/laundromat_shape.h
+packs/*/test/laundromat_test

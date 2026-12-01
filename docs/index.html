@@ -65,7 +65,9 @@ dialog::backdrop { background: rgba(28,29,31,.45); }
 .beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #1c1d1f; color: #fff; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; position: relative; top: -1px; }
 .drawer-bar .beta { font-size: 10px; padding: 2px 7px; top: -3px; }
 .drawer-bar .tag { font-size: 13px; color: #7a7a76; margin-top: 2px; }
-.close { width: 40px; height: 40px; border: 0.6px solid #1c1d1f; border-radius: 4px; background: #f4f3ee; font-size: 22px; line-height: 1; cursor: pointer; }
+.close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #1c1d1f; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.close:hover { background: #000; }
+.close:focus-visible { outline: 2px solid #1c1d1f; outline-offset: 2px; }
 .man .head { padding: 18px 24px 22px; display: grid; gap: 14px; }
 .man .head img { display: block; width: 100%; height: auto; background: #000; }
 .man .sub { font-size: 13px; color: #7a7a76; }
@@ -180,6 +182,16 @@ footer { font-size: 11px; }
         </div>
         <div class="bottom"><div class="info"><span>effect · v1 · 76.9 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/footage.pack" download>Download</a></div>
       </article>
+      <article class="pack" id="laundromat">
+        <div class="ridges"></div>
+        <div class="label">
+        <img src="laundromat.svg" width="480" height="224" alt="The laundromat T3 page: eight washers in a row with sleepy faces">
+        <h2><span>laundromat<span class="beta">beta</span></span><img class="mark" src="thumbs/laundromat.svg" width="300" height="240" alt=""></h2>
+        <p>Delay that washes out into reverb.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="laundromat">Show Manual</button></div>
+        </div>
+        <div class="bottom"><div class="info"><span>effect · v1 · 188.6 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/laundromat.pack" download>Download</a></div>
+      </article>
       <article class="pack" id="pump">
         <div class="ridges"></div>
         <div class="label">
@@ -255,6 +267,14 @@ const PACKS = {
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>smash</b>.",
     knobs: [["downward", "how hard the loud parts get pushed down."], ["upward", "how far the quiet parts get pulled up."], ["attack", "how fast it grabs, from 1 to 100 ms."], ["release", "how fast it lets go, from 10 to 500 ms."]],
     shift: [["low", "the lows' level, from 12 dB down to 12 dB up."], ["mid", "the mids' level, the same way."], ["high", "the highs' level, the same way."], ["mix", "how much of the effect you hear."]],
+    changelog: [["v1", ["First release."]]],
+  },
+  laundromat: {
+    story: "Wash, rinse, repeat. And repeat. And repeat.",
+    lede: "A delay where each echo comes back a little more washed out than the one before, until the tail turns into a reverb. Set the time on its own or in time with your tempo, how fast the echoes wash out, how long they last and how much wash sits over your sound, which always stays clear underneath. Under shift you can darken or brighten the echoes, add tape wobble, run up to three echoes per beat, and spin it to freeze the tail. It keeps ringing out after you switch it off. It's still in beta, so things may change.",
+    where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>laundromat</b>.",
+    knobs: [["cycle", "the time between echoes, on its own or in time with your tempo."], ["suds", "how fast the echoes wash out into reverb."], ["soak", "how long the echoes last. Near the top it starts to ring."], ["rinse", "how much of the wash you hear over your sound."]],
+    shift: [["temp", "darker or brighter echoes."], ["wobble", "a slow tape drift on the echoes."], ["load", "small, medium or large: one, two or three echoes per beat. Each click moves one step."], ["spin", "freezes the tail so it holds. Turn right for on, left for off."]],
     changelog: [["v1", ["First release."]]],
   },
 };

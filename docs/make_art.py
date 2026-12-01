@@ -311,3 +311,82 @@ print("wrote thumbs/smash.svg")
 for name in ("hypersaw", "pump", "footage", "flamingo", "smash"):                      # the site shows each tile beside its pack's name
     shutil.copy(os.path.join(root, "thumbs", name + ".svg"), os.path.join(root, "docs/thumbs", name + ".svg"))
 print("copied the tiles to docs/thumbs")
+# laundromat: the shop without its dials; a sound comes in and the washers wake one after another down the row,
+# their drums rocking while their repeat plays, then fall asleep again.
+_spec = _iu.spec_from_file_location("laundromat_picture", os.path.join(root, "packs/laundromat/make_picture.py"))
+_lp = _iu.module_from_spec(_spec)
+_spec.loader.exec_module(_lp)
+laundromat = open(os.path.join(root, "packs/laundromat/laundromat.svg.make")).read()
+body = laundromat.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+
+
+def _span(body, gid):
+    a = body.index('<g id="%s"' % gid)
+    depth, at = 0, a
+    while True:
+        o, c = body.find("<g", at), body.find("</g>", at)
+        if o != -1 and o < c:
+            depth, at = depth + 1, o + 2
+        else:
+            depth, at = depth - 1, c + 4
+            if depth == 0:
+                return a, at + 1
+
+
+def _drop(body, gid):
+    a, b = _span(body, gid)
+    return body[:a] + body[b:]
+
+
+def _shown(body, gid):
+    return body.replace('<g id="%s" visibility="hidden">' % gid, '<g id="%s">' % gid, 1)
+
+
+body = _drop(body, "dials")
+body = _shown(body, "hand_3")
+body = body.replace('<g id="hand_0">', '<g id="hand_0" visibility="hidden">', 1)
+LOOP, STEP = 4.8, 0.32
+laundromat_css = (".up { opacity: 0; animation: up %ss steps(1) infinite; } .down { animation: down %ss steps(1) infinite; }"
+                  " @keyframes up { 0%% { opacity: 1; } 14%% { opacity: 0; } } @keyframes down { 0%% { opacity: 0; } 14%% { opacity: 1; } }"
+                  " .rock { animation: rock %ss ease-in-out infinite; }"
+                  " @keyframes rock { 0%% { transform: rotate(0deg); } 3%% { transform: rotate(-38deg); } 7%% { transform: rotate(30deg); } 11%% { transform: rotate(-16deg); } 16%% { transform: rotate(0deg); } 100%% { transform: rotate(0deg); } }"
+                  % (LOOP, LOOP, LOOP))
+for m in range(_lp.MACHINES):
+    delay = "animation-delay:%.2fs" % (m * STEP)
+    body = body.replace('<g id="eye_%d_0">' % m, '<g class="down" style="%s">' % delay, 1)
+    body = body.replace('<g id="eye_%d_1" visibility="hidden">' % m, '<g class="up" style="%s">' % delay, 1)
+    body = body.replace('<g id="mouth_%d_0">' % m, '<g class="down" style="%s">' % delay, 1)
+    body = body.replace('<g id="mouth_%d_1" visibility="hidden">' % m, '<g class="up" style="%s">' % delay, 1)
+    a, b = _span(body, "drum_%d" % m)
+    inner = body[a:b].replace('<g id="drum_%d">' % m, '<g class="rock" style="%s">' % delay, 1)
+    body = body[:a] + '<g transform="translate(%s %s)">' % (_lp.n(_lp.X0 + m * _lp.W + _lp.W / 2), _lp.n(_lp.Y0 + 24 + (_lp.H - 24) / 2)) + inner + "</g>\n" + body[b:]
+    for k in range(min(_lp.LA_BUBBLES[m] if hasattr(_lp, "LA_BUBBLES") else 9, round((m + 1) * 1.1 * 0.55))):
+        body = _shown(body, "bub_%d_%d" % (m, k))
+    body = body.replace('<g id="bubs_%d">' % m, '<g transform="translate(0 %s)">' % _lp.n(_lp.Y0 + 24 + (_lp.H - 24) / 2 - 2 * 0.55 * _lp.DOOR_R * 2 / (_lp.LEVELS - 1)), 1)
+while True:
+    m = re.search(r'<g id="([^"]*)" visibility="hidden">', body)
+    if not m:
+        break
+    body = _drop(body, m.group(1))
+body = re.sub(r' id="[^"]*"', "", body)
+open(os.path.join(root, "docs/laundromat.svg"), "w").write(animated("0 0 480 224", body, laundromat_css))
+print("wrote docs/laundromat.svg")
+recipe = open(os.path.join(root, "packs/laundromat/recipe.json")).read()
+version = re.search(r'"version": (\d+)', recipe).group(1)
+size = os.path.getsize(os.path.join(root, "docs/packs/laundromat.pack")) / 1000
+page = open(os.path.join(root, "docs/index.html")).read()
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/laundromat.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+assert found == 1, "docs/index.html: laundromat's version and size line is gone"
+open(os.path.join(root, "docs/index.html"), "w").write(page)
+print("docs/index.html: laundromat v%s, %.1f KB" % (version, size))
+laundromat_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+                   '<path d="M37,10 H113 V104 C113,108 111,110 107,110 H43 C39,110 37,108 37,104z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
+                   '<path d="M37,34 H113" stroke="#111111" stroke-width="4" stroke-linecap="round"/>'
+                   '<path d="M57,20 C57,24 61,24 61,20 M89,20 C89,24 93,24 93,20 M71,25 C71,28 75,28 75,25 C75,28 79,28 79,25" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>'
+                   '<path d="M48,24 H53 M97,24 H102" stroke="#F28AA0" stroke-width="3" stroke-linecap="round"/>'
+                   '<circle cx="75" cy="71" r="28" fill="none" stroke="#111111" stroke-width="5"/>'
+                   '<path d="M53,76 C60,72 66,80 75,76 C84,72 90,80 97,76" fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round"/>'
+                   '<path d="M68,56 V66 C68,70 71,72 75,72 H82" fill="none" stroke="#F0642A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+open(os.path.join(root, "thumbs/laundromat.svg"), "w").write(laundromat_tile)
+print("wrote thumbs/laundromat.svg")
+shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "docs/thumbs/laundromat.svg"))

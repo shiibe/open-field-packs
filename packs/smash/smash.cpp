@@ -30,7 +30,7 @@ static volatile int shift_ticks[KNOBS];
 static struct {
     u32 stood, refusal_said, asked, off, up, read_all, heard, quiet;
     void* document;
-    int pose[4], shown_q8[KNOBS], layer, drum[KNOBS][CELLS][2], rise[WISPS];
+    int pose[4], shown_q8[KNOBS], layer, drum[KNOBS][CELLS][2], rise[WISPS], wisp_on[WISPS];
 } page;
 static struct {
     void *patty, *cheese, *tomato, *lettuce, *bun, *cook, *off, *steam[WISPS];
@@ -160,7 +160,7 @@ static void find_parts() {
     part.off = node("status_off");
     for (int k = 0; k < WISPS; ++k) {
         part.steam[k] = node_of("steam_", k, -1, -1);
-        page.rise[k] = (k * 27 * Q) >> 1;
+        page.rise[k] = k * 21845;
     }
     for (int l = 0; l < 4; ++l)
         for (int k = 0; k < SM_POSES; ++k) part.pose[l][k] = node_of(LAYERS[l], k, -1, -1);
@@ -189,6 +189,7 @@ static void fresh_page() {
         show(part.name[i][1], 0);
         page.shown_q8[i] = -1;
     }
+    for (int k = 0; k < WISPS; ++k) page.wisp_on[k] = -1;
     page.layer = -1;
     page.off = 2;
     kept_count = 0;
@@ -261,15 +262,24 @@ static void dial(int i, int knob, int number) {
     }
 }
 
-// Steam rises over the burger all the time: as fast as the attack is quick (a frame's rise from about 0.6 to 3 px),
-// and as high as the release is long (24 to 84 px) before a wisp lets go and starts again just above the bottom bun.
+// Steam rises over the burger all the time, like steam: each wisp leaves the bun quickly and slows as it climbs, sways
+// side to side, and is gone for the last part of its climb before it starts again. A quick attack cycles it faster
+// (about 44 frames a climb at 0, 110 at 100), a long release lets it climb higher (24 to 84 px). Each wisp keeps its
+// own pace, so they never move together. Phases are 16-bit turns.
+static const short SINE[32] = {0, 200, 392, 569, 724, 851, 946, 1004, 1024, 1004, 946, 851, 724, 569, 392, 200, 0, -200, -392, -569, -724, -851, -946, -1004, -1024, -1004, -946, -851, -724, -569, -392, -200};
+static const short WISP_PACE[WISPS] = {1024, 1178, 922};
+
 static void steam(int attack, int release) {
-    int speed = 600 + (100 - attack) * 24, height = (24 + ((release * 614) >> 10)) * Q;
+    int step = 600 + (100 - attack) * 9, height = 24 + ((release * 614) >> 10);
     for (int k = 0; k < WISPS; ++k) {
-        int r = page.rise[k] + speed;
-        while (r > height) r -= height;
-        page.rise[k] = r;
-        moved(part.steam[k], -r);
+        int phase = (page.rise[k] + ((step * WISP_PACE[k]) >> 10)) & 0xffff;
+        page.rise[k] = phase;
+        int left = (65536 - phase) >> 1, eased = 65536 - ((left * left) >> 14);   // 1 - (1 - t)^2
+        int on = phase < 0xd800;
+        if (on != page.wisp_on[k]) { show(part.steam[k], on); page.wisp_on[k] = on; }
+        if (!on) continue;
+        int sway = SINE[((phase >> 11) + k * 11) & 31] * 3;
+        move(part.steam[k], Q, 0, 0, Q, sway, -((eased >> 6) * height));
     }
 }
 

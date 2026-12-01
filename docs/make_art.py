@@ -286,8 +286,9 @@ for i, sx in enumerate(_sp.SLOT_X):
 for k in range(3):
     body = body.replace('<g id="steam_%d">' % k, '<g class="steam" style="animation-delay:-%.1fs">' % (k * 0.8))
 body = re.sub(r' id="[^"]*"', "", body)
-smash_css = (".steam { animation: steam 2.4s linear infinite; }"
-             " @keyframes steam { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }" + smash_steps)
+smash_css = (".steam { animation: steam 2.4s cubic-bezier(.2, .7, .4, 1) infinite; }"
+             " @keyframes steam { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(3px, -24px); }"
+             " 65% { transform: translate(-3px, -38px); } 80% { opacity: 1; } 100% { transform: translate(1px, -46px); opacity: 0; } }" + smash_steps)
 open(os.path.join(root, "docs/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))
 print("wrote docs/smash.svg")
 recipe = open(os.path.join(root, "packs/smash/recipe.json")).read()

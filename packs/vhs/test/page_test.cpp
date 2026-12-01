@@ -97,6 +97,7 @@ int main() {
     vhs_shown(PLACE, OP1F_SHOWN_UP);
     play(1, 1 << 28);
     assert(missing == 0 && "every part the page uses is in the picture");
+    assert(shown_now.count("status_off") && !shown_now["status_off"] && "the off card is hidden from the first frame");
     printf("spine: %s\n", spine().c_str());
     assert(spine() == "VHS 0.25 HZ 70 50" && names_shown(0) == 4 && names_shown(1) == 0);
 

@@ -195,7 +195,7 @@ static void find_parts() {
     part.rate_hz = node("rate_hz");
     static const int START[CLOCK] = {3, 0, 4, 0, 0};
     for (int c = 0; c < CLOCK; ++c) { page.clock[c] = START[c]; page.drawn[c] = -1; }
-    page.off = 0;
+    page.off = 2;
 }
 
 // One knob's text: its name for the layer, and the value as digits or as the mode's or the rate's word. The right-hand

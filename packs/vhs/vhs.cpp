@@ -18,7 +18,7 @@ extern "C" void vhs_process(const Op1fEffectBlock* now) {
 
 // How far each mode's delay swings (16ths of a sample) as a fraction's inverse; the rate words' widths and the text's
 // space and digit cell (Q10 px); bigfoot's hips and shoulders on the screen at home (Q10).
-static const int SWING[VH_MODES] = {1552, 2258, 1306, 1306, 247}, SWING_INVERSE[VH_MODES] = {172928, 118878, 205605, 205605, 1086783};
+static const int SWING[VH_MODES] = {2541, 2258, 1306, 1306, 247}, SWING_INVERSE[VH_MODES] = {105642, 118878, 205605, 205605, 1086783};
 static const int RATE_W[VH_RATES] = {33546, 39813, 39813, 21135, 21135, 21135};
 enum { SPACE_W = 5652, CELL_W = 8110, GAP_W = 1966, HIP_X = 245760, HIP_Y = 144179, SHOULDER_X = 253624, SHOULDER_Y = 78643 };
 enum { CLOCK = 5, WALK = 4294967, STRIDES = 22, EVERY = 3 };

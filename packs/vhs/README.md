@@ -7,7 +7,7 @@ A chorus effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) that so
 | blue | mode | vhs (a slow drifting warble, narrower and darker), tape (wow and flutter), I, II, I+II (the classic two-delay stereo chorus): one step a knob tick |
 | ochre | rate | free (the mode's own speed), 2 bar, 1 bar, 1/2, 1/4, 1/8: one step a knob tick |
 | grey | depth | 0 to 100: how far the delays swing |
-| red | mix | 0 to 100: how much of the chorus comes through (in tape, 100 is all wet) |
+| red | mix | 0 to 100: how much of the chorus comes through (in vhs and tape, 100 is all wet) |
 
 With shift held on its page (T3), the same knobs turn four more values, kept with the sound (synth and drum presets and slots, the master, and each wagon):
 
@@ -20,7 +20,7 @@ With shift held on its page (T3), the same knobs turn four more values, kept wit
 
 The low end under 160 Hz stays out of the chorus, so it stays dry and centred. Mix 0 leaves the sound untouched, bit for bit. A synced rate restarts its wobble when the tape starts. The shift values can only be turned on the page, and the unit's LFOs don't move them; the base gives an effect four values.
 
-T3 shows found footage: a camcorder tape of bigfoot walking along a creek below the mountains, with the four values in the camcorder's on-screen text (with shift, the other four). He walks across and the tape's clock runs all the time. While sound plays, red and blue outlines of bigfoot slide out from behind him with depth and the LFO (depth 0 hides them, width turns the slide from sideways to up and down, a darker tone smears them further), the copies jitter harder in tape and vhs (the scene itself stays still, which keeps the screen quick), hiss sprinkles snow and track rolls a tracking band down the screen. Mix sets how long he stares at the camera: never at 0, the whole way across at 100.
+T3 shows found footage: a camcorder tape of bigfoot walking along below the mountains, with the four values in the camcorder's on-screen text (with shift, the other four). He walks across and the tape's clock runs all the time. While sound plays, red and blue outlines of bigfoot slide out from behind him with depth and the LFO (depth 0 hides them, width turns the slide from sideways to up and down, a darker tone smears them further), the copies jitter harder in tape and vhs (the scene itself stays still, which keeps the screen quick), hiss sprinkles snow and track rolls a tracking band down the screen. Mix sets how long he stares at the camera: never at 0, the whole way across at 100.
 
 ## Files
 

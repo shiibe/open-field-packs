@@ -8,6 +8,7 @@ the picture holds no transforms, as the firmware's parser wants."""
 
 import re
 
+GREEN = "#5DAA5B"
 LINE, GREY, WATER, OCHRE, RED = "#E6E7E8", "#A2A4A6", "#4C7DA8", "#8A653C", "#E52817"
 COLOURS = [WATER, OCHRE, GREY, RED]
 SPECKS = 10
@@ -82,6 +83,12 @@ TORSO = ("M8,-84 C10,-90 16,-93 20,-89 C24,-87 26,-83 26,-79 L31,-77 L30,-74 C32
          "L22,-61 C24,-56 26,-50 25,-44 C24,-36 22,-32 18,-30 C14,-28 10,-28 6,-30 L-8,-30 C-14,-32 -17,-38 -16,-44 L-18,-48 "
          "L-15,-52 L-17,-56 L-13,-60 L-14,-64 L-10,-68 L-9,-72 L-5,-74 L-3,-79 L2,-82 C4,-84 6,-84 8,-84z")
 FUR = "M24,-79 L30,-77 M28,-68 L31,-67 M12,-60 C14,-52 16,-44 18,-38 M-6,-60 L-3,-57 M-9,-48 L-6,-46"
+
+
+def tuft(x):
+    y = HOME[1] - 1
+    blades = [(-5, -5, -7), (-2, -2, -11), (1, 1, -13), (4, 3, -9), (7, 7, -6)]
+    return " ".join("M%s,%s C%s,%s %s,%s %s,%s" % (n(x + bx * 0.4), n(y), n(x + bx * 0.4), n(y + h * 0.5), n(x + tx), n(y + h * 0.8), n(x + tx * 1.2), n(y + h)) for bx, tx, h in blades)
 
 
 def figure():
@@ -207,12 +214,12 @@ def text_parts():
 
 def markup():
     out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
-    out += path(mapped(MOUNTAINS, scene_pt), "#000000", GREY, 1.3)
-    out += path(mapped(HILLS, scene_pt), "#000000", GREY, 1.6)
-    out += path(mapped("M60,160.5 H420", scene_pt), stroke=LINE, width=2.4)
+    out += path(mapped(MOUNTAINS, scene_pt), "#000000", WATER, 1.6)
+    out += path(mapped(HILLS, scene_pt), "#000000", GREEN, 1.8)
+    out += path(mapped("M60,160.5 H420", scene_pt), stroke=OCHRE, width=2.4)
     out += group("bleed_b", ghost(WATER)) + group("bleed_r", ghost(RED))
     out += figure()
-    out += path(mapped("M96,182 C150,178 210,174 262,172 L268,167 M96,190 C150,186 210,181 262,179 C268,179 270,172 262,172", scene_pt), "#000000", LINE, 2.4)
+    out += path(" ".join(tuft(x) for x in (14, 71, 152, 177, 263, 346)), stroke=GREEN, width=1.6)
     for k in range(SPECKS):
         out += group("speck_%d" % k, '<rect fill="%s" x="0" y="0" width="2" height="1.4"/>\n' % LINE, hidden=True)
     out += group("band", path("M0,0 H130 M152,0 H300 M322,0 H480 M24,3 H200 M236,3 H430", stroke=GREY, width=1.2, cap="butt"), hidden=True)

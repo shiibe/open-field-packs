@@ -27,7 +27,7 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .label { background: #fff; border-radius: 8px; padding: 10px; }
 .label img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 4px; }
 .label h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 2px 0; }
-.fw { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
+.fw { display: inline-block; vertical-align: middle; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
 .beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: #1c1d1f; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .03em; }
 .label p { font-size: 14px; opacity: .65; margin: 0 2px 2px; }
 .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; }
@@ -36,7 +36,8 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .dl:hover { background: #000; }
 .label { cursor: pointer; }
 .cart .label { display: flex; flex-direction: column; }
-.more { align-self: flex-end; margin: auto 2px 0; padding: 8px 0 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 2px 0; padding-top: 10px; }
+.more { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: #1c1d1f; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 dialog { scrollbar-width: thin; scrollbar-color: rgba(28,29,31,.3) transparent; }
 dialog::-webkit-scrollbar { width: 12px; }
@@ -74,9 +75,9 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="t1.svg" width="480" height="168" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw">
-        <h2>hypersaw<span class="fw">OS 1.7.3</span></h2>
+        <h2>hypersaw</h2>
         <p>Supersaw synth with sub, noise, a filter and 12 presets.</p>
-        <button class="more" type="button" data-pack="hypersaw">What's this?</button>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="hypersaw">What's this?</button></div>
       </div>
       <div class="bottom"><span>synth · v1 · 34.7 KB</span><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
     </article>
@@ -84,9 +85,9 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="pump.svg" width="480" height="208" alt="The pump T3 page: a sump pump in its pit">
-        <h2>pump<span class="fw">OS 1.7.3</span></h2>
+        <h2>pump</h2>
         <p>Tempo-synced volume pump.</p>
-        <button class="more" type="button" data-pack="pump">What's this?</button>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="pump">What's this?</button></div>
       </div>
       <div class="bottom"><span>effect · v1 · 37.9 KB</span><a class="dl" href="packs/pump.pack" download>Download</a></div>
     </article>
@@ -94,9 +95,9 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="vhs.svg" width="480" height="224" alt="The vhs T3 page: bigfoot walking below the mountains on a camcorder tape">
-        <h2>vhs<span class="beta">beta</span><span class="fw">OS 1.7.3</span></h2>
+        <h2>vhs<span class="beta">beta</span></h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
-        <button class="more" type="button" data-pack="vhs">What's this?</button>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="vhs">What's this?</button></div>
       </div>
       <div class="bottom"><span>effect · v1 · 83.9 KB</span><a class="dl" href="packs/vhs.pack" download>Download</a></div>
     </article>
@@ -138,7 +139,7 @@ function openPack(id) {
   const p = PACKS[id], tile = document.getElementById(id), d = document.createElement("dialog");
   d.setAttribute("aria-label", id);
   d.innerHTML = `<button class="close" type="button" aria-label="Close">&times;</button><div class="top">${tile.querySelector("img").outerHTML}</div><div class="body">
-    <h2>${tile.querySelector("h2").innerHTML}</h2><p class="lede">${p.lede}</p>
+    <h2>${tile.querySelector("h2").innerHTML}<span class="fw" style="margin-left:6px">${tile.querySelector(".fw").textContent}</span></h2><p class="lede">${p.lede}</p>
     <h3>The knobs</h3>${list(p.knobs)}${p.shift ? `<p class="shiftnote">Hold <b>shift</b> and the same knobs do four more things:</p>${list(p.shift)}` : ""}
     <h3>Where to find it</h3><p class="where">${p.where}</p>
     <h3>How to install</h3><ol class="steps">${INSTALL.map((s) => `<li>${s}</li>`).join("")}</ol>

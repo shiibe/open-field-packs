@@ -97,8 +97,15 @@ for k, at in enumerate([8, 22, 36, 48, 58]):
     c, s_ = path["C"][at] / 1024, path["S"][at] / 1024
     e, f = path["X"][at] - (c * 240 - s_ * 160), path["Y"][at] - (s_ * 240 + c * 160)
     body = body.replace('<g id="pulse_%d">' % k, '<g id="pulse_%d" transform="matrix(%.4f %.4f %.4f %.4f %.2f %.2f)">' % (k, c, s_, -s_, c, e, f))
+    body = wrap(body, "pulse_%d" % k, cls="flow\" style=\"animation-delay:%.2fs" % (k * 0.08))
 for k, (dx, dy) in enumerate([(0, 2), (0.4, 5), (8, 6.2), (20, 7.5), (0, 0), (0, 0)]):
     body = body.replace('<g id="spit_%d">' % k, '<g id="spit_%d"%s>' % (k, ' visibility="hidden"' if k > 3 else ' transform="translate(%s %s)"' % (dx, dy)))
+    if k <= 3:
+        body = wrap(body, "spit_%d" % k, cls="flow\" style=\"animation-delay:%.2fs" % (0.4 + k * 0.03))
+pulses = re.findall(r'<g class="flow" style="animation-delay:[\d.]+s"><g id="pulse_\d+".*?</g>\n</g>\n', body, flags=re.S)
+for g in pulses:
+    body = body.replace(g, "")
+body += "".join(pulses)
 body = wrap(body, "water", cls="duck")
 body = wrap(body, "float", cls="duck")
 body = wrap(body, "wheel", cls="turn")
@@ -108,6 +115,7 @@ body = re.sub(r' id="[^"]*"', "", body)
 pump_css = (".duck { animation: duck .5s cubic-bezier(.2, .8, .3, 1) infinite; } @keyframes duck { 0% { transform: translateY(26px); } 100% { transform: translateY(0); } }"
             " .turn { transform-box: view-box; transform-origin: 240px 114px; animation: turn 8s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } }"
             " .shudder { animation: shudder .5s steps(1) infinite; } @keyframes shudder { 0% { transform: translate(.8px, 0); } 10% { transform: translate(-.8px, .4px); } 20% { transform: translate(0, 0); } }"
+            " .flow { opacity: 0; animation: flow .5s linear infinite; } @keyframes flow { 0% { opacity: 1; } 30% { opacity: 0; } }"
             " .led { animation: led .5s steps(1) infinite; } @keyframes led { 0% { opacity: 1; } 30% { opacity: 0; } }")
 pump_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
              '<g fill="none" stroke-linecap="round" stroke-linejoin="round">'

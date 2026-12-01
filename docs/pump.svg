@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 8 480 208"><style>.duck { animation: duck .5s cubic-bezier(.2, .8, .3, 1) infinite; } @keyframes duck { 0% { transform: translateY(26px); } 100% { transform: translateY(0); } } .turn { transform-box: view-box; transform-origin: 240px 114px; animation: turn 8s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } } .shudder { animation: shudder .5s steps(1) infinite; } @keyframes shudder { 0% { transform: translate(.8px, 0); } 10% { transform: translate(-.8px, .4px); } 20% { transform: translate(0, 0); } } .led { animation: led .5s steps(1) infinite; } @keyframes led { 0% { opacity: 1; } 30% { opacity: 0; } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 8 480 208"><style>.duck { animation: duck .5s cubic-bezier(.2, .8, .3, 1) infinite; } @keyframes duck { 0% { transform: translateY(26px); } 100% { transform: translateY(0); } } .turn { transform-box: view-box; transform-origin: 240px 114px; animation: turn 8s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } } .shudder { animation: shudder .5s steps(1) infinite; } @keyframes shudder { 0% { transform: translate(.8px, 0); } 10% { transform: translate(-.8px, .4px); } 20% { transform: translate(0, 0); } } .flow { opacity: 0; animation: flow .5s linear infinite; } @keyframes flow { 0% { opacity: 1; } 30% { opacity: 0; } } .led { animation: led .5s steps(1) infinite; } @keyframes led { 0% { opacity: 1; } 30% { opacity: 0; } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>
 <path fill="none" stroke="#373D42" stroke-width="1.5" d="M96,64.5 H178 M302,64.5 H384"/>
 <path fill="none" stroke="#373D42" stroke-width="1.2" stroke-linecap="round" d="M96,72 L101,67 M100,75 L108,67 M107,75 L115,67 M114,75 L122,67 M121,75 L129,67 M128,75 L136,67 M135,75 L143,67 M142,75 L150,67 M149,75 L157,67 M156,75 L164,67 M163,75 L171,67 M170,75 L172,73 M308,70 L311,67 M310,75 L318,67 M317,75 L325,67 M324,75 L332,67 M331,75 L339,67 M338,75 L346,67 M345,75 L353,67 M352,75 L360,67 M359,75 L367,67 M366,75 L374,67 M373,75 L381,67 M380,75 L384,71 M164,81 L170,75 M164,88 L172,80 M164,95 L172,87 M164,102 L172,94 M164,109 L172,101 M164,116 L172,108 M164,123 L172,115 M164,130 L172,122 M164,137 L172,129 M164,144 L172,136 M164,151 L172,143 M164,158 L172,150 M164,165 L172,157 M164,172 L172,164 M164,179 L172,171 M164,186 L172,178 M164,193 L172,185 M164,200 L172,192 M167,204 L172,199 M308,77 L310,75 M308,84 L316,76 M308,91 L316,83 M308,98 L316,90 M308,105 L316,97 M308,112 L316,104 M308,119 L316,111 M308,126 L316,118 M308,133 L316,125 M308,140 L316,132 M308,147 L316,139 M308,154 L316,146 M308,161 L316,153 M308,168 L316,160 M308,175 L316,167 M308,182 L316,174 M308,189 L316,181 M308,196 L316,188 M308,203 L316,195 M314,204 L316,202 M164,207 L167,204 M166,212 L174,204 M173,212 L181,204 M180,212 L188,204 M187,212 L195,204 M194,212 L202,204 M201,212 L209,204 M208,212 L216,204 M215,212 L223,204 M222,212 L230,204 M229,212 L237,204 M236,212 L244,204 M243,212 L251,204 M250,212 L258,204 M257,212 L265,204 M264,212 L272,204 M271,212 L279,204 M278,212 L286,204 M285,212 L293,204 M292,212 L300,204 M299,212 L307,204 M306,212 L314,204 M313,212 L316,209"/>
 <path fill="none" stroke="#A2A4A6" stroke-width="2.4" d="M178,64 V198 H302 V64"/>
@@ -10,21 +10,6 @@
 <path fill="none" stroke="#A2A4A6" stroke-width="1.8" d="M234,160 V44 C234,32.954 242.954,24 254,24 H322 C333.046,24 342,32.954 342,44 V50"/>
 <path fill="none" stroke="#A2A4A6" stroke-width="1.8" d="M246,160 V44 C246,39.5816 249.5816,36 254,36 H322 C326.4184,36 330,39.5816 330,44 V50"/>
 <path fill="none" stroke="#5E6368" stroke-width="1.2" d="M237,148 V44 C237,34.6109 244.6109,27 254,27 H322 C331.3891,27 339,34.6109 339,44 V50"/>
-<g transform="matrix(-1.0000 0.0000 -0.0000 -1.0000 480.00 291.00)">
-<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
-</g>
-<g transform="matrix(-1.0000 0.0000 -0.0000 -1.0000 480.00 240.00)">
-<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
-</g>
-<g transform="matrix(-0.4424 -0.8965 0.8965 -0.4424 210.73 316.94)">
-<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
-</g>
-<g transform="matrix(0.0000 -1.0000 1.0000 0.0000 131.00 270.00)">
-<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
-</g>
-<g transform="matrix(0.4424 -0.8965 0.8965 0.4424 78.39 175.38)">
-<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
-</g>
 <path fill="#000000" stroke="#A2A4A6" stroke-width="1.6" d="M233.5,152 L246.5,152 C247.3285,152 248,152.6715 248,153.5 L248,156.5 C248,157.3285 247.3285,158 246.5,158 L233.5,158 C232.6715,158 232,157.3285 232,156.5 L232,153.5 C232,152.6715 232.6715,152 233.5,152z"/>
 <path fill="#000000" stroke="#A2A4A6" stroke-width="1.6" d="M233.5,128 L246.5,128 C247.3285,128 248,128.6715 248,129.5 L248,132.5 C248,133.3285 247.3285,134 246.5,134 L233.5,134 C232.6715,134 232,133.3285 232,132.5 L232,129.5 C232,128.6715 232.6715,128 233.5,128z"/>
 <path fill="#000000" stroke="#A2A4A6" stroke-width="1.6" d="M233.5,94 L246.5,94 C247.3285,94 248,94.6715 248,95.5 L248,98.5 C248,99.3285 247.3285,100 246.5,100 L233.5,100 C232.6715,100 232,99.3285 232,98.5 L232,95.5 C232,94.6715 232.6715,94 233.5,94z"/>
@@ -58,22 +43,46 @@
 <path fill="#000000" stroke="#E52817" stroke-width="1.8" d="M268.5,153 L275.5,153 C277.433,153 279,154.5669 279,156.5 L279,159.5 C279,161.4331 277.433,163 275.5,163 L268.5,163 C266.567,163 265,161.4331 265,159.5 L265,156.5 C265,154.5669 266.567,153 268.5,153z"/>
 </g>
 </g>
-<g transform="translate(0 2)">
+<g class="flow" style="animation-delay:0.40s"><g transform="translate(0 2)">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
 </g>
-<g transform="translate(0.4 5)">
+</g>
+<g class="flow" style="animation-delay:0.43s"><g transform="translate(0.4 5)">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
 </g>
-<g transform="translate(8 6.2)">
+</g>
+<g class="flow" style="animation-delay:0.46s"><g transform="translate(8 6.2)">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
 </g>
-<g transform="translate(20 7.5)">
+</g>
+<g class="flow" style="animation-delay:0.49s"><g transform="translate(20 7.5)">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
+</g>
 </g>
 <g visibility="hidden">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
 </g>
 <g visibility="hidden">
 <circle fill="none" stroke="#4C7DA8" stroke-width="1.2" cx="336" cy="55" r="1.6"/>
+</g>
+<g class="flow" style="animation-delay:0.00s"><g transform="matrix(-1.0000 0.0000 -0.0000 -1.0000 480.00 291.00)">
+<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
+</g>
+</g>
+<g class="flow" style="animation-delay:0.08s"><g transform="matrix(-1.0000 0.0000 -0.0000 -1.0000 480.00 240.00)">
+<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
+</g>
+</g>
+<g class="flow" style="animation-delay:0.16s"><g transform="matrix(-0.4424 -0.8965 0.8965 -0.4424 210.73 316.94)">
+<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
+</g>
+</g>
+<g class="flow" style="animation-delay:0.24s"><g transform="matrix(0.0000 -1.0000 1.0000 0.0000 131.00 270.00)">
+<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
+</g>
+</g>
+<g class="flow" style="animation-delay:0.32s"><g transform="matrix(0.4424 -0.8965 0.8965 0.4424 78.39 175.38)">
+<path fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round" d="M240,157 V163"/>
+</g>
 </g>
 </svg>

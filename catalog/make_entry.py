@@ -18,6 +18,10 @@ FACTS = {
         "categories": ["effects"],
         "description": "Tempo-synced volume pump: depth, rate from 1 bar to 1/16, curve and swing. On synths, drums or the master.",
     },
+    "vhs": {
+        "categories": ["effects"],
+        "description": "Chorus like a worn VHS tape: classic stereo modes, tape and vhs warble, tempo sync, tone, hiss and width.",
+    },
 }
 
 

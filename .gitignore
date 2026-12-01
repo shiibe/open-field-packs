@@ -14,3 +14,4 @@ packs/*/test/asm_vectors.txt
 packs/*/test/page_test
 packs/*/test/pump_test
 packs/*/test/*.dSYM
+packs/*/test/vhs_test

@@ -1,4 +1,4 @@
-"""Writes docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
+"""Writes docs/vhs.svg, the vhs T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
 lumberjack's head, on transparency), and docs/favicon.svg, the same head for the site's tab, from the pack's own picture;
 and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
 Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
@@ -58,7 +58,7 @@ print("docs/index.html: v%s, %.1f KB" % (version, size))
 
 
 pump = open(os.path.join(root, "packs/pump/pump.svg.make")).read()
-body = pump.split("\na ", 1)[1].split("\n", 1)[1].rsplit("\nc 0 43989 7", 1)[0]
+body = pump.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
 body = re.sub(r'<g id="(?:num|rate_|status_off)[^"]*">.*?</g>\n', "", body, flags=re.S)
 body = re.sub(r'<path fill="none" stroke="#A2A4A6" stroke-width="1.3"[^>]*/>\n', "", body)
 cpp = open(os.path.join(root, "packs/pump/pump.cpp")).read()
@@ -89,7 +89,25 @@ recipe = open(os.path.join(root, "packs/pump/recipe.json")).read()
 version = re.search(r'"version": (\d+)', recipe).group(1)
 size = os.path.getsize(os.path.join(root, "docs/packs/pump.pack")) / 1000
 page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB", "effect · v%s · %.1f KB" % (version, size), page)
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/pump.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
 assert found == 1, "docs/index.html: pump's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: pump v%s, %.1f KB" % (version, size))
+
+
+vhs = open(os.path.join(root, "packs/vhs/vhs.svg.make")).read()
+body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+body = re.sub(r'<g id="(?:num_|mode_|rate_|name_|speck_|band|eyes|tc_)[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
+body = re.sub(r'<g id="name_[^"]*">.*?</g>\n', "", body, flags=re.S)
+body = body.replace('<g id="bleed_b">', '<g id="bleed_b" transform="translate(-3.8 0)">').replace('<g id="bleed_r">', '<g id="bleed_r" transform="translate(3.8 0)">')
+body = re.sub(r' id="[^"]*"', "", body)
+open(os.path.join(root, "docs/vhs.svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 224">' + body + "</svg>\n")
+print("wrote docs/vhs.svg")
+recipe = open(os.path.join(root, "packs/vhs/recipe.json")).read()
+version = re.search(r'"version": (\d+)', recipe).group(1)
+size = os.path.getsize(os.path.join(root, "docs/packs/vhs.pack")) / 1000
+page = open(os.path.join(root, "docs/index.html")).read()
+page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span><a class=\"dl\" href=\"packs/vhs.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
+assert found == 1, "docs/index.html: vhs's version and size line is gone"
+open(os.path.join(root, "docs/index.html"), "w").write(page)
+print("docs/index.html: vhs v%s, %.1f KB" % (version, size))

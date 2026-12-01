@@ -1,6 +1,6 @@
 # footage
 
-A chorus effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) that sounds like a worn VHS tape. It rides `cwo` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Stereo, 2,096 bytes of working memory a place.
+A chorus effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) that sounds like a worn VHS tape. It rides `cwo` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Stereo, 2,100 bytes of working memory a place.
 
 | Knob | Name | Range |
 | --- | --- | --- |

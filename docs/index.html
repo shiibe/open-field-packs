@@ -28,7 +28,6 @@ h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin: 0; line
 .label img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 210; object-fit: contain; background: #000; border-radius: 4px; }
 .label h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 10px 2px 0; }
 .fw { display: inline-block; vertical-align: middle; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 12px; font-weight: 600; opacity: .6; }
-.beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: #1c1d1f; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .03em; }
 .label p { font-size: 14px; opacity: .65; margin: 0 2px 2px; }
 .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; }
 .bottom span { opacity: .75; }
@@ -96,17 +95,17 @@ footer p { margin: 0 0 6px; }
       <div class="ridges"></div>
       <div class="label">
         <img src="footage.svg" width="480" height="224" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape">
-        <h2>footage<span class="beta">beta</span></h2>
+        <h2>footage</h2>
         <p>Chorus that sounds like a worn VHS tape.</p>
         <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="footage">What's this?</button></div>
       </div>
-      <div class="bottom"><span>effect · v1 · 76.8 KB</span><a class="dl" href="packs/footage.pack" download>Download</a></div>
+      <div class="bottom"><span>effect · v1 · 76.9 KB</span><a class="dl" href="packs/footage.pack" download>Download</a></div>
     </article>
     <article class="cart" id="flamingo" style="background:#f3c3cf">
       <div class="ridges"></div>
       <div class="label">
         <img src="flamingo.svg" width="480" height="224" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving">
-        <h2>flamingo<span class="beta">beta</span></h2>
+        <h2>flamingo</h2>
         <p>Flanger that struts, dunks and sings.</p>
         <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="flamingo">What's this?</button></div>
       </div>
@@ -139,13 +138,13 @@ const PACKS = {
     knobs: [["depth", "how far the sound dips."], ["rate", "how often it dips, from once a bar to every 1/16."], ["curve", "a smooth swell back, or a sharp snap."], ["swing", "pushes every other dip a little late, for a groovier feel."]],
   },
   flamingo: {
-    lede: "A flanger: the whooshing, swirling sweep you hear on old records and big drops. Turn it up for jet-plane swooshes, or tune it to a note for a ringing, metallic shimmer. It's still in beta, so things may change.",
+    lede: "A flanger: the whooshing, swirling sweep you hear on old records and big drops. Turn it up for jet-plane swooshes, or tune it to a note for a ringing, metallic shimmer.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>flamingo</b>.",
     knobs: [["mode", "strut (the classic swoosh), dunk (a deep swoop that almost disappears), or sing (rings on a note)."], ["rate", "how fast it sweeps, on its own or in time with your tempo."], ["depth", "how far it sweeps."], ["color", "in the middle it's plain; turn left for hollow and dark, right for bright and metallic."]],
     shift: [["manual", "where the sweep sits, or which note it rings on in sing mode."], ["mix", "how much of the effect you hear."], ["tone", "darker or brighter."], ["width", "how wide it sits between left and right."]],
   },
   footage: {
-    lede: "A chorus that makes things sound like a worn videotape: wobbly, warm and a little bit haunted. It's still in beta, so things may change.",
+    lede: "A chorus that makes things sound like a worn videotape: wobbly, warm and a little bit haunted.",
     where: "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>footage</b>.",
     knobs: [["mode", "the kind of wobble: VHS, TAPE, or a classic chorus (I, II, I+II)."], ["rate", "how fast it wobbles, on its own or in time with your tempo."], ["depth", "how strong the wobble is."], ["mix", "how much of the effect you hear."]],
     shift: [["tone", "darker or brighter."], ["hiss", "tape noise, from none to plenty."], ["track", "a slow, wandering drift, like bad tracking."], ["width", "how wide it sits between left and right."]],

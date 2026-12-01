@@ -35,7 +35,7 @@ static const short VH_LP[4][101] = {
 
 struct VhState {
     short ring[VH_RING];
-    vh_u32 at, lfo, flutter, drift, seed, playing, started;
+    vh_u32 at, lfo, flutter, drift, seed, playing, started, filled;
     int low, wl, wr, from_l, from_r;
 };
 
@@ -84,10 +84,10 @@ static inline int vh_tri(vh_u32 phase) {
     return t < 65536 ? t - 32768 : 98303 - t;
 }
 
-static inline int vh_tap(const short* ring, vh_u32 at, int delay) {
+static inline int vh_tap(const short* ring, vh_u32 at, int delay, vh_u32 filled) {
     vh_u32 pos = (at << 16) - (vh_u32)delay;
-    vh_u32 i = (pos >> 16) & (VH_RING - 1), f = (pos >> 1) & 0x7fffu;
-    int a = ring[i], b = ring[(i + 1) & (VH_RING - 1)];
+    vh_u32 i = (pos >> 16) & (VH_RING - 1), f = (pos >> 1) & 0x7fffu, j = (i + 1) & (VH_RING - 1);
+    int a = ((at - i) & (VH_RING - 1)) < filled ? ring[i] : 0, b = ((at - j) & (VH_RING - 1)) < filled ? ring[j] : 0;
     return a + (((b - a) * (int)f) >> 15);
 }
 
@@ -97,8 +97,10 @@ static inline int vh_extra_of(vh_u32 place, int k) {
 }
 
 static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period, vh_u32 playing, vh_u32 fresh, int* left, int* right) {
+    // Started anew, the ring is forgotten rather than cleared (a clear here cost a block ~20k cycles):
+    // samples older than `filled` read as silence, as a cleared ring would.
     if (fresh || !s->started) {
-        for (int i = 0; i < VH_RING; ++i) s->ring[i] = 0;
+        s->filled = 0;
         s->at = s->lfo = s->flutter = s->drift = s->playing = 0;
         s->seed = 22222u;
         s->low = s->wl = s->wr = 0;
@@ -136,7 +138,7 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
     int wq = ((width * 327) * (m->width >> 3)) >> 12;
     int near = (32768 + wq) >> 1, far = (32768 - wq) >> 1;
     int coef = VH_LP[m->tone][tone], noise = (hiss * 751) >> 6;
-    vh_u32 at = s->at, seed = s->seed, loud = 0;
+    vh_u32 at = s->at, seed = s->seed, loud = 0, filled = s->filled;
     int low = s->low, wl = s->wl, wr = s->wr, dl = from_l, dr = from_r;
     short* ring = s->ring;
     for (int k = 0; k < VH_FRAMES; ++k) {
@@ -147,9 +149,10 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         low += ((sx - low) >> 15) * VH_HP;
         ring[at] = (short)vh_pick((sx - low) >> 8, -32767, 32767);
         at = (at + 1) & (VH_RING - 1);
+        filled += filled < (vh_u32)VH_RING;
         dl += step_l;
         dr += step_r;
-        int tl = vh_tap(ring, at - 1, dl), tr = vh_tap(ring, at - 1, dr);
+        int tl = vh_tap(ring, at - 1, dl, filled), tr = vh_tap(ring, at - 1, dr, filled);
         seed = seed * 1664525u + 1013904223u;
         int nl = (((int)seed >> 16) * noise) >> 15;
         seed = seed * 1664525u + 1013904223u;
@@ -161,6 +164,7 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         right[k] = vh_add(vh_scaled(r, dry), ((wr * (int)wet) >> 16) * 65536);
     }
     s->at = at;
+    s->filled = filled;
     s->seed = seed;
     s->low = low;
     s->wl = wl;

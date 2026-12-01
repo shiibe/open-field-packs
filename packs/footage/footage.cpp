@@ -10,6 +10,8 @@ enum { CELLS = 3, SPECKS = 10, STEP = 2, UNHEARD = -1000, TEXT = 48 };
 
 static const char KEY[] = "footage_shift";
 
+static_assert(sizeof(VhState) == 2100, "recipe.json's state_bytes is the state's size");
+
 extern "C" void footage_process(const Op1fEffectBlock* now) OP1F_NAMED("footage_process");
 extern "C" void footage_process(const Op1fEffectBlock* now) {
     if (now->bytes < (u32)BLOCK_LEVEL_8 || !now->state || now->frames < (u32)VH_FRAMES) return;

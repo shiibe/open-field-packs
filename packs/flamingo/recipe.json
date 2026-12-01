@@ -32,7 +32,7 @@
         "rides": "cwo",
         "mono": false,
         "tails": false,
-        "cycles": 33000,
+        "cycles": 30700,
         "state_bytes": 5160,
         "state_align": 4,
         "process": "flamingo_process",

@@ -32,7 +32,7 @@
         "rides": "delay",
         "mono": false,
         "tails": true,
-        "cycles": 31000,
+        "cycles": 42000,
         "state_bytes": 137812,
         "state_align": 4,
         "process": "laundromat_process",

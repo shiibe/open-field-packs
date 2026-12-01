@@ -1,6 +1,6 @@
 # laundromat
 
-A delay effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) whose echoes scatter into reverb. Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. It rides `delay` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Its echoes ring out when it is switched off. 141,900 bytes of working memory a place.
+A delay effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) whose echoes scatter into reverb. Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. It rides `delay` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Its echoes ring out when it is switched off. 137,812 bytes of working memory a place.
 
 | Knob | Name | Range |
 | --- | --- | --- |

@@ -379,14 +379,24 @@ page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"
 assert found == 1, "docs/index.html: laundromat's version and size line is gone"
 open(os.path.join(root, "docs/index.html"), "w").write(page)
 print("docs/index.html: laundromat v%s, %.1f KB" % (version, size))
+# The tile: one washer as the page draws it, in the tiles' thick lines: its top, its panel with a sleeping face, and its
+# door with water, a tee and a sock inside.
+_g = lambda kind, colour, x, y, size, rot: re.sub(r'stroke-width="[\d.]+"', 'stroke-width="2.6"', _lp.garment(kind, colour, x, y, size, rot)).replace('fill="#000000"', 'fill="#FFFFFF"')
+_cx, _cy, _r = 75, 76, 19
+_half = (_r * _r - 25) ** 0.5
 laundromat_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
-                   '<path d="M37,10 H113 V104 C113,108 111,110 107,110 H43 C39,110 37,108 37,104z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
-                   '<path d="M37,34 H113" stroke="#111111" stroke-width="4" stroke-linecap="round"/>'
-                   '<path d="M57,20 C57,24 61,24 61,20 M89,20 C89,24 93,24 93,20 M71,25 C71,28 75,28 75,25 C75,28 79,28 79,25" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round"/>'
-                   '<path d="M48,24 H53 M97,24 H102" stroke="#F28AA0" stroke-width="3" stroke-linecap="round"/>'
-                   '<circle cx="75" cy="71" r="28" fill="none" stroke="#111111" stroke-width="5"/>'
-                   '<path d="M53,76 C60,72 66,80 75,76 C84,72 90,80 97,76" fill="none" stroke="#4C7DA8" stroke-width="4" stroke-linecap="round"/>'
-                   '<path d="M68,56 V66 C68,70 71,72 75,72 H82" fill="none" stroke="#F0642A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+                   '<path d="M40,22 L47,13 H103 L110,22" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'
+                   '<path d="M40,22 H110 V104 C110,108 108,110 104,110 H46 C42,110 40,108 40,104z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
+                   '<path d="M40,43 H110" stroke="#111111" stroke-width="3.5" stroke-linecap="round"/>'
+                   '<path d="M60,30 C60,35 66,35 66,30 M84,30 C84,35 90,35 90,30 M71,35 C71,38.5 75,38.5 75,35 C75,38.5 79,38.5 79,35" fill="none" stroke="#111111" stroke-width="2.8" stroke-linecap="round"/>'
+                   '<path d="M50,36 H55 M95,36 H100" stroke="#F28AA0" stroke-width="3" stroke-linecap="round"/>'
+                   + '<path d="M%s,%s C%s,%s %s,%s %s,%s C%s,%s %s,%s %s,%s" fill="none" stroke="#4C7DA8" stroke-width="3" stroke-linecap="round"/>'
+                   % tuple(_lp.n(v) for v in (_cx - _half, _cy + 5, _cx - _half / 2, _cy + 2, _cx - _half / 4, _cy + 8, _cx, _cy + 5, _cx + _half / 4, _cy + 2, _cx + _half / 2, _cy + 8, _cx + _half, _cy + 5))
+                   + _g("tee", "#F28AA0", 67, 80, 19, -0.45) + _g("sock", "#F2C14E", 85, 81, 16, 0.55)
+                   + '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#111111" stroke-width="2.5"/>' % (_cx, _cy, _r)
+                   + '<circle cx="%d" cy="%d" r="%d" fill="none" stroke="#111111" stroke-width="5"/>' % (_cx, _cy, _r + 7)
+                   + '<path d="%s" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round"/>' % _lp.arc(_cx, _cy, _r - 4, 3.6, 4.4)
+                   + '<path d="M103.5,70 V82" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/></svg>\n')
 open(os.path.join(root, "thumbs/laundromat.svg"), "w").write(laundromat_tile)
 print("wrote thumbs/laundromat.svg")
 shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "docs/thumbs/laundromat.svg"))

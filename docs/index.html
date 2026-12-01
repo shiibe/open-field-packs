@@ -205,8 +205,7 @@ function openPack(id) {
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys" style="margin:20px 0 12px">${capKey(word("shift"), true)}<span class="sub">hold, then turn</span><span class="shifted">shifted</span></div>${knobs(p.shift)}` : ""}</div>
     <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
-    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>
-    <div class="sec">${tile.querySelector(".dl").outerHTML}</div></div>`;
+    <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div></div>`;
   document.body.append(d);
   const shut = () => {
     if (d.classList.contains("leaving")) return;

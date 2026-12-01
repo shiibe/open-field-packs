@@ -1,10 +1,11 @@
 # open-field-packs
 
-Engine and feature packs for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3).
+Engine and effect packs for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3).
 
 | Pack | What it is |
 | --- | --- |
 | [hypersaw](packs/hypersaw/README.md) | A seven-saw supersaw engine with cutoff and an octave stack, and a lumberjack on T1 |
+| [pump](packs/pump/README.md) | A tempo-synced volume pump effect (depth, rate, curve, swing), and a sump pump on T3 |
 
 ## Layout
 
@@ -54,7 +55,7 @@ If a pack stops the unit from starting, hold **help** while powering on and remo
 The install page lists packs from Open Field's catalog and installs them over USB with a confirmation on T1 (`open-field/docs/catalog.md`). For each release:
 
 1. Test the build on a unit, then `./build.sh <name>`, and commit and push `docs/packs/<name>.pack` and `thumbs/<name>.png` (a transparent 5:4 PNG under 100 KB).
-2. Write the entry from the pushed commit:
+2. Add the pack's categories and catalog description to `FACTS` in `catalog/make_entry.py`, then write the entry from the pushed commit:
 
 ```bash
 python3 -I catalog/make_entry.py <name>

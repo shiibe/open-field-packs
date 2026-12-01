@@ -28,14 +28,14 @@ code { font: 500 0.92em ui-monospace, Menlo, monospace; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #a2a4a6; font-size: 14px; }
 .dl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #e52817; color: #000; font-weight: 600; text-decoration: none; }
 .dl:hover { background: #f0432f; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 40px 0 0; padding: 0; list-style: none; }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 46ch; margin: 40px 0 0; padding: 0; list-style: none; }
 .steps li { border-top: 2px solid #2a2e32; padding-top: 12px; color: #c4c6c8; font-size: 16px; }
 .steps b { display: block; color: #e6e7e8; font-size: 18px; font-weight: 500; margin-bottom: 4px; }
-.steps li:nth-child(1) { border-color: #5b8fc7; } .steps li:nth-child(2) { border-color: #c9914f; } .steps li:nth-child(3) { border-color: #e52817; }
+.steps li { border-color: #e52817; }
 footer { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; color: #6e757c; font-size: 14px; }
 footer p { margin: 0 0 6px; }
 footer a { color: #a2a4a6; }
-@media (max-width: 640px) { h1 { font-size: 36px; } .steps { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { h1 { font-size: 36px; } }
 </style>
 </head>
 <body>
@@ -63,14 +63,10 @@ footer a { color: #a2a4a6; }
   </div>
 
   <ol class="steps">
-    <li><b>1. Open Field</b>Install it from the <a href="https://lap0573.github.io/open-field/">Open Field install page</a>. It adds <code>base.pack</code> for you.</li>
-    <li><b>2. Send the pack</b>Boot normally and connect USB. On the install page, click connect, then + and pick the <code>.pack</code> you downloaded, and send. Press T1 on the OP-1 field to confirm.</li>
-    <li><b>3. Play</b>Hold shift and press T1 on a synth patch to pick an engine like hypersaw (its presets show after one more reboot), or shift and T3 to pick an effect like pump.</li>
+    <li><b>Open Field</b>Install it from the <a href="https://lap0573.github.io/open-field/">Open Field install page</a>. It adds <code>base.pack</code> for you.</li>
   </ol>
 </main>
 <footer>
-  <p>On Windows or Linux you can also copy the <code>.pack</code> into <code>packs/</code> in disk mode and reboot. On a Mac, Finder doesn't show the OP-1 field's drive, so use the install page.</p>
-  <p>Stuck at start-up? Hold help while powering on to skip every pack, then delete the pack from <code>packs/</code> in disk mode (on a Mac that needs an MTP app or another computer).</p>
   <p>Unofficial, not made or supported by Teenage Engineering. Set in Allo by Josh Puckett (<a href="fonts/OFL.txt">SIL Open Font License</a>).</p>
 </footer>
 </body>

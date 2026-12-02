@@ -11,7 +11,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	data-menu-toggle
 	aria-label="Open the pack menu"
 	aria-expanded="false"
-	class="fixed top-5 right-7 z-[95] grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-white transition-colors duration-500 max-[640px]:top-3 max-[640px]:right-3"
+	class="fixed top-5 right-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] z-[95] grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-white transition-[background-color,color,box-shadow,scale] duration-500 max-[640px]:top-3 max-[640px]:right-4"
 >
 	<span class="relative block h-3 w-[18px]">
 		<i
@@ -34,7 +34,9 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	aria-label="Packs"
 	class="fixed inset-x-0 top-0 z-[90] bg-ink text-white transition-[background-color,color] duration-500"
 >
-	<div class={`flex items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}>
+	<div
+		class={`mx-auto flex max-w-[1200px] items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}
+	>
 		<a href={base} data-menu-home data-menu-text class="no-underline">
 			Expansion Packs
 		</a>
@@ -44,7 +46,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	</div>
 	<div
 		data-rail
-		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-5 pr-[calc(100vw-260px)] pb-5 pl-10 scroll-pl-10 max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-9 pr-[calc(100vw-260px)] pb-5 pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] scroll-pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 	>
 		{packs.map(p => (
 			<a
@@ -68,7 +70,10 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 			</a>
 		))}
 	</div>
-	<div data-menu-text class={`flex gap-6 px-10 pb-7 max-[640px]:px-4 ${label}`}>
+	<div
+		data-menu-text
+		class={`mx-auto flex max-w-[1200px] gap-6 px-10 pb-7 max-[640px]:px-4 ${label}`}
+	>
 		<button
 			type="button"
 			data-menu-step="-1"
@@ -128,8 +133,8 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		const fg = light(ring) ? ink : '#fff';
 		menu.style.backgroundColor = ring;
 		menu.style.color = fg;
-		toggle.style.backgroundColor = fg;
-		toggle.style.color = ring;
+		toggle.style.backgroundColor = 'transparent';
+		toggle.style.color = fg;
 		steps.forEach(
 			b =>
 				(b.disabled =
@@ -206,6 +211,8 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		document.documentElement.classList.add('menu-open');
 		toggle.setAttribute('aria-expanded', 'true');
 		toggle.setAttribute('aria-label', 'Close the pack menu');
+		toggle.style.boxShadow = 'inset 0 0 0 1.5px currentColor';
+		toggle.style.scale = '0.8';
 		bars[0].style.transform = 'translateY(5px) rotate(45deg)';
 		bars[1].style.transform = 'translateY(-5px) rotate(-45deg)';
 		const at = Math.max(
@@ -239,7 +246,11 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		toggle.setAttribute('aria-expanded', 'false');
 		toggle.setAttribute('aria-label', 'Open the pack menu');
 		bars.forEach(b => (b.style.transform = ''));
-		toggle.style.backgroundColor = toggle.style.color = '';
+		toggle.style.backgroundColor =
+			toggle.style.color =
+			toggle.style.boxShadow =
+			toggle.style.scale =
+				'';
 		scrim.hidden = true;
 		const leaving = [...texts, ...items];
 		const fade = waapi.animate(leaving, {

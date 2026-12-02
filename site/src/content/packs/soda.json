@@ -5,9 +5,8 @@
 	"alt": "The soda T1 page: a vending machine in an alley at night with a lucky cat on top",
 	"blurb": "Synth that goes from chiptune square to glass bell.",
 	"firmware": "1.7.3",
-	"beta": true,
 	"story": "Every can is ¥300. The maneki-neko is not for sale.",
-	"lede": "A cute, bouncy synth inspired by kawaii future bass, J-pop and future funk. Flavour takes it from a soft square to a rounded saw to a glassy bell, or anywhere in between, even while you hold a note. Each note starts with a little pitch drop, pop sweeps the filter from a quick pluck to a slow swell, and harder notes come out brighter. It comes with 12 sounds to start from, including ramune pluck, future bass chord, bell lead and bubble bass. It's still in beta, so things may change.",
+	"lede": "A cute, bouncy synth inspired by kawaii future bass, J-pop and future funk. Flavour takes it from a soft square to a rounded saw to a glassy bell, or anywhere in between, even while you hold a note. Each note starts with a little pitch drop, pop sweeps the filter from a quick pluck to a slow swell, and harder notes come out brighter. It comes with 12 sounds to start from, including ramune pluck, future bass chord, bell lead and bubble bass.",
 	"where": "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>soda</b>.",
 	"knobs": [
 		["flavour", "square, then saw, then bell. Works on notes you're holding."],

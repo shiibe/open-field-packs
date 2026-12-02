@@ -5,9 +5,8 @@
 	"alt": "The roll sequencer page: a piano roll grid of pastel notes with a playhead",
 	"blurb": "Eight-bar piano roll sequencer.",
 	"firmware": "1.7.3",
-	"beta": true,
 	"story": "Knead a melody? Roll one out.",
-	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns. It's still in beta, so things may change.",
+	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns.",
 	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
 	"knobs": [
 		["time", "moves the cursor left and right. Click to add a note, or remove the one there. Shift and click jumps to the playhead."],

@@ -1,6 +1,7 @@
 {
 	"kind": "effect",
 	"page": "pump.svg",
+	"colour": "#4c7da8",
 	"alt": "The pump T3 page: a sump pump in its pit",
 	"blurb": "Tempo-synced volume pump.",
 	"firmware": "1.7.3",

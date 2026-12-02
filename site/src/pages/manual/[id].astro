@@ -1,0 +1,218 @@
+---
+import BetaTag from '@/components/ui/beta-tag.astro';
+import KeyCap from '@/components/ui/key-cap.astro';
+import Knobs from '@/components/ui/knobs.astro';
+import StepIcon from '@/components/ui/step-icon.astro';
+import Base from '@/layouts/base.astro';
+import { getPacks, type Pack } from '@/lib/packs';
+
+export const getStaticPaths = async () => {
+	const packs = await getPacks();
+	return packs.map((pack, i) => ({
+		params: { id: pack.id },
+		props: {
+			pack,
+			prev: packs[(i + packs.length - 1) % packs.length],
+			next: packs[(i + 1) % packs.length],
+		},
+	}));
+};
+
+type Props = { pack: Pack; prev: Pack; next: Pack };
+
+const { pack, prev, next } = Astro.props;
+const { id, data, version, size, ring } = pack;
+const base = import.meta.env.BASE_URL;
+const page = data.kind === 'synth' ? 'T1' : data.kind === 'sequencer' ? 'seq' : 'T3';
+const track = data.where.match(/press <b>T(\d)<\/b>/)?.[1] ?? page[1];
+const shifted = data.where.includes('<b>shift</b>');
+const install = 'https://lap0573.github.io/open-field/';
+const steps = [
+	`Check the catalog on the <a href="${install}">Open Field install page</a> first. If the pack is listed there, install it from there and you're done.`,
+	'Download the pack.',
+	`Open the <a href="${install}">Open Field install page</a> and plug your OP-1 field in with USB. Click <b>connect</b>.`,
+	'Click <b>+</b>, pick the file you downloaded and send it.',
+	"Press <b>T1</b> on your OP-1 field to say yes. That's it.",
+];
+const icons = [
+	'M10,19 A9,9 0 1,0 28,19 A9,9 0 1,0 10,19 M25.5,25.5 L34,34',
+	'M22,8 V26 M15,19 L22,26 L29,19 M10,30 V35 H34 V30',
+	'M17,8 H27 V20 H17Z M19.5,8 V4.5 M24.5,8 V4.5 M22,20 V27 C22,33 14,32 14,39',
+	'M22,17 V27 M17,22 H27',
+];
+const facts = [
+	['type', data.kind],
+	['page', page],
+	['os', data.firmware],
+	['version', `v${version}`],
+	['size', size],
+];
+const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
+const heading = `mt-14 mb-3 scroll-mt-8 ${label}`;
+const keyRow = 'flex flex-wrap items-center gap-2.5 text-[15px]';
+const factRow = 'border-t border-rule';
+const factKey = 'py-1.5 text-left font-normal tracking-[.06em] text-muted uppercase';
+---
+
+<Base title={`${id} manual · OP-1 field Expansion Packs`} description={data.blurb}>
+	<main
+		style={`--ring: ${ring}`}
+		class="mx-auto grid max-w-[1200px] grid-cols-12 gap-x-6 px-10 pt-8 pb-16 max-[900px]:block max-[640px]:px-4"
+	>
+		<aside class="sticky top-8 col-span-4 self-start max-[900px]:static">
+			<a href={base} class={`block text-muted no-underline hover:text-ink ${label}`}>
+				← Expansion Packs
+			</a>
+			<div class="mt-10 flex items-center gap-3">
+				<img src={`${base}thumbs/${id}.svg`} width="300" height="240" alt="" class="w-14" />
+				<h1 class="text-[40px] leading-none font-semibold tracking-[-.035em]">
+					{id}
+					{data.beta && <BetaTag large />}
+				</h1>
+			</div>
+			<p class="mt-3 text-[13px] leading-[1.5] text-quiet">{data.blurb}</p>
+			<img
+				src={`${base}${data.page}`}
+				width="480"
+				height="224"
+				alt={data.alt}
+				class="mt-6 block h-auto w-full rounded-[6px] border-4 border-(--ring) bg-black"
+			/>
+			<table class="mt-6 w-full text-[12px] tabular-nums max-[900px]:hidden">
+				{facts.map(([k, v]) => (
+					<tr class={factRow}>
+						<th class={factKey}>{k}</th>
+						<td class="py-1.5 text-right">{v}</td>
+					</tr>
+				))}
+			</table>
+			<details class="group mt-6 border-t border-rule min-[900px]:hidden">
+				<summary class="flex cursor-pointer list-none items-center justify-between py-2 text-[12px] [&::-webkit-details-marker]:hidden">
+					<span>{facts.map(([, v]) => v).join(' · ')}</span>
+					<span
+						aria-hidden="true"
+						class="text-[16px] leading-none transition-transform group-open:rotate-45"
+					>
+						+
+					</span>
+				</summary>
+				<table class="w-full text-[12px] tabular-nums">
+					{facts.map(([k, v]) => (
+						<tr class={factRow}>
+							<th class={factKey}>{k}</th>
+							<td class="py-1.5 text-right">{v}</td>
+						</tr>
+					))}
+				</table>
+			</details>
+			<a
+				href={`${base}packs/${id}.pack`}
+				download
+				class="mt-6 flex min-h-[34px] w-full items-center justify-center rounded-[22px] bg-ink px-4 text-[12px] font-semibold tracking-[.06em] text-white uppercase no-underline hover:bg-black"
+			>
+				Download
+			</a>
+		</aside>
+		<div class="col-start-6 col-end-13 mt-44 max-[900px]:mt-14">
+			<p class="text-[22px] leading-[1.3] font-semibold tracking-[-.01em]">{data.story}</p>
+			<p class="mt-4 text-[15px] leading-[1.55] text-lede">{data.lede}</p>
+			<h2 class={heading}>Knobs</h2>
+			<div class="border-t-2 border-ink">
+				<Knobs knobs={data.knobs} />
+			</div>
+			{data.shift && (
+				<>
+					<div class:list={[keyRow, 'mt-6 mb-3']}>
+						<KeyCap label="shift" />
+						<span>
+							Hold <b>shift</b> for:
+						</span>
+					</div>
+					<Knobs knobs={data.shift} />
+				</>
+			)}
+			{data.keys && (
+				<>
+					<h2 class={heading}>Keys</h2>
+					<div class="border-t-2 border-ink">
+						{data.keys.map(([key, text]) => (
+							<div class:list={[keyRow, 'border-b border-rule py-2.5']}>
+								{key.split('+').map((word, i) => (
+									<>
+										{i > 0 && <b>+</b>}
+										<KeyCap label={word} />
+									</>
+								))}
+								<span>{text}</span>
+							</div>
+						))}
+					</div>
+				</>
+			)}
+			<h2 class={heading}>Where to find it</h2>
+			<div class="border-y border-rule border-t-2 border-t-ink py-3">
+				<div class={keyRow}>
+					{data.kind === 'sequencer' ? (
+						<KeyCap label="seq" />
+					) : (
+						<>
+							{shifted && (
+								<>
+									<KeyCap label="shift" />
+									<b>+</b>
+								</>
+							)}
+							<KeyCap label={track} big />
+						</>
+					)}
+					<span>
+						then pick <b>{id}</b>
+					</span>
+				</div>
+				<p class="mt-2.5 text-[14px] text-note" set:html={data.where} />
+			</div>
+			<h2 class={heading}>Install</h2>
+			<div class="border-t-2 border-ink">
+				{steps.map((step, i) => (
+					<div class="grid grid-cols-[32px_44px_1fr] items-center gap-3.5 border-b border-rule py-2.5 text-[14px]">
+						<span class="text-muted tabular-nums">
+							{String(i + 1).padStart(2, '0')}
+						</span>
+						{i < icons.length ? (
+							<StepIcon d={icons[i]} rect={i === 3} />
+						) : (
+							<KeyCap label="1" big />
+						)}
+						<span set:html={step} />
+					</div>
+				))}
+			</div>
+			<h2 id="changelog" class={heading}>
+				Changelog
+			</h2>
+			<table class="w-full border-t-2 border-ink text-[14px]">
+				{data.changelog.flatMap(([v, items]) =>
+					items.map((item, i) => (
+						<tr class="border-b border-rule align-top">
+							<td class="w-12 py-2.5 font-semibold">{i === 0 && v}</td>
+							<td class="py-2.5">{item}</td>
+						</tr>
+					)),
+				)}
+			</table>
+			<nav aria-label="Other packs" class={`mt-14 flex justify-between ${label}`}>
+				<a
+					href={`${base}manual/${prev.id}/`}
+					data-ring={prev.ring}
+					data-back
+					class="no-underline"
+				>
+					← {prev.id}
+				</a>
+				<a href={`${base}manual/${next.id}/`} data-ring={next.ring} class="no-underline">
+					{next.id} →
+				</a>
+			</nav>
+		</div>
+	</main>
+</Base>

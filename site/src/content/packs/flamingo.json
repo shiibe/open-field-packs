@@ -1,6 +1,7 @@
 {
 	"kind": "effect",
 	"page": "flamingo.svg",
+	"colour": "#f28aa0",
 	"alt": "The flamingo T3 page: a flamingo on one leg in a pond, its neck waving",
 	"blurb": "Flanger that struts, dunks and sings.",
 	"firmware": "1.7.3",

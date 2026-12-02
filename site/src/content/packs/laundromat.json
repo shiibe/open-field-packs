@@ -1,6 +1,7 @@
 {
 	"kind": "effect",
 	"page": "laundromat.svg",
+	"colour": "#55e08a",
 	"alt": "The laundromat T3 page: eight washers in a row with sleepy faces",
 	"blurb": "Delay that washes out into reverb.",
 	"firmware": "1.7.3",

@@ -1,6 +1,5 @@
 ---
 import PackCard from '@/components/ui/pack-card.astro';
-import PackDrawer from '@/components/ui/pack-drawer.astro';
 import Base from '@/layouts/base.astro';
 import { getPacks, GROUPS } from '@/lib/packs';
 
@@ -97,68 +96,4 @@ const sub =
 			by <a href="https://github.com/shiibe">shiibe</a>.
 		</p>
 	</footer>
-	{packs.map(pack => (
-		<>
-			<PackDrawer pack={pack} />
-			<PackDrawer pack={pack} changelog />
-		</>
-	))}
 </Base>
-
-<script>
-	const open = (id: string, mode: 'manual' | 'changelog', from: HTMLElement) => {
-		const drawer = document.querySelector(
-			`dialog[data-drawer="${id}"][data-mode="${mode}"]`,
-		) as HTMLDialogElement;
-		const shut = () => {
-			if (drawer.classList.contains('leaving')) return;
-			if (matchMedia('(prefers-reduced-motion: reduce)').matches) return drawer.close();
-			drawer.classList.add('leaving');
-			drawer.addEventListener('animationend', () => drawer.close(), { once: true });
-		};
-		const close = drawer.querySelector('[data-close]') as HTMLButtonElement;
-		close.onclick = shut;
-		drawer.onclick = e => e.target === drawer && shut();
-		drawer.oncancel = e => {
-			e.preventDefault();
-			shut();
-		};
-		drawer.onclose = () => {
-			drawer.classList.remove('leaving');
-			from.focus();
-		};
-		drawer.showModal();
-	};
-
-	document.querySelectorAll('[data-pack]').forEach(el => {
-		const card = el as HTMLElement;
-		const id = card.dataset.pack as string;
-		const manual = card.querySelector('[data-open-manual]') as HTMLButtonElement;
-		const log = card.querySelector('[data-open-changelog]') as HTMLButtonElement;
-		manual.addEventListener('click', e => {
-			e.stopPropagation();
-			open(id, 'manual', manual);
-		});
-		log.addEventListener('click', e => {
-			e.stopPropagation();
-			open(id, 'changelog', log);
-		});
-		card.addEventListener('click', e => {
-			if ((e.target as HTMLElement).closest('a')) return;
-			open(id, 'manual', manual);
-		});
-	});
-
-	const links = [...document.querySelectorAll('[data-toc] a')] as HTMLAnchorElement[];
-	const seen = new IntersectionObserver(
-		entries => {
-			for (const entry of entries) {
-				if (!entry.isIntersecting) continue;
-				for (const a of links)
-					a.toggleAttribute('data-active', a.hash === `#${entry.target.id}`);
-			}
-		},
-		{ rootMargin: '-30% 0px -60% 0px' },
-	);
-	document.querySelectorAll('[data-group]').forEach(g => seen.observe(g));
-</script>

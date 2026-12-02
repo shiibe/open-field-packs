@@ -1,6 +1,7 @@
 {
 	"kind": "effect",
 	"page": "smash.svg",
+	"colour": "#f0642a",
 	"alt": "The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below",
 	"blurb": "Three-band compressor that squashes and lifts.",
 	"firmware": "1.7.3",

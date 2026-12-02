@@ -1,6 +1,7 @@
 {
 	"kind": "synth",
 	"page": "t1.svg",
+	"colour": "#e52817",
 	"alt": "The hypersaw T1 page: a lumberjack sawing a log with a chainsaw",
 	"blurb": "Supersaw synth with sub, noise, a filter and 12 presets.",
 	"firmware": "1.7.3",

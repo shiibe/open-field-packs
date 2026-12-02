@@ -10,8 +10,14 @@ export type Pack = CollectionEntry<'packs'> & {
 };
 
 const ROOT = path.resolve(process.cwd(), '..');
-const RINGS = ['#e0312b', '#f2bd1f', '#1f8a4c', '#1f4fb4', '#ee6a1f', '#e0508c', '#138a8a', '#6a4bc4'];
-const TINTS = ['#fbe0dc', '#fdf0cc', '#d8eedf', '#dce5f7', '#fde3d2', '#fbdde9', '#d3ecec', '#e6e0f6'];
+const tintOf = (hex: string) =>
+	`#${[1, 3, 5]
+		.map(i =>
+			Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.2)
+				.toString(16)
+				.padStart(2, '0'),
+		)
+		.join('')}`;
 
 export const GROUPS = [
 	{ kind: 'synth', id: 'synths', title: 'Synth Engines', short: 'Synths' },
@@ -24,7 +30,7 @@ export const getPacks = async (): Promise<Pack[]> => {
 	const sorted = GROUPS.flatMap(g =>
 		entries.filter(e => e.data.kind === g.kind).sort((a, b) => a.id.localeCompare(b.id)),
 	);
-	return sorted.map((entry, i) => {
+	return sorted.map(entry => {
 		const recipe = JSON.parse(
 			fs.readFileSync(path.join(ROOT, 'packs', entry.id, 'recipe.json'), 'utf8'),
 		);
@@ -33,8 +39,8 @@ export const getPacks = async (): Promise<Pack[]> => {
 			...entry,
 			version: recipe.version,
 			size: `${(bytes / 1000).toFixed(1)} KB`,
-			ring: RINGS[i % RINGS.length],
-			tint: TINTS[i % TINTS.length],
+			ring: entry.data.colour,
+			tint: tintOf(entry.data.colour),
 		};
 	});
 };

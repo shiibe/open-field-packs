@@ -1,6 +1,13 @@
 ---
 import '@/styles/global.css';
 
+const {
+	title = 'OP-1 field Expansion Packs',
+	description = 'Free synths and effects for the OP-1 field, made with Open Field.',
+} = Astro.props;
+
+type Props = { title?: string; description?: string };
+
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -9,11 +16,8 @@ const base = import.meta.env.BASE_URL;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>OP-1 field Expansion Packs</title>
-		<meta
-			name="description"
-			content="Free synths and effects for the OP-1 field, made with Open Field."
-		/>
+		<title>{title}</title>
+		<meta name="description" content={description} />
 		<meta name="theme-color" content="#f5f5f3" />
 		<link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
 		<link
@@ -25,6 +29,12 @@ const base = import.meta.env.BASE_URL;
 		/>
 	</head>
 	<body>
-		<slot />
+		<div id="swup">
+			<slot />
+		</div>
 	</body>
 </html>
+
+<script>
+	import '@/lib/site';
+</script>

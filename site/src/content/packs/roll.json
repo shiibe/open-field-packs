@@ -1,6 +1,7 @@
 {
 	"kind": "sequencer",
 	"page": "roll.svg",
+	"colour": "#d4a72c",
 	"alt": "The roll sequencer page: a piano roll grid of pastel notes with a playhead",
 	"blurb": "Eight-bar piano roll sequencer.",
 	"firmware": "1.7.3",

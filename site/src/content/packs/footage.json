@@ -1,6 +1,7 @@
 {
 	"kind": "effect",
 	"page": "footage.svg",
+	"colour": "#8a653c",
 	"alt": "The footage T3 page: bigfoot walking below the mountains on a camcorder tape",
 	"blurb": "Chorus that sounds like a worn VHS tape.",
 	"firmware": "1.7.3",

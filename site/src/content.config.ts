@@ -9,6 +9,7 @@ const packs = defineCollection({
 	schema: z.object({
 		kind: z.enum(['synth', 'effect', 'sequencer']),
 		page: z.string(),
+		colour: z.string().regex(/^#[0-9a-f]{6}$/i),
 		alt: z.string(),
 		blurb: z.string(),
 		firmware: z.string(),

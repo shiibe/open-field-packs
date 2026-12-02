@@ -1,6 +1,7 @@
 {
 	"kind": "synth",
 	"page": "soda.svg",
+	"colour": "#a96bff",
 	"alt": "The soda T1 page: a vending machine in an alley at night with a lucky cat on top",
 	"blurb": "Synth that goes from chiptune square to glass bell.",
 	"firmware": "1.7.3",

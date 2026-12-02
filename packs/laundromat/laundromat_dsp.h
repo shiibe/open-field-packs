@@ -158,13 +158,12 @@ static void la_process(la_u32 place, LaState* s, const int* value, la_u32 period
             wl = tl;
             wr = la_tap(line, now, d + (d >> 7));
             if (heads > 1) {
-                int h = line[(now - (la_u32)((d >> 10) * 683 >> 8)) & (LA_LINE - 1)];
-                wl += (h * 22938) >> 15;
-                wr += (line[(now - (la_u32)((d >> 10) * 690 >> 8)) & (LA_LINE - 1)] * 22938) >> 15;
+                wl += (la_tap(line, now, ((d >> 4) * 683) >> 6) * 22938) >> 15;
+                wr += (la_tap(line, now, ((d >> 4) * 690) >> 6) * 22938) >> 15;
             }
             if (heads > 2) {
-                wl += (line[(now - (la_u32)((d >> 10) * 341 >> 8)) & (LA_LINE - 1)] * 18022) >> 15;
-                wr += (line[(now - (la_u32)((d >> 10) * 345 >> 8)) & (LA_LINE - 1)] * 18022) >> 15;
+                wl += (la_tap(line, now, ((d >> 4) * 341) >> 6) * 18022) >> 15;
+                wr += (la_tap(line, now, ((d >> 4) * 345) >> 6) * 18022) >> 15;
             }
         }
         f[k] = tl;

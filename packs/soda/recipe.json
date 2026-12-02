@@ -1,5 +1,5 @@
 {
-  "about": "soda: a kawaii synth engine for future bass, J-pop and future funk. Each voice crossfades a soft square, a rounded saw and a glassy FM bell (flavour, live on held notes) through a resonant lowpass, with a pitch blip at the start of each note. Stereo, no working memory. flavour, bloop, sweet and pop on the knobs; detune, vibrato, sub and fizz with shift. T1 shows a vending machine at the dead end of an alley at night in three-point perspective, drawn as the pack's own picture: each note throws a can out of its drawer to roll away, the neon sign follows flavour, and the four values sit on can lids.",
+  "about": "soda: a kawaii synth engine for future bass, J-pop and future funk. Each voice crossfades a soft square, a rounded saw and a glassy FM bell (flavour, live on held notes) through a resonant lowpass, with a pitch blip at the start of each note; pop sweeps the lowpass from a pluck to a swell, and velocity brightens the start of each note. Stereo, no working memory. flavour, bloop, sweet and pop on the knobs; detune, vibrato, sub and fizz with shift. T1 shows a vending machine at the dead end of an alley at night in three-point perspective, drawn as the pack's own picture: each note throws a can out of its drawer to roll away, the neon sign follows flavour, and the four values sit on can lids.",
   "name": "soda",
   "version": 1,
   "interface": 1,
@@ -31,7 +31,7 @@
         "kind": "engine",
         "name": "soda",
         "stereo": true,
-        "cycles": 34000,
+        "cycles": 40000,
         "voice_bytes": 0,
         "voice_align": 4,
         "render": "soda_render",

@@ -6,13 +6,13 @@
 	"firmware": "1.7.3",
 	"beta": true,
 	"story": "Every can is ¥300. The maneki-neko is not for sale.",
-	"lede": "A cute, bouncy synth inspired by kawaii future bass, J-pop and future funk. Flavour takes it from a soft square to a rounded saw to a glassy bell, or anywhere in between, even while you hold a note. Each note starts with a little pitch drop, and pop takes it from a short pluck to a slow pad. It comes with 12 sounds to start from, including ramune pluck, future bass chord, bell lead and bubble bass. It's still in beta, so things may change.",
+	"lede": "A cute, bouncy synth inspired by kawaii future bass, J-pop and future funk. Flavour takes it from a soft square to a rounded saw to a glassy bell, or anywhere in between, even while you hold a note. Each note starts with a little pitch drop, pop sweeps the filter from a quick pluck to a slow swell, and harder notes come out brighter. It comes with 12 sounds to start from, including ramune pluck, future bass chord, bell lead and bubble bass. It's still in beta, so things may change.",
 	"where": "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>soda</b>.",
 	"knobs": [
 		["flavour", "square, then saw, then bell. Works on notes you're holding."],
 		["bloop", "a quick pitch drop at the start of each note."],
 		["sweet", "makes it brighter, with more resonance."],
-		["pop", "short pluck at the bottom, slow pad at the top."]
+		["pop", "a quick, bright pluck at the bottom, a slow swell at the top. The unit's envelope still sets the volume."]
 	],
 	"shift": [
 		["detune", "pulls two copies apart for a wider sound."],

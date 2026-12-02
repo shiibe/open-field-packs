@@ -69,20 +69,6 @@ static double level_at(const int* values, double hz, int at) {
     return l;
 }
 
-// Upward zero crossings of the left channel over blocks [from, to): pitch, roughly.
-static int crossings(const int* values, double hz, int from, int to) {
-    int out[2 * SD_FRAMES], n = 0, last = 0;
-    sd_render(3, values, step_of(hz), SD_FRESH | SD_BEGINS, out);
-    for (int b = 1; b < to; ++b) {
-        sd_render(3, values, step_of(hz), 0, out);
-        for (int k = 0; k < 2 * SD_FRAMES; k += 2) {
-            if (b >= from && last < 0 && out[k] >= 0) ++n;
-            last = out[k];
-        }
-    }
-    return n;
-}
-
 static void sweep_flavour(int* v, int b) { v[SD_FLAVOUR] = b < 100 ? 0 : b > 1300 ? 100 : (b - 100) / 12; }
 
 int main() {
@@ -121,7 +107,32 @@ int main() {
     int pluck[8] = {0, 0, 60, 0, 0, 0, 0, 0}, pad[8] = {0, 0, 60, 100, 0, 0, 0, 0};
     double lp1 = level_at(pluck, 220, 700), lp2 = level_at(pad, 220, 700);
     printf("level after 1 s: pop 0 %.4f, pop 100 %.4f\n", lp1, lp2);
-    assert(lp1 < lp2 * 0.1 && "pop 0 plucks, pop 100 holds");
+    assert(lp1 > 0.05 && lp2 > 0.05 && "the unit's envelope shapes the level, not pop");
+    auto cut_at = [&](int* v, int blocks) {
+        sd_render(5, v, step_of(220), SD_FRESH | SD_BEGINS, out);
+        for (int b = 0; b < blocks; ++b) sd_render(5, v, step_of(220), 0, out);
+        return sd_voices[5].cut >> 5;
+    };
+    int p0 = cut_at(pluck, 0), p1 = cut_at(pluck, 350), s0 = cut_at(pad, 0), s1 = cut_at(pad, 1400);
+    printf("cutoff: pop 0 from %d Hz to %d at 0.5 s; pop 100 from %d Hz to %d at 2 s\n", p0, p1, s0, s1);
+    assert(p1 < p0 / 4 && "pop 0 opens bright and closes");
+    assert(s1 > s0 * 2 && "pop 100 opens slowly");
+    {
+        int hit[8] = {0, 100, 60, 0, 0, 0, 0, 100};
+        sd_render(1, hit, step_of(220), SD_FRESH | SD_BEGINS, out, 10 << 24);
+        int soft_cut = sd_voices[1].cut >> 5, soft_bloop = sd_voices[1].bloop, soft_fizz = sd_voices[1].fizz;
+        sd_render(1, hit, step_of(220), SD_FRESH | SD_BEGINS, out, 127 << 24);
+        printf("velocity 10 vs 127: cutoff %d vs %d Hz, drop %d vs %d cents, fizz %d vs %d\n", soft_cut, sd_voices[1].cut >> 5,
+               soft_bloop >> 8, sd_voices[1].bloop >> 8, soft_fizz, sd_voices[1].fizz);
+        assert((sd_voices[1].cut >> 5) > soft_cut && sd_voices[1].bloop > soft_bloop && sd_voices[1].fizz > soft_fizz && "a harder note is brighter");
+    }
+
+    for (int x = -70000; x <= 70000; x += 7) {
+        int y = sd_soft15(x), z = sd_soft15(x + 7);
+        assert(y >= -32767 && y <= 32767 && z >= y && "the soft limit stays in range and never turns back");
+        if (x > -24576 && x < 24576) assert(y == x && "below 3/4 of full scale nothing changes");
+    }
+    puts("the soft limit is straight below 3/4 of full scale and reaches it smoothly");
 
     {
         sd_u32 st = step_of(440);
@@ -146,6 +157,7 @@ int main() {
         int v[8] = {0, 0, 70, 100, 0, 0, 0, 0}, prev = 0;
         double worst = 0, before = 0, after = 0, lb = 0, la = 0;
         sd_render(2, v, step_of(220), SD_FRESH | SD_BEGINS, out);
+        prev = out[2 * SD_FRAMES - 2];
         for (int b = 1; b < 1500; ++b) {
             sweep_flavour(v, b);
             sd_render(2, v, step_of(220), 0, out);

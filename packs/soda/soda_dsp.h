@@ -28,8 +28,8 @@ static const int SD_DAMP[101] = {
     3151, 3127, 3103, 3080, 3057, 3034, 3012, 2990, 2968, 2947, 2926, 2905, 2885, 2864, 2844, 2825,
     2805, 2786, 2768, 2749, 2731};
 
-// for pop 0..100: a block's step toward the filter's and the level's settled values (Q16), the attack in blocks and
-// the level's rise per block of it (Q15)
+// for pop 0..100: a block's step toward the filter's settled cutoff (Q16), and how many blocks it holds its opening
+// cutoff first
 static const int SD_KF[101] = {
     1952, 1725, 1546, 1400, 1280, 1178, 1092, 1017, 952, 894, 844, 798, 758, 721, 688, 657,
     629, 604, 580, 558, 538, 519, 502, 485, 470, 456, 442, 429, 417, 406, 395, 385,
@@ -38,14 +38,6 @@ static const int SD_KF[101] = {
     208, 205, 202, 199, 197, 194, 191, 189, 187, 184, 182, 180, 178, 176, 174, 172,
     170, 168, 166, 164, 162, 160, 159, 157, 155, 154, 152, 151, 149, 148, 146, 145,
     143, 142, 141, 139, 138};
-static const int SD_KA[101] = {
-    2335, 2065, 1851, 1677, 1532, 1411, 1308, 1218, 1140, 1072, 1011, 957, 908, 864, 824, 788,
-    754, 724, 696, 669, 645, 623, 602, 582, 564, 546, 530, 515, 500, 487, 474, 462,
-    450, 439, 428, 418, 409, 400, 391, 382, 374, 367, 359, 352, 345, 339, 332, 326,
-    321, 315, 309, 304, 299, 294, 289, 285, 280, 276, 272, 268, 264, 260, 256, 252,
-    249, 246, 242, 239, 236, 233, 230, 227, 224, 221, 218, 216, 213, 211, 208, 206,
-    203, 201, 199, 197, 195, 193, 190, 188, 186, 185, 183, 181, 179, 177, 175, 174,
-    172, 170, 169, 167, 166};
 static const int SD_ATK[101] = {
     2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6,
     6, 7, 8, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -54,15 +46,6 @@ static const int SD_ATK[101] = {
     73, 75, 77, 79, 82, 84, 86, 89, 91, 94, 96, 99, 102, 104, 107, 110,
     112, 115, 118, 121, 124, 127, 129, 132, 135, 139, 142, 145, 148, 151, 154, 158,
     161, 164, 168, 171, 174};
-static const int SD_AINC[101] = {
-    16384, 16384, 16384, 16384, 16384, 16384, 10923, 10923, 10923, 10923, 8192, 8192, 6554, 6554, 6554, 5461,
-    5461, 4681, 4096, 4096, 3641, 3277, 3277, 2979, 2731, 2521, 2341, 2185, 2048, 1928, 1820, 1725,
-    1638, 1560, 1489, 1425, 1365, 1260, 1214, 1170, 1092, 1057, 1024, 964, 936, 886, 840, 819,
-    780, 762, 728, 697, 669, 655, 630, 607, 585, 565, 546, 529, 512, 496, 482, 468,
-    449, 437, 426, 415, 400, 390, 381, 368, 360, 349, 341, 331, 321, 315, 306, 298,
-    293, 285, 278, 271, 264, 258, 254, 248, 243, 236, 231, 226, 221, 217, 213, 207,
-    204, 200, 195, 192, 188};
-
 // for bloop 0..100: how much of the note's opening pitch drop is left after each block (Q16), falling to a cent in 60 ms
 static const int SD_BLOOPK[101] = {
     0, 61713, 60687, 60095, 59678, 59357, 59096, 58876, 58686, 58519, 58370, 58236, 58113, 58001, 57897, 57800,
@@ -102,7 +85,7 @@ static const sd_u32 SD_IMAX = 585913093u, SD_IMIN = 78121746u;
 
 struct SdVoice {
     sd_u32 sq[4], saw[2], car, mod, sub, vib, seed, sounding, age;
-    int w[3], cut, amp, bell, bloop, fizz, noise_lp;
+    int w[3], cut, amp, bell, bloop, fizz, noise_lp;   // cut in 32nds of a hertz
     int soft[4], svf[4], last[2];
 };
 
@@ -116,6 +99,14 @@ static SdVoice sd_voices[SD_VOICES];
 static volatile sd_u32 sd_heard, sd_held, sd_struck, sd_period;
 
 static inline int sd_clamp15(int v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
+
+// Full scale reached softly: straight to 3/4 of it, then a curve that meets it, flat, at 5/4.
+static inline int sd_soft15(int v) {
+    int a = v < 0 ? -v : v;
+    if (a > 24576) a = a >= 40960 ? 32767 : 24576 + (a - 24576) - (((a - 24576) * (a - 24576)) >> 15);
+    if (a > 32767) a = 32767;
+    return v < 0 ? -a : a;
+}
 static inline int sd_pick(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
 
 static inline int sd_sine(sd_u32 phase) {
@@ -232,7 +223,8 @@ static inline void sd_weights(int flavour, int* w) {
 
 static inline int sd_base_cut(int sweet) { return 300 + ((sweet * sweet * 58982) >> 16); }
 
-static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events, int* out) {
+// `velocity` is the unit's, MIDI's 0 to 127 in its top byte: a softer note opens darker, drops less and fizzes less.
+static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events, int* out, int velocity = 127 << 24) {
     if (voice >= (sd_u32)SD_VOICES) voice = 0;
     SdVoice* v = &sd_voices[voice];
     int flavour = sd_pick(value[SD_FLAVOUR], 0, 100), bloop = sd_pick(value[SD_BLOOP], 0, 100);
@@ -260,12 +252,13 @@ static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events
         }
         v->car = v->mod = v->sub = v->vib = 0;
         for (int j = 0; j < 3; ++j) v->w[j] = target[j];
-        int top = (base * (2560 - pop * 10)) >> 10;
-        v->cut = top < 16000 ? top : 16000;
+        int hard = sd_pick((int)((sd_u32)velocity >> 24), 0, 127), lift = 516 + hard * 4;   // Q10: the hardest as the sounds were made, the softest half
+        int top = (((base * (2560 - pop * 22)) >> 10) * lift) >> 10;
+        v->cut = (top < 16000 ? top : 16000) << 5;
         v->amp = 0;
         v->bell = 32768;
-        v->bloop = bloop * 12 * 256;
-        v->fizz = fizz * 115;
+        v->bloop = ((bloop * 12 * lift) >> 10) * 256;
+        v->fizz = (fizz * 115 * lift) >> 10;
         v->noise_lp = 0;
         for (int j = 0; j < 4; ++j) v->soft[j] = v->svf[j] = 0;
         v->last[0] = v->last[1] = 0;
@@ -345,17 +338,16 @@ static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events
     v->bell = (v->bell * SD_BELLK) >> 15;
 
     int settled = (base * (358 + pop * 6)) >> 10;
-    if (v->age >= (sd_u32)SD_ATK[pop]) v->cut += ((settled - v->cut) * SD_KF[pop]) >> 16;
-    int cut = v->cut < 14000 ? (v->cut > 30 ? v->cut : 30) : 14000;
+    if (v->age >= (sd_u32)SD_ATK[pop]) v->cut += ((settled * 32 - v->cut) * SD_KF[pop]) >> 16;
+    int cut = v->cut >> 5;
+    cut = cut < 14000 ? (cut > 30 ? cut : 30) : 14000;
     int f = sd_sine((sd_u32)cut * (sd_u32)SD_FCQ);
     int left[3] = {v->svf[0], v->svf[1], SD_DAMP[sweet]}, right[3] = {v->svf[2], v->svf[3], SD_DAMP[sweet]};
     sd_svf_run(out, f, left);
     sd_svf_run(out + 1, f, right);
     v->svf[0] = left[0]; v->svf[1] = left[1]; v->svf[2] = right[0]; v->svf[3] = right[1];
 
-    int amp0 = v->amp, amp1;
-    if (v->age < (sd_u32)SD_ATK[pop]) amp1 = amp0 + SD_AINC[pop] < 32768 ? amp0 + SD_AINC[pop] : 32768;
-    else amp1 = amp0 + (((pop * 246 - amp0) * SD_KA[pop]) >> 16);
+    int amp0 = v->amp, amp1 = amp0 + 16384 < 32768 ? amp0 + 16384 : 32768;   // two blocks in, so a note starts without a click
     v->amp = amp1;
 
     int sub_g = sub * 197;
@@ -381,8 +373,8 @@ static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events
             l += h;
             r += h;
         }
-        out[2 * k] = (int)((sd_u32)sd_clamp15((l * 5) >> 2) << 16);
-        out[2 * k + 1] = (int)((sd_u32)sd_clamp15((r * 5) >> 2) << 16);
+        out[2 * k] = (int)((sd_u32)sd_soft15(sd_pick((l * 5) >> 2, -65536, 65536)) << 16);
+        out[2 * k + 1] = (int)((sd_u32)sd_soft15(sd_pick((r * 5) >> 2, -65536, 65536)) << 16);
     }
     v->sub = below;
     v->fizz = fz > 4 ? (fz * SD_FIZZK) >> 15 : 0;

@@ -9,7 +9,9 @@ A kawaii synth engine pack for the OP-1 field (Open Field, level 10, OS 1.7.3), 
 | grey | sweet | grey | sub |
 | red | pop | red | fizz |
 
-Flavour fades a soft square into a rounded saw at 50, then into an FM bell at 100, and it follows the knob on held notes. Bloop is a quick pitch drop at the start of each note. Sweet opens the lowpass and raises its resonance. Pop goes from a short pluck to a slow pad. Fizz is a short burst of hiss at the start of each note.
+Flavour fades a soft square into a rounded saw at 50, then into an FM bell at 100, and it follows the knob on held notes. Bloop is a quick pitch drop at the start of each note. Sweet opens the lowpass and raises its resonance. Pop sweeps the lowpass: at 0 it opens bright and snaps shut, a pluck; at 100 it starts dark and opens slowly, a swell. The level is the unit's envelope (the sounds set theirs to match). Fizz is a short burst of hiss at the start of each note.
+
+Velocity shapes the start of each note: a softer note opens darker, drops less and fizzes less, down to half at the softest; the hardest sounds as the sounds were made. A voice that would go past full scale is rounded off rather than cut flat.
 
 Presets: `ramune pluck`, `future bass chord`, `bell lead`, `chip lead`, `soft pad`, `anime opening`, `sparkle keys`, `bubble bass`, `city pop stab`, `dreamy glass`, `game over`, `melon fizz`.
 
@@ -43,4 +45,4 @@ From the repository root (see its README for setup):
 ./build.sh soda
 ```
 
-After a run on the unit, read the `engine: 'soda' this period` log line and set `cycles` in `recipe.json` to the peak plus about 11% (at most 40,000). The last heavy run on a unit peaked at 30,478, so it is 34,000.
+After a run on the unit, read the `engine: 'soda' this period` log line and set `cycles` in `recipe.json` to the peak plus about 11% (at most 40,000). The last heavy run on a unit peaked at 37,137 (soft limiting and velocity added about 2,000 on average), so it is at the most, 40,000.

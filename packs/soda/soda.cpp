@@ -15,7 +15,7 @@ extern "C" void soda_render(const Op1fVoiceBlock* now) {
         return;
     }
     sd_period = now->period;
-    sd_render(now->voice, now->values, now->step, now->events, now->out);
+    sd_render(now->voice, now->values, now->step, now->events, now->out, now->velocity);
 }
 
 static volatile u32 shown_where, shown_how;
@@ -38,7 +38,7 @@ static u32 rect_count;
 struct Toss { u32 live, down, bounces, born; int p[3], v[3], ang, spin, aim, frame; };
 
 static struct {
-    u32 asked, stood, refusal_said, ready, whole, sync, tick, last_ms, struck, hit_ms, hits, off, frame, flick_ms, flick, shake;
+    u32 asked, stood, refusal_said, ready, whole, sync, tick, last_ms, struck, hit_ms, hits, off, frame, flick_ms, flick, heard, heard_ms;
     int value[VALUES], neon, pool, panel, lit, flap, shifted, newest, wave;
     u32 beat;
     Toss toss[SD_TOSSES];
@@ -61,7 +61,7 @@ static int find(const char* name) {
 
 // `stem` with up to three numbers behind it, each after an underscore: "seg_2_13".
 static int find_of(const char* stem, int a, int b = -1, int c = -1) {
-    char name[24];
+    char name[28];
     u32 n = 0;
     while (stem[n] && n < 12u) { name[n] = stem[n]; ++n; }
     int nums[3] = {a, b, c};
@@ -305,6 +305,9 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
         page.hit_ms = ms;
     }
     u32 since = ms - page.hit_ms;
+    // Held notes count only while voices are still being rendered: a sound changed under held keys leaves their marks.
+    if (sd_heard != page.heard) { page.heard = sd_heard; page.heard_ms = ms; }
+    u32 held = ms - page.heard_ms < 100u ? sd_held : 0u;
     if (page.hits == 0) since = 100000u;
 
     int neon = ((v[SD_FLAVOUR] * (SD_STEPS - 1) + 50) * 655) >> 16;
@@ -315,7 +318,7 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     }
     if (ms - page.flick_ms > 70u) {
         page.flick_ms = ms;
-        page.flick = v[SD_VIBRATO] > 20 && sd_held && rnd(1024) < (v[SD_VIBRATO] - 20) * 3;
+        page.flick = v[SD_VIBRATO] > 20 && held && rnd(1024) < (v[SD_VIBRATO] - 20) * 3;
     }
     show(idx_glow + neon, !page.flick);
 
@@ -360,7 +363,7 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     u32 beat_ms = (((((period >> 12) * 96u) >> 6) * 1486u) >> 16);
     if (beat_ms < 100u) beat_ms = 100u;
     page.beat = (page.beat + udiv(gone << 12, beat_ms)) & 0xfffu;
-    int awake = sd_held || since < 1500u ? 1024 : 0;
+    int awake = held || since < 1500u ? 1024 : 0;
     page.wave += awake > page.wave ? (int)gone * 4 : -(int)gone * 2;
     page.wave = page.wave < 0 ? 0 : page.wave > 1024 ? 1024 : page.wave;
     int deg = ((((SD_SIN64[(page.beat >> 6) & 63u] * page.wave) >> 10) * (10 + ((v[SD_BLOOP] * 358) >> 10))) >> 10);

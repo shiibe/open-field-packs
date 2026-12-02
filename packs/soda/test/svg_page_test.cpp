@@ -18,7 +18,7 @@ static std::map<void*, std::string> names;
 static std::map<std::string, int> on;
 static std::map<std::string, std::string> texts;
 static int knobs[8] = {20, 45, 55, 30, 25, 35, 30, 25};
-static int missing, asked, rects_this, parts_this, worst_rects, worst_parts, frames_whole, frames_held, refused;
+static int missing, asked, rects_this, parts_this, worst_rects, worst_parts, frames_whole, frames_held;
 static std::set<std::string> named_this;
 static std::map<std::string, long> weight;
 static long cost_now, cost_full;
@@ -153,6 +153,7 @@ int main() {
     unsigned start = ms;
     int tumbled = 0, seen_can = 0, rolled_out = 0, max_y = 0, lit_button = 0, flap_open = 0;
     for (; ms < 12000; ms += 16) {
+        sd_heard = sd_heard + 1u;
         frame(ms);
         for (int f = 0; f < SD_TUMBLE; ++f) {
             std::string n = "toss_0_" + std::to_string(f);
@@ -173,6 +174,12 @@ int main() {
     printf("a note: the can rose to %d cm, left at (%d, %d) px after %u ms; button lit %d, flap opened %d\n",
            max_y / 16, x / 1024, y / 1024, ms - 1500, lit_button, flap_open);
     assert(seen_can && tumbled && rolled_out && lit_button && flap_open && "a note throws a can that tumbles and rolls away");
+    for (unsigned end = ms + 1000; ms < end; ms += 16) { sd_heard = sd_heard + 1u; frame(ms); }
+    assert(page.wave == 1024 && "the cat waves while a held note sounds");
+    for (unsigned end = ms + 1000; ms < end; ms += 16) frame(ms);
+    assert(page.wave == 0 && "a held mark left by a sound no longer rendered does not keep the cat waving");
+    sd_held = 0;
+    puts("the cat waves while held notes sound, and stops when they are no longer rendered");
     assert(y > 200 * 1024 && x < 470 * 1024 && "it leaves by the bottom, not under the lids");
     printf("worst frame: %d rectangles, %d parts; %d frames drawn whole\n", worst_rects, worst_parts, frames_whole);
     if (getenv("TOP")) {

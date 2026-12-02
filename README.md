@@ -1,6 +1,6 @@
 # open-field-packs
 
-Free synths and effects for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3). Each pack's manual and download is on **[the packs site](https://shiibe.github.io/open-field-packs/)**.
+Free synths and effects for the OP-1 field, built on [Open Field](https://github.com/LaP0573/open-field) (OS 1.7.3). Each pack's manual and download is on **[the packs site](https://op1.shibe.moe/)**.
 
 My goal is to create stock-adjacent expansion packs that feel like they could have shipped with the stock firmware, and explore creative sounds and effects for the OP-1 field.
 
@@ -18,7 +18,7 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 ## Install
 
 1. Check the catalog on the [Open Field install page](https://lap0573.github.io/open-field/) first. If the pack is listed there, install it from there and you're done.
-2. Otherwise, download the pack from [the packs site](https://shiibe.github.io/open-field-packs/).
+2. Otherwise, download the pack from [the packs site](https://op1.shibe.moe/).
 3. Open the [Open Field install page](https://lap0573.github.io/open-field/) and plug your OP-1 field in with USB. Click **connect**.
 4. Click **+**, pick the file you downloaded and send it.
 5. Press **T1** on your OP-1 field to say yes.

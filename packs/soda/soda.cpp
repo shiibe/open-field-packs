@@ -39,13 +39,13 @@ struct Toss { u32 live, down, bounces, born; int p[3], v[3], ang, spin, aim, fra
 
 static struct {
     u32 asked, stood, refusal_said, ready, whole, sync, tick, last_ms, struck, hit_ms, hits, off, frame, flick_ms, flick, heard, heard_ms;
-    int value[VALUES], neon, pool, panel, lit, flap, shifted, newest, wave;
+    int value[VALUES], neon, pool, tint, panel, lit, flap, shifted, newest, wave;
     u32 beat;
     Toss toss[SD_TOSSES];
     void* document;
 } page;
 
-static int idx_neon, idx_glow, idx_pool, idx_tint, idx_price, idx_panel, idx_lit, idx_flap, idx_toss, idx_bub, idx_paw;
+static int idx_neon, idx_glow, idx_pool, idx_shine, idx_price, idx_panel, idx_lit, idx_flap, idx_toss, idx_bub, idx_paw;
 static int idx_seg[4], idx_tab[4], idx_num[4], idx_hundred[4], idx_name[4];
 
 static int same(const char* a, const char* b) {
@@ -146,7 +146,7 @@ static void find_parts() {
         part[i].m[0] = Q; part[i].m[3] = Q;
         if (!part[i].node) op1f_log(2, "../src/main/soda.cpp", 1, "soda: the picture has no part %s", SD_PART[i].name);
     }
-    idx_neon = find_of("neon", 0); idx_glow = find_of("glow", 0); idx_pool = find_of("pool", 0); idx_tint = find_of("tint", 0);
+    idx_neon = find_of("neon", 0); idx_glow = find_of("glow", 0); idx_pool = find_of("pool", 0); idx_shine = find_of("shine", 0);
     idx_price = find_of("price", 0); idx_panel = find_of("panel", 0); idx_lit = find_of("lit", 0); idx_flap = find_of("flap", 0);
     idx_toss = find_of("toss", 0, 0); idx_bub = find_of("bub", 0); idx_shelf = find_of("shelf", 0); idx_paw = find("paw");
     for (int i = 0; i < 4; ++i) {
@@ -155,7 +155,7 @@ static void find_parts() {
     }
     if (!op1f_parts_1) op1f_log(2, "../src/main/soda.cpp", 1, "soda: the base cannot redraw parts of a page");
     for (int k = 0; k < SD_TOSSES; ++k) page.toss[k].frame = -1;
-    page.neon = 2; page.pool = 1; page.panel = 1; page.lit = -1; page.flap = 0; page.shifted = 0;
+    page.neon = 2; page.pool = 1; page.tint = SD_STEPS + 2; page.panel = 1; page.lit = -1; page.flap = 0; page.shifted = 0;
     for (int i = 0; i < VALUES; ++i) page.value[i] = -1;
 }
 
@@ -312,9 +312,9 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
 
     int neon = ((v[SD_FLAVOUR] * (SD_STEPS - 1) + 50) * 655) >> 16;
     if (neon != page.neon) {
-        show(idx_neon + page.neon, 0); show(idx_glow + page.neon, 0); show(idx_tint + page.neon, 0); show(idx_price + page.neon, 0);
+        show(idx_neon + page.neon, 0); show(idx_glow + page.neon, 0); show(idx_price + page.neon, 0);
         page.neon = neon;
-        show(idx_neon + neon, 1); show(idx_tint + neon, 1); show(idx_price + neon, 1);
+        show(idx_neon + neon, 1); show(idx_price + neon, 1);
     }
     if (ms - page.flick_ms > 70u) {
         page.flick_ms = ms;
@@ -323,7 +323,9 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     show(idx_glow + neon, !page.flick);
 
     int pool = v[SD_SWEET] < 34 ? 0 : v[SD_SWEET] < 67 ? 1 : 2;
-    if (pool != page.pool) { show(idx_pool + page.pool, 0); show(idx_pool + pool, 1); page.pool = pool; }
+    if (pool != page.pool) { show(idx_shine + page.pool, 0); show(idx_shine + pool, 1); page.pool = pool; }
+    int tint = pool * SD_STEPS + neon;
+    if (tint != page.tint) { show(idx_pool + page.tint, 0); show(idx_pool + tint, 1); page.tint = tint; }
     int panel = pool + (since < 150u && v[SD_POP] > 30 ? 1 : 0) - (page.flick ? 1 : 0);
     panel = panel < 0 ? 0 : panel >= SD_PANELS ? SD_PANELS - 1 : panel;
     if (panel != page.panel) { show(idx_panel + page.panel, 0); show(idx_panel + panel, 1); page.panel = panel; }

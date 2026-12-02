@@ -502,17 +502,16 @@ def markup():
     o = group("bg", path("M0,0 L480,0 L480,224 L0,224z", "#000000"), pad=0, opaque=(0, 0, 480, 224))
     for name, draw in alley_back() + ground_lines(GR, DM):
         o += group(name, draw())
+    lamp = [0.54 + k * 0.185 for k in range(POOLS)]
+    ring = lambda k, i: tuple(round(WARM[c] * (1 - (1 - 0.075 * lamp[k]) ** (i + 1))) for c in range(3))
+    lit = lambda k: mix(LN, 0.35 + 0.35 * lamp[k], (0x55, 0x57, 0x59))
     for k in range(POOLS):
-        L = 0.54 + k * 0.185
-        body = ""
-        for i in range(3):
-            body += path(gpoly(pool_oval(1 - i * 0.28), True), mix(WARM, 1 - (1 - 0.075 * L) ** (i + 1)))
-        body += lit_lines(mix(LN, 0.35 + 0.35 * L, (0x55, 0x57, 0x59)), pool_oval(1))
-        o += group("pool_%d" % k, body, hidden=k != 1, opaque=inscribed([xy([x, 0, z]) for x, z in pool_oval(1)]))
-    for s in range(STEPS):
-        t = NEON[s]
-        body = poly3([[-110, 0, MZ], [110, 0, MZ], [160, 0, -250], [-160, 0, -250]], mix(t, 0.11))
-        o += group("tint_%d" % s, body, hidden=s != 2)
+        a = 0.12 * lamp[k] / lamp[-1]
+        for s in range(STEPS):
+            body = "".join(path(gpoly(pool_oval(1 - i * 0.28), True), mix(NEON[s], a, ring(k, i))) for i in range(3))
+            o += group("pool_%d" % (k * STEPS + s), body, hidden=(k, s) != (1, 2), opaque=inscribed([xy([x, 0, z]) for x, z in pool_oval(1)]))
+    for k in range(POOLS):
+        o += group("shine_%d" % k, lit_lines(lit(k), pool_oval(1)), hidden=k != 1)
     for name, draw in props():
         o += group(name, draw())
     o += group("cat", cat_body())

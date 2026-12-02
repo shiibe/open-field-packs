@@ -211,7 +211,7 @@ int main() {
     knobs[0] = 100;
     frame(ms += 16); frame(ms += 16);
     assert(visible("num_0_100") && !visible("num_0_1_0") && visible("seg_0_19") && "100 shows as 100 with every segment");
-    assert(visible("neon_8") && !visible("neon_2") && visible("tint_8") && visible("price_8") && "flavour moves the neon to its last colour");
+    assert(visible("neon_8") && !visible("neon_2") && visible("pool_17") && !visible("pool_11") && visible("price_8") && "flavour moves the neon to its last colour");
     knobs[0] = 7;
     frame(ms += 16); frame(ms += 16);
     assert(visible("num_0_1_7") && !visible("num_0_0_0") && !visible("num_0_100") && "7 shows one digit");

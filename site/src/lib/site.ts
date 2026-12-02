@@ -1,7 +1,7 @@
 import SwupJsPlugin from '@swup/js-plugin';
-import { waapi } from 'animejs';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
+import { play, settle as still } from '@/lib/motion';
 import Swup from 'swup';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,107 +39,150 @@ const onRing = () => {
 	return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? ink : '#fff';
 };
 let dir = 1;
-const edge = (side: 'left' | 'right', n: number) =>
-	side === 'left' ? `inset(0% 0% 0% ${n}%)` : `inset(0% ${n}% 0% 0%)`;
 const shift = 24;
-const blocks = () =>
-	[...document.querySelectorAll<HTMLElement>('#swup aside > *, #swup aside + div > *')]
-		.map(el => ({ el, top: el.getBoundingClientRect().top }))
-		.filter(({ el, top }) => top < innerHeight && el.getBoundingClientRect().bottom > 0);
+let staged: HTMLElement[] = [];
+let stagedTops: number[] = [];
+
+// The masked wipe: a box slides across while what it holds slides back the other way, so the colour sweeps in like a
+// clip but moves only by transforms. `from` is where the box starts (1: off to the right, -1: off to the left).
+const slide = (
+	box: HTMLElement,
+	inner: HTMLElement,
+	from: number,
+	to: number,
+	opts: { duration: number; ease: string },
+) =>
+	Promise.all([
+		play(
+			box,
+			[
+				{ transform: `translateX(${from * 100}%)` },
+				{ transform: `translateX(${to * 100}%)` },
+			],
+			opts,
+		),
+		play(
+			inner,
+			[
+				{ transform: `translateX(${-from * 100}%)` },
+				{ transform: `translateX(${-to * 100}%)` },
+			],
+			opts,
+		),
+	]);
 
 const out = async (to: string) => {
 	const id = packOf(to);
 	if (!id) {
-		await waapi.animate(page(), {
-			x: '8vw',
-			opacity: 0,
-			duration: 380,
-			ease: 'cubic-bezier(.55,0,1,.45)',
-		});
+		await play(
+			page(),
+			[
+				{ transform: 'translateX(0)', opacity: 1 },
+				{ transform: 'translateX(8vw)', opacity: 0 },
+			],
+			{
+				duration: 380,
+				ease: 'cubic-bezier(.55,0,1,.45)',
+			},
+		);
 		return;
 	}
+	const s = dir > 0 ? 1 : -1;
 	const panel = document.createElement('div');
 	panel.dataset.panel = '';
-	panel.style.cssText = `position:fixed;inset:0;z-index:100;pointer-events:none;background:${ring};clip-path:${edge(dir > 0 ? 'left' : 'right', 100)};display:flex;align-items:flex-end;padding:0 40px 16vh;overflow:hidden;will-change:clip-path`;
+	panel.style.cssText = `position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden;transform:translateX(${s * 100}%)`;
+	const inner = document.createElement('div');
+	inner.style.cssText = `position:absolute;inset:0;background:${ring};display:flex;align-items:flex-end;padding:0 40px 16vh;transform:translateX(${-s * 100}%)`;
 	const title = document.createElement('span');
 	title.textContent = id;
 	title.style.cssText = `display:block;font:700 clamp(64px,14vw,200px)/.85 Allo,system-ui;letter-spacing:-.06em;color:${onRing()};opacity:0`;
-	panel.append(title);
+	inner.append(title);
+	panel.append(inner);
 	document.body.append(panel);
 	await Promise.all([
-		waapi.animate(panel, {
-			clipPath: [edge(dir > 0 ? 'left' : 'right', 100), edge(dir > 0 ? 'left' : 'right', 0)],
-			duration: wipe,
-			ease,
-		}),
-		waapi.animate(title, {
-			x: [`${30 * dir}vw`, '0vw'],
+		slide(panel, inner, s, 0, { duration: wipe, ease }),
+		play(title, [{ transform: `translateX(${30 * dir}vw)` }, { transform: 'translateX(0)' }], {
 			duration: wipe,
 			delay: 100,
 			ease: settle,
 		}),
-		waapi.animate(title, { opacity: [0, 1], duration: wipe * 0.6, delay: 180, ease: 'linear' }),
-		waapi.animate(page(), { x: `${-6 * dir}vw`, duration: wipe, ease }),
+		play(title, [{ opacity: 0 }, { opacity: 1 }], { duration: wipe * 0.6, delay: 180 }),
+		play(page(), [{ transform: 'translateX(0)' }, { transform: `translateX(${-6 * dir}vw)` }], {
+			duration: wipe,
+			ease,
+		}),
 	]);
+};
+
+// The blocks of a manual that will show once the page is at its top are hidden as the page goes in, before it is drawn.
+const stage = () => {
+	const found = [
+		...document.querySelectorAll<HTMLElement>('#swup aside > *, #swup aside + div > *'),
+	]
+		.map(el => ({ el, top: el.getBoundingClientRect().top + scrollY }))
+		.filter(({ top }) => top < innerHeight);
+	staged = found.map(({ el }) => el);
+	stagedTops = found.map(({ top }) => top);
+	for (const block of staged) {
+		block.style.transform = `translateY(${shift}px)`;
+		block.style.opacity = '0';
+	}
 };
 
 const enter = async (to: string) => {
 	const el = page();
 	const panel = document.querySelector<HTMLElement>('[data-panel]');
 	if (panel) {
-		const staged = blocks();
-		const incoming = staged.map(({ el }) => el);
-		const first = Math.min(...staged.map(({ top }) => top));
-		const after = (start: number) => (_: unknown, i: number) =>
-			start + ((staged[i].top - first) / innerHeight) * 360;
-		for (const block of incoming) {
-			block.style.transform = `translateY(${shift}px)`;
-			block.style.opacity = '0';
-		}
+		const incoming = staged;
+		const first = Math.min(...stagedTops);
+		const after = (start: number) => (i: number) =>
+			start + ((stagedTops[i] - first) / innerHeight) * 360;
 		Promise.all([
-			waapi.animate(incoming, {
-				y: [`${shift}px`, '0px'],
-				duration: 900,
-				delay: after(wipe * 0.45),
-				ease: settle,
-			}),
-			waapi.animate(incoming, {
-				opacity: [0, 1],
+			play(
+				incoming,
+				[{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }],
+				{
+					duration: 900,
+					delay: after(wipe * 0.45),
+					ease: settle,
+				},
+			),
+			play(incoming, [{ opacity: 0 }, { opacity: 1 }], {
 				duration: 500,
 				delay: after(wipe * 0.45),
 				ease: 'cubic-bezier(.33,1,.68,1)',
 			}),
-		]).then(() => incoming.forEach(block => block.removeAttribute('style')));
+		]).then(() => {
+			incoming.forEach(block => block.removeAttribute('style'));
+			still(...incoming);
+		});
+		const title = panel.firstElementChild!.firstElementChild!;
+		const s = dir > 0 ? 1 : -1;
 		await Promise.all([
-			waapi.animate(panel, {
-				clipPath: [
-					edge(dir > 0 ? 'right' : 'left', 0),
-					edge(dir > 0 ? 'right' : 'left', 100),
-				],
-				duration: wipe,
-				ease,
-			}),
-			waapi.animate(panel.firstElementChild!, {
-				x: ['0vw', `${-30 * dir}vw`],
-				duration: wipe,
-				ease,
-			}),
-			waapi.animate(panel.firstElementChild!, {
-				opacity: [1, 0],
-				duration: wipe * 0.5,
-				ease: 'linear',
-			}),
+			slide(panel, panel.firstElementChild as HTMLElement, 0, -s, { duration: wipe, ease }),
+			play(
+				title,
+				[{ transform: 'translateX(0)' }, { transform: `translateX(${-30 * dir}vw)` }],
+				{ duration: wipe, ease },
+			),
+			play(title, [{ opacity: 1 }, { opacity: 0 }], { duration: wipe * 0.5 }),
 		]);
 		panel.remove();
 	} else if (!packOf(to)) {
-		await waapi.animate(el, {
-			x: ['-8vw', '0vw'],
-			opacity: [0, 1],
-			duration: 540,
-			ease: settle,
-		});
+		await play(
+			el,
+			[
+				{ transform: 'translateX(-8vw)', opacity: 0 },
+				{ transform: 'translateX(0)', opacity: 1 },
+			],
+			{
+				duration: 540,
+				ease: settle,
+			},
+		);
 	}
 	el.removeAttribute('style');
+	still(el);
 };
 
 const swup = new Swup({
@@ -162,8 +205,8 @@ const swup = new Swup({
 
 swup.hooks.on('content:replace', visit => {
 	if (calm || !visit.animation.animate) return;
-	if (!document.querySelector('[data-panel]') && !packOf(visit.to.url))
-		page().style.cssText = 'transform:translateX(-8vw);opacity:0';
+	if (document.querySelector('[data-panel]')) stage();
+	else if (!packOf(visit.to.url)) page().style.cssText = 'transform:translateX(-8vw);opacity:0';
 });
 swup.hooks.on('visit:start', visit => {
 	lenis?.stop();
@@ -201,7 +244,8 @@ const syncBar = () => {
 	thumb.style.height = `${size}px`;
 	thumb.style.transform = `translateY(${max > 0 ? (span * scrollY) / max : 0}px)`;
 };
-const jump = (y: number) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y));
+const jump = (y: number) =>
+	lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
 addEventListener('scroll', syncBar, { passive: true });
 addEventListener('resize', syncBar);
 new ResizeObserver(syncBar).observe(document.body);

@@ -32,69 +32,72 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	data-lenis-prevent
 	hidden
 	aria-label="Packs"
-	class="fixed inset-x-0 top-0 z-[90] bg-ink text-white transition-[background-color,color] duration-500"
+	class="fixed inset-x-0 top-0 z-[90] overflow-hidden bg-ink text-white transition-[background-color,color] duration-500"
 >
-	<div
-		class={`mx-auto flex max-w-[1200px] items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}
-	>
-		<a href={base} data-menu-home data-menu-text class="no-underline">
-			Expansion Packs
-		</a>
-		<span data-menu-text>
-			<span data-menu-count class="tabular-nums opacity-60"></span>
-		</span>
-	</div>
-	<div
-		data-rail
-		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-9 pr-[calc(100vw-260px)] pb-5 pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] scroll-pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-	>
-		{packs.map(p => (
-			<a
-				href={`${base}manual/${p.id}/`}
-				data-menu-item={p.id}
-				data-ring={p.ring}
-				class="group w-[220px] flex-none snap-start no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
-			>
-				<img
-					src={`${base}${p.data.page}`}
-					width="480"
-					height="224"
-					alt=""
-					draggable="false"
-					class="block aspect-[480/224] w-full rounded-[6px] bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,.18)] transition-transform duration-300 group-hover:-translate-y-1 group-data-active:-translate-y-1"
-				/>
-				<span class={`mt-2.5 flex justify-between ${label}`}>
-					<span>{p.id}</span>
-					<span class="opacity-60">{p.data.kind}</span>
-				</span>
+	<div data-menu-inner>
+		<div
+			class={`mx-auto flex max-w-[1200px] items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}
+		>
+			<a href={base} data-menu-home data-menu-text class="no-underline">
+				Expansion Packs
 			</a>
-		))}
-	</div>
-	<div
-		data-menu-text
-		class={`mx-auto flex max-w-[1200px] gap-6 px-10 pb-7 max-[640px]:px-4 ${label}`}
-	>
-		<button
-			type="button"
-			data-menu-step="-1"
-			class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			<span data-menu-text>
+				<span data-menu-count class="tabular-nums opacity-60"></span>
+			</span>
+		</div>
+		<div
+			data-rail
+			class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-9 pr-[calc(100vw-260px)] pb-5 pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] scroll-pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 		>
-			Prev
-		</button>
-		<button
-			type="button"
-			data-menu-step="1"
-			class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			{packs.map(p => (
+				<a
+					href={`${base}manual/${p.id}/`}
+					data-menu-item={p.id}
+					data-ring={p.ring}
+					class="group w-[220px] flex-none snap-start no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
+				>
+					<img
+						src={`${base}${p.data.page}`}
+						width="480"
+						height="224"
+						alt=""
+						draggable="false"
+						class="block aspect-[480/224] w-full rounded-[6px] bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,.18)] transition-transform duration-300 group-hover:-translate-y-1 group-data-active:-translate-y-1"
+					/>
+					<span class={`mt-2.5 flex justify-between ${label}`}>
+						<span>{p.id}</span>
+						<span class="opacity-60">{p.data.kind}</span>
+					</span>
+				</a>
+			))}
+		</div>
+		<div
+			data-menu-text
+			class={`mx-auto flex max-w-[1200px] gap-6 px-10 pb-7 max-[640px]:px-4 ${label}`}
 		>
-			Next
-		</button>
+			<button
+				type="button"
+				data-menu-step="-1"
+				class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			>
+				Prev
+			</button>
+			<button
+				type="button"
+				data-menu-step="1"
+				class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			>
+				Next
+			</button>
+		</div>
 	</div>
 </nav>
 
 <script>
-	import { waapi } from 'animejs';
+	import { play, settle as still } from '@/lib/motion';
 
 	const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+	const inner = document.querySelector<HTMLElement>('[data-menu-inner]')!;
 	const scrim = document.querySelector<HTMLElement>('[data-menu-scrim]')!;
 	const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
 	const bars = [...toggle.querySelectorAll<HTMLElement>('[data-bar]')];
@@ -222,24 +225,32 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		active = -1;
 		go(at, false);
 		paint(at);
-		waapi.animate(menu, {
-			clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'],
+		still(menu, inner, ...items, ...texts);
+		play(menu, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], {
 			duration: 560,
 			ease,
 		});
-		waapi.animate(items, {
-			y: ['-16px', '0px'],
+		play(inner, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], {
+			duration: 560,
+			ease,
+		});
+		play(items, [{ transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], {
 			duration: 600,
-			delay: (_: unknown, i: number) => 160 + Math.abs(i - at) * 40,
+			delay: i => 160 + Math.abs(i - at) * 40,
 			ease: settle,
 		});
-		waapi.animate(texts, {
-			y: ['-10px', '0px'],
-			opacity: [0, 1],
-			duration: 500,
-			delay: (_: unknown, i: number) => 220 + i * 50,
-			ease: settle,
-		});
+		play(
+			texts,
+			[
+				{ transform: 'translateY(-10px)', opacity: 0 },
+				{ transform: 'translateY(0)', opacity: 1 },
+			],
+			{
+				duration: 500,
+				delay: i => 220 + i * 50,
+				ease: settle,
+			},
+		);
 	};
 	const close = async () => {
 		if (!isOpen()) return;
@@ -252,22 +263,24 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 			toggle.style.scale =
 				'';
 		scrim.hidden = true;
-		const leaving = [...texts, ...items];
-		const fade = waapi.animate(leaving, {
-			y: ['0px', '-10px'],
-			opacity: 0,
+		play(inner, [{ opacity: 1 }, { opacity: 0 }], {
 			duration: 220,
 			ease: 'cubic-bezier(.55,0,1,.45)',
 		});
-		await waapi.animate(menu, {
-			clipPath: ['inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'],
-			duration: 420,
-			delay: 120,
-			ease,
-		});
-		fade.revert();
+		await Promise.all([
+			play(menu, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+				duration: 420,
+				delay: 120,
+				ease,
+			}),
+			play(inner, [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], {
+				duration: 420,
+				delay: 120,
+				ease,
+			}),
+		]);
 		menu.hidden = true;
-		menu.style.clipPath = '';
+		still(menu, inner, ...items, ...texts);
 		document.documentElement.classList.remove('menu-open');
 	};
 	items.forEach((el, i) =>

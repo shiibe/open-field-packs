@@ -11,7 +11,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	data-menu-toggle
 	aria-label="Open the pack menu"
 	aria-expanded="false"
-	class="fixed top-5 right-7 z-[150] grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-white transition-colors duration-500 max-[640px]:top-3 max-[640px]:right-3"
+	class="fixed top-5 right-7 z-[95] grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-white transition-colors duration-500 max-[640px]:top-3 max-[640px]:right-3"
 >
 	<span class="relative block h-3 w-[18px]">
 		<i
@@ -25,47 +25,33 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	</span>
 </button>
 
-<div data-menu-scrim hidden class="fixed inset-0 z-[139]"></div>
+<div data-menu-scrim hidden class="fixed inset-0 z-[89]"></div>
 
 <nav
 	data-menu
 	data-lenis-prevent
 	hidden
 	aria-label="Packs"
-	class="fixed inset-x-0 top-0 z-[140] bg-ink text-white transition-[background-color,color] duration-500"
+	class="fixed inset-x-0 top-0 z-[90] bg-ink text-white transition-[background-color,color] duration-500"
 >
 	<div class={`flex items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}>
-		<a href={base} data-menu-home class="no-underline">
+		<a href={base} data-menu-home data-menu-text class="no-underline">
 			Expansion Packs
 		</a>
-		<span data-menu-count class="tabular-nums opacity-60"></span>
-		<span class="mr-16 ml-auto flex gap-5 max-[640px]:mr-12">
-			<button
-				type="button"
-				data-menu-step="-1"
-				class="cursor-pointer underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
-			>
-				Prev
-			</button>
-			<button
-				type="button"
-				data-menu-step="1"
-				class="cursor-pointer underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
-			>
-				Next
-			</button>
+		<span data-menu-text>
+			<span data-menu-count class="tabular-nums opacity-60"></span>
 		</span>
 	</div>
 	<div
 		data-rail
-		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none px-[calc(50vw-110px)] pt-5 pb-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-5 pr-[calc(100vw-260px)] pb-5 pl-10 scroll-pl-10 max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 	>
 		{packs.map(p => (
 			<a
 				href={`${base}manual/${p.id}/`}
 				data-menu-item={p.id}
 				data-ring={p.ring}
-				class="group w-[220px] flex-none snap-center no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
+				class="group w-[220px] flex-none snap-start no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
 			>
 				<img
 					src={`${base}${p.data.page}`}
@@ -82,6 +68,22 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 			</a>
 		))}
 	</div>
+	<div data-menu-text class={`flex gap-6 px-10 pb-7 max-[640px]:px-4 ${label}`}>
+		<button
+			type="button"
+			data-menu-step="-1"
+			class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+		>
+			Prev
+		</button>
+		<button
+			type="button"
+			data-menu-step="1"
+			class="cursor-pointer uppercase underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+		>
+			Next
+		</button>
+	</div>
 </nav>
 
 <script>
@@ -95,6 +97,8 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	const items = [...document.querySelectorAll<HTMLAnchorElement>('[data-menu-item]')];
 	const ink = '#1c1d1f';
 	const ease = 'cubic-bezier(.76,0,.24,1)';
+	const settle = 'cubic-bezier(.22,1,.36,1)';
+	const texts = [...document.querySelectorAll<HTMLElement>('[data-menu-text]')];
 	const current = () => location.pathname.match(/manual\/([^/]+)\//)?.[1];
 	const isOpen = () => !menu.hidden;
 	const light = (hex: string) => {
@@ -105,15 +109,17 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-step]')];
 	steps.forEach(b => (b.onclick = () => go(active + Number(b.dataset.menuStep))));
 	let active = -1;
-	const middle = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
-	const centred = () => {
-		const mid = rail.scrollLeft + rail.clientWidth / 2;
-		return items.reduce(
+	const start = (el: HTMLElement) =>
+		el.offsetLeft - parseFloat(getComputedStyle(rail).paddingLeft);
+	const centred = () =>
+		items.reduce(
 			(best, el, i) =>
-				Math.abs(middle(el) - mid) < Math.abs(middle(items[best]) - mid) ? i : best,
+				Math.abs(start(el) - rail.scrollLeft) <
+				Math.abs(start(items[best]) - rail.scrollLeft)
+					? i
+					: best,
 			0,
 		);
-	};
 	const paint = (i: number) => {
 		if (i === active) return;
 		active = i;
@@ -136,7 +142,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	const go = (i: number, smooth = true) => {
 		const el = items[Math.max(0, Math.min(items.length - 1, i))];
 		rail.scrollTo({
-			left: middle(el) - rail.clientWidth / 2,
+			left: start(el),
 			behavior: smooth ? 'smooth' : 'auto',
 		});
 	};
@@ -168,6 +174,16 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		setTimeout(() => (rail.style.scrollSnapType = ''), 400);
 	});
 	rail.addEventListener('dragstart', e => e.preventDefault());
+	rail.addEventListener(
+		'click',
+		e => {
+			if (!dragged) return;
+			e.preventDefault();
+			e.stopPropagation();
+			dragged = false;
+		},
+		true,
+	);
 	let pull = 0;
 	let wait = 0;
 	rail.addEventListener(
@@ -208,7 +224,14 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 			y: ['-16px', '0px'],
 			duration: 600,
 			delay: (_: unknown, i: number) => 160 + Math.abs(i - at) * 40,
-			ease: 'cubic-bezier(.22,1,.36,1)',
+			ease: settle,
+		});
+		waapi.animate(texts, {
+			y: ['-10px', '0px'],
+			opacity: [0, 1],
+			duration: 500,
+			delay: (_: unknown, i: number) => 220 + i * 50,
+			ease: settle,
 		});
 	};
 	const close = async () => {
@@ -218,22 +241,27 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		bars.forEach(b => (b.style.transform = ''));
 		toggle.style.backgroundColor = toggle.style.color = '';
 		scrim.hidden = true;
+		const leaving = [...texts, ...items];
+		const fade = waapi.animate(leaving, {
+			y: ['0px', '-10px'],
+			opacity: 0,
+			duration: 220,
+			ease: 'cubic-bezier(.55,0,1,.45)',
+		});
 		await waapi.animate(menu, {
 			clipPath: ['inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'],
 			duration: 420,
+			delay: 120,
 			ease,
 		});
+		fade.revert();
 		menu.hidden = true;
 		menu.style.clipPath = '';
 		document.documentElement.classList.remove('menu-open');
 	};
-	items.forEach(el =>
-		el.addEventListener('click', e => {
-			if (dragged) {
-				e.preventDefault();
-				dragged = false;
-				return;
-			}
+	items.forEach((el, i) =>
+		el.addEventListener('click', () => {
+			paint(i);
 			close();
 		}),
 	);

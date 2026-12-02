@@ -141,6 +141,17 @@ footer { font-size: 11px; }
 /* hover: the cartridge's body lightens a little */
 .pack { transition: background-color .15s ease; }
 .pack:hover { background-color: color-mix(in srgb, var(--tint, #dde6f7) 50%, #fff); }
+/* a small sticky list of the sections, down the left */
+.groups { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 112px; }
+.group { grid-column: 3 / -1; scroll-margin-top: 32px; }
+.type::before { width: calc((100% - 9 * 24px) / 10 + 24px); }
+.toc { grid-column: 1 / 3; grid-row: 1 / span 3; align-self: start; position: sticky; top: 32px; display: grid; gap: 6px; padding-top: 1px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; counter-reset: toc; }
+.toc a { text-decoration: none; color: #8a8a86; }
+.toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero) "\00a0\00a0"; font-variant-numeric: tabular-nums; }
+.toc a:hover, .toc a.on { color: #1c1d1f; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (max-width: 900px) { .toc { display: none; } .group { grid-column: 1 / -1; } .type::before { width: calc((100% - 11 * 24px) / 12 + 24px); } }
+@media (max-width: 640px) { .groups { display: grid; row-gap: 72px; } .type::before { width: 48px; } }
 </style>
 </head>
 <body>
@@ -150,7 +161,8 @@ footer { font-size: 11px; }
   <p class="sub">My goal is to create stock-adjacent expansion packs that feel like they could have shipped with the stock firmware, and explore creative sounds and effects for the OP-1 field.</p>
 
   <div class="groups">
-    <section class="group"><h2 class="type">Synth Engines</h2><div class="cells">
+    <nav class="toc" aria-label="Sections"><a href="#synths">Synths</a><a href="#effects">Effects</a><a href="#sequencers">Sequencers</a></nav>
+    <section class="group" id="synths"><h2 class="type">Synth Engines</h2><div class="cells">
       <article class="pack" id="hypersaw">
         <div class="ridges"></div>
         <div class="label">
@@ -162,7 +174,7 @@ footer { font-size: 11px; }
         <div class="bottom"><div class="info"><span>synth · v1 · 34.7 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/hypersaw.pack" download>Download</a></div>
       </article>
     </div></section>
-    <section class="group"><h2 class="type">Effects</h2><div class="cells">
+    <section class="group" id="effects"><h2 class="type">Effects</h2><div class="cells">
       <article class="pack" id="flamingo">
         <div class="ridges"></div>
         <div class="label">
@@ -214,7 +226,7 @@ footer { font-size: 11px; }
         <div class="bottom"><div class="info"><span>effect · v1 · 120.8 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/smash.pack" download>Download</a></div>
       </article>
     </div></section>
-    <section class="group"><h2 class="type">Sequencers</h2><div class="cells">
+    <section class="group" id="sequencers"><h2 class="type">Sequencers</h2><div class="cells">
       <article class="pack" id="roll">
         <div class="ridges"></div>
         <div class="label">
@@ -349,6 +361,15 @@ document.querySelectorAll(".pack").forEach((c, i) => {
   c.querySelector(".log-btn").addEventListener("click", (e) => { e.stopPropagation(); openPack(c.id, true, e.currentTarget); });
   c.addEventListener("click", (e) => { if (!e.target.closest("a")) openPack(c.id); });
 });
+</script>
+<script>
+{
+  const links = [...document.querySelectorAll(".toc a")];
+  const seen = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle("on", a.hash === "#" + e.target.id);
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  document.querySelectorAll(".group").forEach(g => seen.observe(g));
+}
 </script>
 </body>
 </html>

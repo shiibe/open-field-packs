@@ -150,6 +150,8 @@ footer { font-size: 11px; }
 .toc a::before { counter-increment: toc; content: counter(toc, decimal-leading-zero) "\00a0\00a0"; font-variant-numeric: tabular-nums; }
 .toc a:hover, .toc a.on { color: #1c1d1f; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (max-width: 1100px) { .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fw { white-space: nowrap; }
 @media (max-width: 900px) { .toc { display: none; } .group { grid-column: 1 / -1; } .type::before { width: calc((100% - 11 * 24px) / 12 + 24px); } }
 @media (max-width: 640px) { .groups { display: grid; row-gap: 72px; } .type::before { width: 48px; } }
 </style>

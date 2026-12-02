@@ -34,7 +34,7 @@ export const getPacks = async (): Promise<Pack[]> => {
 		const recipe = JSON.parse(
 			fs.readFileSync(path.join(ROOT, 'packs', entry.id, 'recipe.json'), 'utf8'),
 		);
-		const bytes = fs.statSync(path.join(ROOT, 'docs/packs', `${entry.id}.pack`)).size;
+		const bytes = fs.statSync(path.join(ROOT, 'site/public/packs', `${entry.id}.pack`)).size;
 		return {
 			...entry,
 			version: recipe.version,

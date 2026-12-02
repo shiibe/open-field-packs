@@ -16,5 +16,5 @@ for name in $names; do
         python3 -I tools/pack_build.py pictures --recipe "../packs/$name/recipe.json" --out "../packs/$name/${name}_pictures.s" > /dev/null
     fi
     python3 -I tools/pack_build.py build3 --recipe "../packs/$name/recipe.json" --profile profiles/op1f-1.7.3.json --out "../out/$name.pack" | tail -1 | cut -c1-120
-    mkdir -p "$root/docs/packs" && cp "$root/out/$name.pack" "$root/docs/packs/"
+    mkdir -p "$root/site/public/packs" && cp "$root/out/$name.pack" "$root/site/public/packs/"
 done

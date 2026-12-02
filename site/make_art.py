@@ -1,5 +1,5 @@
-"""Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
-lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), docs/smash.svg (the smash T3 page with its knobs only), and docs/favicon.svg, a cartridge for the site's tab.
+"""Writes site/public/footage.svg, the footage T3 page at its default values (without them, as pump's); site/public/pump.svg, the pump T3 page mid-duck; site/public/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
+lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), site/public/smash.svg (the smash T3 page with its knobs only), and site/public/favicon.svg, a cartridge for the site's tab.
 The site reads each pack's version and size itself. Run from the repository root after ./build.sh: python3 -I site/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
 import os
@@ -66,7 +66,7 @@ tile = ('<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
 open(os.path.join(root, "thumbs/hypersaw.svg"), "w").write(
     '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="16.25 39.1 73.5 58.8">' + tile + "</svg>\n")
 print("wrote thumbs/hypersaw.svg")
-open(os.path.join(root, "docs/favicon.svg"), "w").write(                         # the site's tab: one of its cartridges, in the first card's red
+open(os.path.join(root, "site/public/favicon.svg"), "w").write(                         # the site's tab: one of its cartridges, in the first card's red
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
     '<path d="M5,3.5 Q5,1.5 7,1.5 H25 Q27,1.5 27,3.5 V25 Q27,27 25,27 H7 Q5,27 5,25Z" fill="#fbe0dc" stroke="#e0312b" stroke-width="2.4" stroke-linejoin="round"/>'
     '<path d="M10,7 H22" stroke="#e0312b" stroke-width="2" stroke-linecap="round"/>'
@@ -74,14 +74,14 @@ open(os.path.join(root, "docs/favicon.svg"), "w").write(                        
     '<rect x="10.5" y="13.5" width="11" height="5" rx="0.6" fill="#1c1d1f"/>'
     '<path d="M10,27 V30.5 H22 V27" fill="none" stroke="#e0312b" stroke-width="1.6" stroke-linejoin="round"/>'
     '<path d="M12.5,28 V30 M15,28 V30 M17.5,28 V30 M20,28 V30" stroke="#e0312b" stroke-width="1"/></svg>\n')
-print("wrote docs/favicon.svg")
+print("wrote site/public/favicon.svg")
 body = wrap(body, "saw", cls="buzz")
 body = re.sub(r' id="[^"]*"', "", body)
 svg = animated("0 -28 480 224", body,
                ".chain { opacity: 0; animation: chain .3s steps(1) infinite; } @keyframes chain { 0% { opacity: 1; } 16.6% { opacity: 0; } }"
                " .buzz { animation: buzz .12s steps(1) infinite; } @keyframes buzz { 0% { transform: translate(0, 0); } 33% { transform: translate(.6px, -.4px); } 66% { transform: translate(-.4px, .5px); } }")
-open(os.path.join(root, "docs/t1.svg"), "w").write(svg)
-print("wrote docs/t1.svg")
+open(os.path.join(root, "site/public/t1.svg"), "w").write(svg)
+print("wrote site/public/t1.svg")
 
 
 pump = open(os.path.join(root, "packs/pump/pump.svg.make")).read()
@@ -127,8 +127,8 @@ pump_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
              '<circle fill="#E52817" cx="93" cy="72" r="6.5"/></svg>\n')
 open(os.path.join(root, "thumbs/pump.svg"), "w").write(pump_tile)
 print("wrote thumbs/pump.svg")
-open(os.path.join(root, "docs/pump.svg"), "w").write(animated("0 0 480 224", body, pump_css))
-print("wrote docs/pump.svg")
+open(os.path.join(root, "site/public/pump.svg"), "w").write(animated("0 0 480 224", body, pump_css))
+print("wrote site/public/pump.svg")
 
 
 vhs = open(os.path.join(root, "packs/footage/footage.svg.make")).read()
@@ -149,8 +149,8 @@ vhs_css = (".walk { animation: walk 36s linear infinite; animation-delay: -18s; 
            " @keyframes jb { 0% { transform: translate(-4px, 0); } 25% { transform: translate(-6px, 1px); } 50% { transform: translate(-3px, -1px); } 75% { transform: translate(-5px, 0); } }"
            " @keyframes jr { 0% { transform: translate(4px, 0); } 25% { transform: translate(3px, -1px); } 50% { transform: translate(6px, 1px); } 75% { transform: translate(5px, 0); } }"
            " .blink { animation: blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }")
-open(os.path.join(root, "docs/footage.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
-print("wrote docs/footage.svg")
+open(os.path.join(root, "site/public/footage.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
+print("wrote site/public/footage.svg")
 
 
 flamingo = open(os.path.join(root, "packs/flamingo/flamingo.svg.make")).read()
@@ -169,8 +169,8 @@ body = re.sub(r' id="[^"]*"', "", body)
 flamingo_css = (".pose { opacity: 0; animation: pose 1.6s steps(1) infinite; } @keyframes pose { 0% { opacity: 1; } 3.125% { opacity: 0; } }"
                 " .ring { animation: ring 2.4s linear infinite; }"
                 " @keyframes ring { from { transform: translate(246px, 158px) scale(.4, .3); opacity: 1; } to { transform: translate(246px, 158px) scale(2.8, 1.3); opacity: 0; } }")
-open(os.path.join(root, "docs/flamingo.svg"), "w").write(animated("0 0 480 224", body, flamingo_css))
-print("wrote docs/flamingo.svg")
+open(os.path.join(root, "site/public/flamingo.svg"), "w").write(animated("0 0 480 224", body, flamingo_css))
+print("wrote site/public/flamingo.svg")
 
 
 import importlib.util as _iu
@@ -256,8 +256,8 @@ body = re.sub(r' id="[^"]*"', "", body)
 smash_css = (".steam { animation: steam 2.4s cubic-bezier(.2, .7, .4, 1) infinite; }"
              " @keyframes steam { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(3px, -24px); }"
              " 65% { transform: translate(-3px, -38px); } 80% { opacity: 1; } 100% { transform: translate(1px, -46px); opacity: 0; } }" + smash_steps)
-open(os.path.join(root, "docs/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))
-print("wrote docs/smash.svg")
+open(os.path.join(root, "site/public/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))
+print("wrote site/public/smash.svg")
 smash_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
               '<path d="M30,56 H120 C121,33 101,16 75,16 C49,16 29,33 30,56z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
               '<path d="M54,32 L60,30 M73,25 L79,26 M95,31 L100,35 M64,42 L70,41 M86,41 L91,43" stroke="#111111" stroke-width="4" stroke-linecap="round"/>'
@@ -268,8 +268,8 @@ smash_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" 
 open(os.path.join(root, "thumbs/smash.svg"), "w").write(smash_tile)
 print("wrote thumbs/smash.svg")
 for name in ("hypersaw", "pump", "footage", "flamingo", "smash"):                      # the site shows each tile beside its pack's name
-    shutil.copy(os.path.join(root, "thumbs", name + ".svg"), os.path.join(root, "docs/thumbs", name + ".svg"))
-print("copied the tiles to docs/thumbs")
+    shutil.copy(os.path.join(root, "thumbs", name + ".svg"), os.path.join(root, "site/public/thumbs", name + ".svg"))
+print("copied the tiles to site/public/thumbs")
 # laundromat: the shop without its dials; a sound comes in and the washers wake one after another down the row,
 # their drums rocking while their repeat plays, then fall asleep again.
 _spec = _iu.spec_from_file_location("laundromat_picture", os.path.join(root, "packs/laundromat/make_picture.py"))
@@ -328,8 +328,8 @@ while True:
         break
     body = _drop(body, m.group(1))
 body = re.sub(r' id="[^"]*"', "", body)
-open(os.path.join(root, "docs/laundromat.svg"), "w").write(animated("0 0 480 224", body, laundromat_css))
-print("wrote docs/laundromat.svg")
+open(os.path.join(root, "site/public/laundromat.svg"), "w").write(animated("0 0 480 224", body, laundromat_css))
+print("wrote site/public/laundromat.svg")
 # The tile: one washer as the page draws it, in the tiles' thick lines: its top, its panel with a sleeping face, and its
 # door with water, a tee and a sock inside.
 _g = lambda kind, colour, x, y, size, rot: re.sub(r'stroke-width="[\d.]+"', 'stroke-width="2.6"', _lp.garment(kind, colour, x, y, size, rot)).replace('fill="#000000"', 'fill="#FFFFFF"')
@@ -350,7 +350,7 @@ laundromat_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="
                    + '<path d="M103.5,70 V82" stroke="#111111" stroke-width="4.5" stroke-linecap="round"/></svg>\n')
 open(os.path.join(root, "thumbs/laundromat.svg"), "w").write(laundromat_tile)
 print("wrote thumbs/laundromat.svg")
-shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "docs/thumbs/laundromat.svg"))
+shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "site/public/thumbs/laundromat.svg"))
 # roll: its tile is a roll of dough, its last turn unrolled into a strip with notes on it, like a piano roll's.
 import math as _m
 _cx, _cy, _R = 47, 60, 34
@@ -363,7 +363,7 @@ roll_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
              '<circle cx="%d" cy="%d" r="%d" fill="#FFFFFF" stroke="#111111" stroke-width="5"/>' % (_cx, _cy, _R) +
              '<path d="M' + _sp + '" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
 open(os.path.join(root, "thumbs/roll.svg"), "w").write(roll_tile)
-shutil.copy(os.path.join(root, "thumbs/roll.svg"), os.path.join(root, "docs/thumbs/roll.svg"))
+shutil.copy(os.path.join(root, "thumbs/roll.svg"), os.path.join(root, "site/public/thumbs/roll.svg"))
 print("wrote thumbs/roll.svg")
 # roll's page as the unit paints it, with a little pattern on it and the playhead going round; no numbers or names.
 PASTEL = ["#F4A3A3", "#F7BE9E", "#F3DC97", "#DDEBA2", "#AEE5BE", "#A3DED2", "#A9CFF2", "#ADBDEA", "#C3B7F0", "#DCC9F4", "#F2B8DA", "#F4C5CE"]
@@ -407,8 +407,8 @@ body = "".join(rows) + "".join(grid) + "".join(notes)
 body += '<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke="#A9CFF2" stroke-width="1"/>' % (KW + 16 * UP, TOP + (LOW + ROWS - 1 - 67) * RH, 8 * UP, RH)
 body += '<g class="play"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E"/></g>' % (KW, TOP, ROWS * RH)
 body += '<rect x="0" y="%d" width="480" height="1" fill="#26292D"/>' % (TOP + ROWS * RH)
-open(os.path.join(root, "docs/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
-print("wrote docs/roll.svg")
+open(os.path.join(root, "site/public/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
+print("wrote site/public/roll.svg")
 # soda: the alley and the machine without the lids on the right, played: every 0.9 s a note lights a button, opens the
 # drawer and throws a can out, which tumbles end over end through the page's drawings, bounces and rolls toward us out
 # of the picture (the page's own physics, soda.cpp's step_cans, run here at 60 frames a second); the cans on the
@@ -512,8 +512,8 @@ while True:
     body = _drop(body, m.group(1))
 body = re.sub(r' id="[^"]*"', "", body)
 body = '<defs><clipPath id="frame"><rect width="480" height="224"/></clipPath></defs><g clip-path="url(#frame)">' + body + "</g>"
-open(os.path.join(root, "docs/soda.svg"), "w").write(animated("0 0 480 224", body, soda_css))
-print("wrote docs/soda.svg")
+open(os.path.join(root, "site/public/soda.svg"), "w").write(animated("0 0 480 224", body, soda_css))
+print("wrote site/public/soda.svg")
 # The tile: the machine from the front in the tiles' bold lines, its neon ソーダ on a black sign, six cans and the drawer.
 _ks = 0.6
 _kx, _ky = 45 + (60 - 52 * _ks) / 2 - 1 * _ks, 15 + (19 - 16.2 * _ks) / 2 + 0.4 * _ks
@@ -536,5 +536,5 @@ soda_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
              + '<rect x="98.5" y="42" width="6.5" height="14" rx="2.5" fill="none" stroke="#111111" stroke-width="3"/>'
              '<rect x="46" y="88" width="58" height="11" rx="3" fill="none" stroke="#111111" stroke-width="3.5"/></svg>\n')
 open(os.path.join(root, "thumbs/soda.svg"), "w").write(soda_tile)
-shutil.copy(os.path.join(root, "thumbs/soda.svg"), os.path.join(root, "docs/thumbs/soda.svg"))
+shutil.copy(os.path.join(root, "thumbs/soda.svg"), os.path.join(root, "site/public/thumbs/soda.svg"))
 print("wrote thumbs/soda.svg")

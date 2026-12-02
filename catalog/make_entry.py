@@ -59,7 +59,7 @@ def main():
     args = [a for a in sys.argv[1:] if a != "--draft"]
     draft = "--draft" in sys.argv
     name = args[0] if args else "hypersaw"
-    pack, thumb = "docs/packs/%s.pack" % name, "thumbs/%s.png" % name
+    pack, thumb = "site/public/packs/%s.pack" % name, "thumbs/%s.png" % name
     head = header(pack)
     recipe = json.load(open(os.path.join(ROOT, "packs", name, "recipe.json")))
     if head["name"] != name or head["version"] != recipe["version"]:

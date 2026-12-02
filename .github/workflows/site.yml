@@ -3,7 +3,7 @@ name: site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/**, packs/*/recipe.json, .github/workflows/site.yml]
+    paths: [site/**, packs/*/recipe.json, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:

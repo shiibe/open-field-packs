@@ -8,7 +8,7 @@ out/
 .DS_Store
 packs/*/test/hs_test
 packs/*/test/svg_page_test
-!docs/packs/*.pack
+!site/public/packs/*.pack
 packs/*/test/asm_vectors
 packs/*/test/asm_vectors.txt
 packs/*/test/page_test

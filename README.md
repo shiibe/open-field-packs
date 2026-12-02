@@ -6,14 +6,14 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 
 | Pack | Page | What it is |
 | --- | --- | --- |
-| [hypersaw](packs/hypersaw/README.md) | <img src="docs/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *A lumberjack got tired of one blade, so he bolted seven onto his chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets. |
-| [flamingo](packs/flamingo/README.md) | <img src="docs/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.*<br>Flanger that struts, dunks and sings. |
-| [footage](packs/footage/README.md) | <img src="docs/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
-| [laundromat](packs/laundromat/README.md) | <img src="docs/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb. |
-| [pump](packs/pump/README.md) | <img src="docs/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.*<br>Tempo-synced volume pump. |
-| [roll](packs/roll/README.md) | <img src="docs/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer. In beta. |
-| [smash](packs/smash/README.md) | <img src="docs/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts. |
-| [soda](packs/soda/README.md) | <img src="docs/soda.svg" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell. In beta. |
+| [hypersaw](packs/hypersaw/README.md) | <img src="site/public/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *A lumberjack got tired of one blade, so he bolted seven onto his chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets. |
+| [flamingo](packs/flamingo/README.md) | <img src="site/public/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *A flamingo stands on one leg in a quiet pond, swaying its neck back and forth to the music.*<br>Flanger that struts, dunks and sings. |
+| [footage](packs/footage/README.md) | <img src="site/public/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
+| [laundromat](packs/laundromat/README.md) | <img src="site/public/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb. |
+| [pump](packs/pump/README.md) | <img src="site/public/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.*<br>Tempo-synced volume pump. |
+| [roll](packs/roll/README.md) | <img src="site/public/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer. In beta. |
+| [smash](packs/smash/README.md) | <img src="site/public/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts. |
+| [soda](packs/soda/README.md) | <img src="site/public/soda.svg" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell. In beta. |
 
 ## Install
 
@@ -33,7 +33,7 @@ Using custom firmware is not supported by TE. Use at your own risk.
 - `open-field/`: a local clone of Open Field with its Blackfin toolchain (not committed). The build uses its tools and headers.
 - `build.sh`: builds packs into `out/`.
 - `site/`: the download page, in Astro and Tailwind. Each pack's card and manual is a file in `site/src/content/packs/`; the version and size come from the pack's recipe and built file. `site/make_art.py` draws the page art and tiles. A push to `main` builds it and deploys it to GitHub Pages (`.github/workflows/site.yml`).
-- `docs/`: the site's static files: page art, tiles, the font and the built packs. `build.sh` copies each built pack into `docs/packs/`.
+- `site/public/`: the site's static files: page art, tiles, the font and the built packs. `build.sh` copies each built pack into `site/public/packs/`.
 
 Generated files (`*_card.s`, `*_pictures.s`, `*.svg.make`) are not committed; `build.sh` writes them on every build.
 
@@ -81,7 +81,7 @@ If a pack stops the unit from starting, hold **help** while powering on and remo
 
 The install page lists packs from Open Field's catalog and installs them over USB with a confirmation on T1 (`open-field/docs/catalog.md`). For each release:
 
-1. Test the build on a unit, then `./build.sh <name>`, and commit and push `docs/packs/<name>.pack` and `thumbs/<name>.png` (a transparent 5:4 PNG under 100 KB).
+1. Test the build on a unit, then `./build.sh <name>`, and commit and push `site/public/packs/<name>.pack` and `thumbs/<name>.png` (a transparent 5:4 PNG under 100 KB).
 2. Add the pack's categories and catalog description to `FACTS` in `catalog/make_entry.py`, then write the entry from the pushed commit:
 
 ```bash
@@ -91,7 +91,7 @@ python3 -I catalog/make_entry.py <name>
 3. Check it with Open Field's own tool (copy it in, check, take it out again):
 
 ```bash
-cp catalog/<name>.json open-field/catalog/packs/ && (cd open-field && python3 -I tools/catalog_check.py --files ../docs/packs); rm open-field/catalog/packs/<name>.json
+cp catalog/<name>.json open-field/catalog/packs/ && (cd open-field && python3 -I tools/catalog_check.py --files ../site/public/packs); rm open-field/catalog/packs/<name>.json
 ```
 
 4. Open a pull request to LaP0573/open-field that adds only `catalog/packs/<name>.json`, saying what it does, what was tested on a unit and where the source is. A new version is a pull request that updates `commit`, `sha256`, `bytes` and `version`.
@@ -99,4 +99,4 @@ cp catalog/<name>.json open-field/catalog/packs/ && (cd open-field && python3 -I
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The site's font, Allo, is under its own license in `docs/fonts/OFL.txt`.
+MIT, see [LICENSE](LICENSE). The site's font, Allo, is under its own license in `site/public/fonts/OFL.txt`.

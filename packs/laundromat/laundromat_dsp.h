@@ -247,8 +247,12 @@ static void la_process(la_u32 place, LaState* s, const int* value, la_u32 period
             for (int n = 0; n < LA_MACHINES; ++n) {
                 int back = ((time >> 8) * (n + 1)) >> 10;
                 int h = back < LA_HIST ? s->hist[(s->hat - (la_u32)back) & (LA_HIST - 1)] : 0;
-                int a = ((h >> 5) * pow) >> 15;
-                la_act[place][n] = (unsigned char)(a > 255 ? 255 : a);
+                int x = (h * pow) >> 15, e = 0;
+                while (e < 15 && (x >> (e + 1))) ++e;
+                int lg = e * 16 + ((e >= 4 ? x >> (e - 4) : x << (4 - e)) & 15);
+                // shift: a 42 dB window, -48 dBFS wakes a washer and -6 dBFS fills it
+                int a = x ? ((lg - 112) * 583) >> 8 : 0;
+                la_act[place][n] = (unsigned char)(a < 0 ? 0 : a > 255 ? 255 : a);
                 pow = (pow * fb) >> 15;
             }
         }

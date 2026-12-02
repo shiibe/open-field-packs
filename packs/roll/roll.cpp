@@ -35,6 +35,7 @@ static const unsigned KNOB[KNOBS] = {C(0x3c, 0x60, 0x87), C(0x8a, 0x65, 0x3c), C
 static RoPattern pattern[HOSTS];
 static RoPlayer player[HOSTS];
 static volatile u32 running[HOSTS], ticking;              // the instrument's pattern plays; the tape (or MIDI clock) runs
+static volatile u32 jump[HOSTS];                          // where the page asked the playhead to go, in pulses plus one
 static volatile u32 shown_where, shown_how, reload;
 static volatile int turned[2][KNOBS], clicked[2][KNOBS];  // the knobs' steps and clicks, by layer, since the frame took them
 // Lift lifts the cursor's bar out (shift: the whole pattern), Drop drops it back over the cursor's bar, the scissors split
@@ -64,7 +65,7 @@ extern "C" void roll_tick(const Op1fTick* now) {
     u32 h = now->host;
     if (now->clock == (u32)OP1F_CLOCK_OWN) {              // the tape stopped: the patterns rest
         rest(h);
-        ticking = 0;
+        ticking = jump[h] = 0;
         return;
     }
     if (now->jumped || !ticking) {                        // the tape starts, or set its count back: both from the top
@@ -73,6 +74,8 @@ extern "C" void roll_tick(const Op1fTick* now) {
         ticking = 1;
     }
     if (!running[h]) { rest(h); running[h] = 1; }         // back on this instrument, in its place
+    u32 to = jump[h];
+    if (to) { jump[h] = 0; ro_stop(&player[h], emit, 0); player[h].pos = (int)to - 1; }
     ro_pulse(&player[h], &pattern[h], emit, 0);
     ro_skip(&player[h ^ 1u], &pattern[h ^ 1u]);
 }
@@ -276,10 +279,7 @@ static void edit(u32 h, u32 ms) {
         else if (ro_put(p, st.step, st.len, st.pitch, st.vel) >= 0) reach(p, st.step);
         did(h, DID_CLICK, ms);
     }
-    if (c[1][0]) {                                        // shift blue: the cursor to the playhead, or to the top
-        st.step = running[h] ? play_unit(h) & ~(GRIDS[st.grid] - 1) : 0;
-        follow();
-    }
+    if (c[1][0] && running[h]) jump[h] = (u32)((st.step & ~31) * RO_UNIT) + 1u;   // shift blue: the playhead to the cursor's bar
     if (c[0][1] || c[1][1]) {                             // ochre: the cursor to the next note (shift: the one before)
         int i = ro_next(p, st.step, st.pitch, c[0][1] ? 1 : -1);
         if (i >= 0) { st.step = ro_start(p->note[i]); st.pitch = ro_pitch(p->note[i]); st.follow = 0; follow(); }

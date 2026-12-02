@@ -26,6 +26,38 @@
 		scrollbar-gutter: stable;
 	}
 
+	@supports not selector(::-webkit-scrollbar) {
+		html {
+			scrollbar-width: thin;
+			scrollbar-color: var(--color-ink) transparent;
+		}
+	}
+
+	::-webkit-scrollbar {
+		width: 11px;
+		height: 11px;
+		background: linear-gradient(var(--color-rule), var(--color-rule)) center / 1px calc(100% - 16px) no-repeat;
+	}
+
+	::-webkit-scrollbar:hover {
+		background-size: 7px calc(100% - 16px);
+	}
+
+	::-webkit-scrollbar-track {
+		margin: 8px 0;
+	}
+
+	::-webkit-scrollbar-thumb {
+		border: solid transparent;
+		border-width: 0 5px;
+		background: var(--color-ink) padding-box;
+	}
+
+	::-webkit-scrollbar-thumb:hover,
+	::-webkit-scrollbar-thumb:active {
+		border-width: 0 2px;
+	}
+
 	html.is-changing,
 	html.menu-open {
 		overflow: hidden;

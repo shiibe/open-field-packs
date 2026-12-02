@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const pair = z.tuple([z.string(), z.string()]);
+const knob = z.union([pair, z.tuple([z.string(), z.string(), z.string()])]);
 
 const packs = defineCollection({
 	loader: glob({ pattern: '*.json', base: './src/content/packs' }),
@@ -17,8 +18,8 @@ const packs = defineCollection({
 		story: z.string(),
 		lede: z.string(),
 		where: z.string(),
-		knobs: z.array(pair).length(4),
-		shift: z.array(pair).length(4).optional(),
+		knobs: z.array(knob).length(4),
+		shift: z.array(knob).length(4).optional(),
 		keys: z.array(pair).optional(),
 		changelog: z.array(z.tuple([z.string(), z.array(z.string())])),
 	}),

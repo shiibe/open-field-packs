@@ -9,16 +9,24 @@
 	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns.",
 	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
 	"knobs": [
-		["time", "moves the cursor left and right. Click to add a note, or remove the one there. Shift and click jumps to the playhead."],
-		["pitch", "moves the cursor up and down. Click to jump to the next note, shift and click for the one before."],
-		["length", "how long the note is. Click to make the view follow the playhead, shift and click to double the loop."],
-		["velocity", "how hard it plays. Click to grab the note, shift and click to grab the bar (twice for the whole pattern). Then time and pitch move it, length and velocity change it, and any click puts it down."]
+		["time", "moves the cursor left and right.", "adds a note, or removes the one there."],
+		["pitch", "moves the cursor up and down.", "jumps to the next note."],
+		["length", "how long the note is.", "makes the view follow the playhead."],
+		[
+			"velocity",
+			"how hard it plays.",
+			"grabs the note. Then time and pitch move it, length and velocity change it, and any click puts it down."
+		]
 	],
 	"shift": [
-		["scroll", "moves the view left and right."],
-		["octave", "which octave you see."],
-		["grid", "how far the cursor steps, from 1/32 to 1/4."],
-		["bars", "how long the loop is, 1 to 8 bars."]
+		["scroll", "moves the view left and right.", "jumps to the playhead."],
+		["octave", "which octave you see.", "jumps to the note before."],
+		["grid", "how far the cursor steps, from 1/32 to 1/4.", "doubles the loop."],
+		[
+			"bars",
+			"how long the loop is, 1 to 8 bars.",
+			"grabs the bar, twice for the whole pattern."
+		]
 	],
 	"keys": [
 		["lift", "lifts the bar out. With shift, the whole pattern."],

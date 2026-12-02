@@ -23,39 +23,11 @@
 
 @layer base {
 	html {
-		scrollbar-gutter: stable;
+		scrollbar-width: none;
 	}
 
-	@supports not selector(::-webkit-scrollbar) {
-		html {
-			scrollbar-width: thin;
-			scrollbar-color: var(--color-ink) transparent;
-		}
-	}
-
-	::-webkit-scrollbar {
-		width: 11px;
-		height: 11px;
-		background: linear-gradient(var(--color-rule), var(--color-rule)) center / 1px calc(100% - 16px) no-repeat;
-	}
-
-	::-webkit-scrollbar:hover {
-		background-size: 7px calc(100% - 16px);
-	}
-
-	::-webkit-scrollbar-track {
-		margin: 8px 0;
-	}
-
-	::-webkit-scrollbar-thumb {
-		border: solid transparent;
-		border-width: 0 5px;
-		background: var(--color-ink) padding-box;
-	}
-
-	::-webkit-scrollbar-thumb:hover,
-	::-webkit-scrollbar-thumb:active {
-		border-width: 0 2px;
+	html::-webkit-scrollbar {
+		display: none;
 	}
 
 	html.is-changing,
@@ -77,6 +49,29 @@
 }
 
 @layer components {
+	[data-scrollbar] {
+		@apply fixed top-2 right-0 bottom-2 z-[80] w-[11px] [@media(hover:none)]:hidden;
+		background: linear-gradient(var(--color-rule), var(--color-rule)) center / 1px 100% no-repeat;
+		transition: background-size 0.2s;
+	}
+
+	[data-scrollbar] i {
+		@apply absolute top-0 left-[5px] block w-px bg-ink;
+		transition:
+			left 0.2s,
+			width 0.2s;
+	}
+
+	[data-scrollbar]:hover,
+	[data-scrollbar][data-drag] {
+		background-size: 7px 100%;
+	}
+
+	[data-scrollbar]:hover i,
+	[data-scrollbar][data-drag] i {
+		@apply left-[2px] w-[7px];
+	}
+
 	[data-groups] {
 		counter-reset: sec;
 	}

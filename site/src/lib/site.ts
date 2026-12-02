@@ -187,3 +187,40 @@ swup.hooks.replace('scroll:anchor', (_visit, { hash }) => {
 swup.hooks.on('visit:end', () => lenis?.start());
 swup.hooks.on('page:view', toc);
 toc();
+
+const bar = document.querySelector<HTMLElement>('[data-scrollbar]')!;
+const thumb = bar.firstElementChild as HTMLElement;
+const room = () => {
+	const max = document.documentElement.scrollHeight - innerHeight;
+	const size = Math.max(24, (bar.clientHeight * innerHeight) / (max + innerHeight));
+	return { max, size, span: bar.clientHeight - size };
+};
+const syncBar = () => {
+	const { max, size, span } = room();
+	bar.hidden = max <= 0;
+	thumb.style.height = `${size}px`;
+	thumb.style.transform = `translateY(${max > 0 ? (span * scrollY) / max : 0}px)`;
+};
+const jump = (y: number) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y));
+addEventListener('scroll', syncBar, { passive: true });
+addEventListener('resize', syncBar);
+new ResizeObserver(syncBar).observe(document.body);
+syncBar();
+bar.addEventListener('pointerdown', e => {
+	e.preventDefault();
+	const { max, size, span } = room();
+	const top = bar.getBoundingClientRect().top;
+	if (e.target !== thumb) jump(((e.clientY - top - size / 2) / span) * max);
+	const from = e.clientY;
+	const start = scrollY;
+	bar.setPointerCapture(e.pointerId);
+	bar.dataset.drag = '';
+	const move = (m: PointerEvent) => jump(start + ((m.clientY - from) / span) * max);
+	const up = () => {
+		delete bar.dataset.drag;
+		bar.removeEventListener('pointermove', move);
+	};
+	bar.addEventListener('pointermove', move);
+	bar.addEventListener('pointerup', up, { once: true });
+	bar.addEventListener('pointercancel', up, { once: true });
+});

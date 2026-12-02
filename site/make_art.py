@@ -351,19 +351,17 @@ laundromat_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="
 open(os.path.join(root, "thumbs/laundromat.svg"), "w").write(laundromat_tile)
 print("wrote thumbs/laundromat.svg")
 shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "docs/thumbs/laundromat.svg"))
-# roll: its tile is a glazed cinnamon roll unrolling into a strip of dough with notes on it, like a piano roll's.
+# roll: its tile is a roll of dough, its last turn unrolled into a strip with notes on it, like a piano roll's.
 import math as _m
-_sp = " L".join("%.1f,%.1f" % (40 + _m.cos(t * 3.2 * 2 * _m.pi) * (2 + t * 22), 64 + _m.sin(t * 3.2 * 2 * _m.pi) * (2 + t * 22)) for t in (i / 90 for i in range(91)))
-_bar = lambda x, y, w, c: '<rect x="%d" y="%d" width="%d" height="6" rx="3" fill="%s" stroke="#111111" stroke-width="2.3"/>' % (x, y, w, c)
+_cx, _cy, _R = 47, 60, 34
+_end = _m.pi / 2 + 4 * _m.pi
+_sp = " L".join("%.1f,%.1f" % (_cx + _m.cos(_end - (1 - t) * 5 * _m.pi) * (3 + (_R - 11) * t), _cy + _m.sin(_end - (1 - t) * 5 * _m.pi) * (3 + (_R - 11) * t)) for t in (i / 150 for i in range(151)))
+_bar = lambda x0, x1, y, c: '<path d="M%s,%s H%s" stroke="%s" stroke-width="5" stroke-linecap="round"/>' % (x0, y, x1, c)
 roll_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
-             '<path d="M40,36 H132 C136,36 138,38 138,42 V86 C138,90 136,92 132,92 H40z" fill="#F2C27A" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
-             '<path d="M74,46 C90,44 110,47 132,45 M74,64 C92,62 112,66 132,63 M74,82 C90,80 108,83 132,81" fill="none" stroke="#D9A35E" stroke-width="2" stroke-linecap="round"/>'
-             + _bar(76, 50, 18, "#F4A3A3") + _bar(98, 57, 24, "#A9CFF2") + _bar(82, 70, 12, "#F3DC97") + _bar(110, 70, 18, "#AEE5BE") + _bar(96, 41, 12, "#C3B7F0") +
-             '<circle cx="40" cy="64" r="28" fill="#F2C27A" stroke="#111111" stroke-width="5"/>'
-             '<path d="M' + _sp + '" fill="none" stroke="#8A5A2B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
-             '<path d="M13.5,55 A28,28 0 0 1 66.5,55 C66.8,58 65,59.5 63.8,61 C62.5,65.5 58.3,65.5 58.3,61 C58.3,58.5 56,57.5 53.8,58.6 C51.8,59.6 50.6,61 49.9,64 C48.6,71.5 43.2,71.5 43.2,64.2 C43.2,59.8 40.6,58.4 37.4,58.4 C34.4,58.4 33,60.2 32.2,62.8 C31.2,67.2 26.6,67.2 26.6,62.6 C26.6,58.8 24,57.6 20.8,58.4 C17.8,59.2 14.2,58.6 13.5,55z" fill="#FFF8EE" stroke="#111111" stroke-width="2.6" stroke-linejoin="round"/>'
-             '<path d="M22,47 C27,42 33,40 39,40" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>'
-             '<path d="M22,49.6 C27,44.6 33,42.6 39,42.6" fill="none" stroke="#E7DCCB" stroke-width="0.8" stroke-linecap="round"/></svg>\n')
+             '<path d="M47,67 H127 C131,67 133,69 133,73 V88 C133,92 131,94 127,94 H47" fill="#FFFFFF" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
+             + _bar(88, 97, 74, "#F28AA0") + _bar(103, 116, 80.5, "#A9CFF2") + _bar(115, 124, 87, "#F2C14E") + _bar(90, 94, 87, "#AEE5BE") +
+             '<circle cx="%d" cy="%d" r="%d" fill="#FFFFFF" stroke="#111111" stroke-width="5"/>' % (_cx, _cy, _R) +
+             '<path d="M' + _sp + '" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
 open(os.path.join(root, "thumbs/roll.svg"), "w").write(roll_tile)
 shutil.copy(os.path.join(root, "thumbs/roll.svg"), os.path.join(root, "docs/thumbs/roll.svg"))
 print("wrote thumbs/roll.svg")

@@ -1,0 +1,21 @@
+---
+const { colour } = Astro.props;
+
+type Props = { colour: string };
+---
+
+<svg width="76" height="76" viewBox="0 0 94.2 94.2" aria-hidden="true" class="mx-auto block">
+	<rect
+		x="0.5"
+		y="0.5"
+		width="93.2"
+		height="93.2"
+		rx="3.8"
+		fill="#f4f3ee"
+		stroke="#1c1d1f"
+		stroke-width="0.6"
+	></rect>
+	<circle cx="47.1" cy="47.1" r="25.8" fill="none" stroke="#1c1d1f" stroke-width="0.6"></circle>
+	<circle cx="47.1" cy="47.1" r="15.2" fill="none" stroke="#1c1d1f" stroke-width="0.6"></circle>
+	<circle cx="47.1" cy="47.1" r="12.15" fill={colour}></circle>
+</svg>

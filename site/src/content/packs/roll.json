@@ -1,0 +1,31 @@
+{
+	"kind": "sequencer",
+	"page": "roll.svg",
+	"alt": "The roll sequencer page: a piano roll grid of pastel notes with a playhead",
+	"blurb": "Eight-bar piano roll sequencer.",
+	"firmware": "1.7.3",
+	"beta": true,
+	"story": "Knead a melody? Roll one out.",
+	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, and set each one's length and velocity. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns. It's still in beta, so things may change.",
+	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
+	"knobs": [
+		["time", "moves the cursor left and right. Click to add a note, or remove the one there."],
+		["pitch", "moves the cursor up and down."],
+		["length", "how long the note is."],
+		["velocity", "how hard it plays. Click to delete the note."]
+	],
+	"shift": [
+		["scroll", "moves the view left and right."],
+		["octave", "which octave you see."],
+		["grid", "how far the cursor steps, from 1/32 to 1/4."],
+		["bars", "how long the loop is, 1 to 8 bars."]
+	],
+	"keys": [
+		["lift", "lifts the bar out. With shift, the whole pattern."],
+		["drop", "drops it over the bar the cursor is in. Lift and drop right back to copy."],
+		["split", "splits the note at the cursor. With shift, joins it to the next one."],
+		["shift+<", "undo."],
+		["shift+>", "redo."]
+	],
+	"changelog": [["v1", ["First release."]]]
+}

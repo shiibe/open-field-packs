@@ -1,0 +1,19 @@
+---
+import Encoder from '@/components/ui/encoder.astro';
+
+const { knobs } = Astro.props;
+
+type Props = { knobs: [string, string][] };
+
+const COLOURS = ['#1C1D1F', '#D9CBAE', '#A2A4A6', '#F0642A'];
+---
+
+<div class="grid grid-cols-4 border-y border-rule text-center max-[560px]:grid-cols-2">
+	{knobs.map(([name, text], i) => (
+		<div class="border-l border-rule px-2.5 pt-3.5 pb-4 first:border-l-0 max-[560px]:nth-3:border-l-0 max-[560px]:nth-[n+3]:border-t">
+			<Encoder colour={COLOURS[i]} />
+			<b class="mt-2 block text-[16px] font-bold">{name}</b>
+			<small class="mt-1 block text-[13px] leading-[1.4] text-quiet">{text}</small>
+		</div>
+	))}
+</div>

@@ -1,0 +1,14 @@
+---
+const { large = false } = Astro.props;
+
+type Props = { large?: boolean };
+---
+
+<span
+	class:list={[
+		'relative ml-1.5 inline-block rounded-lg bg-ink align-middle font-semibold tracking-[.06em] text-white uppercase',
+		large ? '-top-[3px] px-[7px] py-0.5 text-[10px]' : '-top-px px-1.5 py-px text-[9px]',
+	]}
+>
+	beta
+</span>

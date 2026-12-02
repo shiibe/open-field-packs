@@ -1,7 +1,6 @@
 """Writes docs/footage.svg, the footage T3 page at its default values (without them, as pump's); docs/pump.svg, the pump T3 page mid-duck; docs/t1.svg, the hypersaw T1 page at its default knob settings, thumbs/hypersaw.svg, the catalog tile (the
-lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), docs/smash.svg (the smash T3 page with its knobs only), and docs/favicon.svg, a cartridge for the site's tab;
-and sets the pack's version and size on docs/index.html's card. Run it after copying the built pack to docs/packs.
-Run from the repository root after ./build.sh: python3 -I docs/make_art.py, then make the tile's PNG with
+lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), docs/smash.svg (the smash T3 page with its knobs only), and docs/favicon.svg, a cartridge for the site's tab.
+The site reads each pack's version and size itself. Run from the repository root after ./build.sh: python3 -I site/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
 import os
 import shutil
@@ -83,14 +82,6 @@ svg = animated("0 -28 480 224", body,
                " .buzz { animation: buzz .12s steps(1) infinite; } @keyframes buzz { 0% { transform: translate(0, 0); } 33% { transform: translate(.6px, -.4px); } 66% { transform: translate(-.4px, .5px); } }")
 open(os.path.join(root, "docs/t1.svg"), "w").write(svg)
 print("wrote docs/t1.svg")
-recipe = open(os.path.join(root, "packs/hypersaw/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/hypersaw.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"synth · v\d+ · [\d.]+ KB", "synth · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: the card's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: v%s, %.1f KB" % (version, size))
 
 
 pump = open(os.path.join(root, "packs/pump/pump.svg.make")).read()
@@ -138,14 +129,6 @@ open(os.path.join(root, "thumbs/pump.svg"), "w").write(pump_tile)
 print("wrote thumbs/pump.svg")
 open(os.path.join(root, "docs/pump.svg"), "w").write(animated("0 0 480 224", body, pump_css))
 print("wrote docs/pump.svg")
-recipe = open(os.path.join(root, "packs/pump/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/pump.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/pump.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: pump's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: pump v%s, %.1f KB" % (version, size))
 
 
 vhs = open(os.path.join(root, "packs/footage/footage.svg.make")).read()
@@ -168,14 +151,6 @@ vhs_css = (".walk { animation: walk 36s linear infinite; animation-delay: -18s; 
            " .blink { animation: blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }")
 open(os.path.join(root, "docs/footage.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
 print("wrote docs/footage.svg")
-recipe = open(os.path.join(root, "packs/footage/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/footage.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/footage.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: footage's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: footage v%s, %.1f KB" % (version, size))
 
 
 flamingo = open(os.path.join(root, "packs/flamingo/flamingo.svg.make")).read()
@@ -196,14 +171,6 @@ flamingo_css = (".pose { opacity: 0; animation: pose 1.6s steps(1) infinite; } @
                 " @keyframes ring { from { transform: translate(246px, 158px) scale(.4, .3); opacity: 1; } to { transform: translate(246px, 158px) scale(2.8, 1.3); opacity: 0; } }")
 open(os.path.join(root, "docs/flamingo.svg"), "w").write(animated("0 0 480 224", body, flamingo_css))
 print("wrote docs/flamingo.svg")
-recipe = open(os.path.join(root, "packs/flamingo/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/flamingo.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/flamingo.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: flamingo's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: flamingo v%s, %.1f KB" % (version, size))
 
 
 import importlib.util as _iu
@@ -291,14 +258,6 @@ smash_css = (".steam { animation: steam 2.4s cubic-bezier(.2, .7, .4, 1) infinit
              " 65% { transform: translate(-3px, -38px); } 80% { opacity: 1; } 100% { transform: translate(1px, -46px); opacity: 0; } }" + smash_steps)
 open(os.path.join(root, "docs/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))
 print("wrote docs/smash.svg")
-recipe = open(os.path.join(root, "packs/smash/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/smash.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/smash.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: smash's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: smash v%s, %.1f KB" % (version, size))
 smash_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
               '<path d="M30,56 H120 C121,33 101,16 75,16 C49,16 29,33 30,56z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
               '<path d="M54,32 L60,30 M73,25 L79,26 M95,31 L100,35 M64,42 L70,41 M86,41 L91,43" stroke="#111111" stroke-width="4" stroke-linecap="round"/>'
@@ -371,14 +330,6 @@ while True:
 body = re.sub(r' id="[^"]*"', "", body)
 open(os.path.join(root, "docs/laundromat.svg"), "w").write(animated("0 0 480 224", body, laundromat_css))
 print("wrote docs/laundromat.svg")
-recipe = open(os.path.join(root, "packs/laundromat/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/laundromat.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"effect · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/laundromat.pack\")", "effect · v%s · %.1f KB" % (version, size), page)
-assert found == 1, "docs/index.html: laundromat's version and size line is gone"
-open(os.path.join(root, "docs/index.html"), "w").write(page)
-print("docs/index.html: laundromat v%s, %.1f KB" % (version, size))
 # The tile: one washer as the page draws it, in the tiles' thick lines: its top, its panel with a sleeping face, and its
 # door with water, a tee and a sock inside.
 _g = lambda kind, colour, x, y, size, rot: re.sub(r'stroke-width="[\d.]+"', 'stroke-width="2.6"', _lp.garment(kind, colour, x, y, size, rot)).replace('fill="#000000"', 'fill="#FFFFFF"')
@@ -460,11 +411,3 @@ body += '<g class="play"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E
 body += '<rect x="0" y="%d" width="480" height="1" fill="#26292D"/>' % (TOP + ROWS * RH)
 open(os.path.join(root, "docs/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
 print("wrote docs/roll.svg")
-recipe = open(os.path.join(root, "packs/roll/recipe.json")).read()
-version = re.search(r'"version": (\d+)', recipe).group(1)
-size = os.path.getsize(os.path.join(root, "docs/packs/roll.pack")) / 1000
-page = open(os.path.join(root, "docs/index.html")).read()
-page, found = re.subn(r"sequencer · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/roll.pack\")", "sequencer · v%s · %.1f KB" % (version, size), page)
-if found:
-    open(os.path.join(root, "docs/index.html"), "w").write(page)
-    print("docs/index.html: roll v%s, %.1f KB" % (version, size))

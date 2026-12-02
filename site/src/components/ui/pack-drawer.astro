@@ -1,0 +1,185 @@
+---
+import BetaTag from '@/components/ui/beta-tag.astro';
+import KeyCap from '@/components/ui/key-cap.astro';
+import Knobs from '@/components/ui/knobs.astro';
+import StepIcon from '@/components/ui/step-icon.astro';
+import type { Pack } from '@/lib/packs';
+
+const { pack, changelog = false } = Astro.props;
+
+type Props = { pack: Pack; changelog?: boolean };
+
+const { id, data, version, size, ring } = pack;
+const base = import.meta.env.BASE_URL;
+const page = data.kind === 'synth' ? 'T1' : data.kind === 'sequencer' ? 'seq' : 'T3';
+const track = data.where.match(/press <b>T(\d)<\/b>/)?.[1] ?? page[1];
+const shifted = data.where.includes('<b>shift</b>');
+const install = 'https://lap0573.github.io/open-field/';
+const steps = [
+	`Check the catalog on the <a href="${install}">Open Field install page</a> first. If the pack is listed there, install it from there and you're done.`,
+	'Download the pack.',
+	`Open the <a href="${install}">Open Field install page</a> and plug your OP-1 field in with USB. Click <b>connect</b>.`,
+	'Click <b>+</b>, pick the file you downloaded and send it.',
+	"Press <b>T1</b> on your OP-1 field to say yes. That's it.",
+];
+const icons = [
+	'M10,19 A9,9 0 1,0 28,19 A9,9 0 1,0 10,19 M25.5,25.5 L34,34',
+	'M22,8 V26 M15,19 L22,26 L29,19 M10,30 V35 H34 V30',
+	'M17,8 H27 V20 H17Z M19.5,8 V4.5 M24.5,8 V4.5 M22,20 V27 C22,33 14,32 14,39',
+	'M22,17 V27 M17,22 H27',
+];
+const section = 'border-t border-rule px-6 py-[22px]';
+const heading = 'mb-3 text-[20px] font-semibold tracking-[-.01em]';
+const keyRow = 'flex flex-wrap items-center gap-2.5 text-[15px]';
+---
+
+<dialog
+	data-drawer={id}
+	data-mode={changelog ? 'changelog' : 'manual'}
+	aria-label={`${id} ${changelog ? 'changelog' : 'manual'}`}
+	style={`--ring: ${ring}`}
+	class="m-0 h-dvh max-h-dvh w-[min(720px,100%)] max-w-screen overflow-y-auto rounded-none border-0 bg-drawer p-0 text-ink shadow-[-20px_0_60px_rgba(0,0,0,.25)]"
+>
+	<div class="sticky top-0 z-2 flex items-center justify-between gap-3 border-b border-rule bg-drawer py-3 pr-3 pl-6">
+		<div class="flex items-center gap-3">
+			<img
+				src={`${base}thumbs/${id}.svg`}
+				width="300"
+				height="240"
+				alt=""
+				class="aspect-[300/240] h-auto w-12 flex-none"
+			/>
+			<div>
+				<h2 class="text-[26px] leading-[1.05] font-bold tracking-[-.02em]">
+					{id}
+					{data.beta && <BetaTag large />}
+				</h2>
+				<div class="mt-0.5 text-[13px] text-tag">
+					{data.kind} · {page} · OS {data.firmware} · v{version} · {size}
+				</div>
+			</div>
+		</div>
+		<div class="flex flex-none items-center gap-2.5">
+			<a
+				href={`${base}packs/${id}.pack`}
+				download
+				class="inline-flex min-h-8 items-center rounded-[22px] bg-ink px-3.5 text-[14px] font-semibold tracking-[.06em] text-white uppercase no-underline hover:bg-black"
+			>
+				Download
+			</a>
+			<button
+				type="button"
+				data-close
+				aria-label="Close"
+				autofocus
+				class="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-ink text-[20px] leading-none text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+			>
+				&times;
+			</button>
+		</div>
+	</div>
+	{changelog ? (
+		<div class={section}>
+			<h3 class={heading}>changelog</h3>
+			<ol class="grid gap-3.5">
+				{data.changelog.map(([v, items]) => (
+					<li class="grid grid-cols-[48px_1fr] gap-3.5 text-[15px] max-[560px]:grid-cols-1 max-[560px]:gap-0.5">
+						<b class="text-[15px] font-bold">{v}</b>
+						<ul class="list-disc pl-[18px]">
+							{items.map(item => (
+								<li>{item}</li>
+							))}
+						</ul>
+					</li>
+				))}
+			</ol>
+		</div>
+	) : (
+		<>
+			<div class="grid gap-3.5 px-6 pt-[18px] pb-[22px]">
+				<img
+					src={`${base}${data.page}`}
+					width="480"
+					height="224"
+					alt={data.alt}
+					loading="lazy"
+					class="block h-auto w-full bg-black"
+				/>
+				<p class="my-1 border-l-5 border-(--ring) py-0.5 pl-4 text-[22px] leading-[1.3] font-semibold tracking-[-.01em]">
+					{data.story}
+				</p>
+				<p class="text-lede">{data.lede}</p>
+			</div>
+			<div class={section}>
+				<h3 class={heading}>knobs</h3>
+				<Knobs knobs={data.knobs} />
+				{data.shift && (
+					<>
+						<div class:list={[keyRow, 'mt-5 mb-3 leading-[1.3]']}>
+							<KeyCap label="shift" />
+							<span>
+								Hold <b>shift</b> to control the following:
+							</span>
+						</div>
+						<Knobs knobs={data.shift} />
+					</>
+				)}
+			</div>
+			{data.keys && (
+				<div class={section}>
+					<h3 class={heading}>keys</h3>
+					<div class="grid gap-2.5">
+						{data.keys.map(([key, text]) => (
+							<div class={keyRow}>
+								{key.split('+').map((word, i) => (
+									<>
+										{i > 0 && <b>+</b>}
+										<KeyCap label={word} />
+									</>
+								))}
+								<span>{text}</span>
+							</div>
+						))}
+					</div>
+				</div>
+			)}
+			<div class={section}>
+				<h3 class={heading}>where to find it</h3>
+				<div class={keyRow}>
+					{data.kind === 'sequencer' ? (
+						<KeyCap label="seq" />
+					) : (
+						<>
+							{shifted && (
+								<>
+									<KeyCap label="shift" />
+									<b>+</b>
+								</>
+							)}
+							<KeyCap label={track} big />
+						</>
+					)}
+					<span>
+						then pick <b>{id}</b>
+					</span>
+				</div>
+				<p class="mt-2.5 text-[14px] text-note" set:html={data.where} />
+			</div>
+			<div class={section}>
+				<h3 class={heading}>install</h3>
+				<div class="grid gap-3.5">
+					{steps.map((step, i) => (
+						<div class="grid grid-cols-[44px_1fr] items-center gap-3.5 text-[15px]">
+							{i < icons.length ? (
+								<StepIcon d={icons[i]} rect={i === 3} />
+							) : (
+								<KeyCap label="1" big />
+							)}
+							<span set:html={step} />
+						</div>
+					))}
+				</div>
+			</div>
+		</>
+	)}
+</dialog>

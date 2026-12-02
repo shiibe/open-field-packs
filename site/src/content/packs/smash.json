@@ -1,0 +1,23 @@
+{
+	"kind": "effect",
+	"page": "smash.svg",
+	"alt": "The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below",
+	"blurb": "Three-band compressor that squashes and lifts.",
+	"firmware": "1.7.3",
+	"story": "One burger, smashed flat and stacked high. Order up!",
+	"lede": "A three-band compressor that pushes the loud parts down and pulls the quiet parts up, for that squashed, in-your-face sound. It splits your sound into lows, mids and highs and works on each one on its own. Turn up downward to tame the peaks and upward to bring out the quiet detail, then set how fast it grabs and lets go. Under shift you can rebalance the three bands and blend it back with the dry sound.",
+	"where": "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>smash</b>.",
+	"knobs": [
+		["downward", "how hard the loud parts get pushed down."],
+		["upward", "how far the quiet parts get pulled up."],
+		["attack", "how fast it grabs, from 1 to 100 ms."],
+		["release", "how fast it lets go, from 10 to 500 ms."]
+	],
+	"shift": [
+		["low", "the lows' level, from 12 dB down to 12 dB up."],
+		["mid", "the mids' level, the same way."],
+		["high", "the highs' level, the same way."],
+		["mix", "how much of the effect you hear."]
+	],
+	"changelog": [["v1", ["First release."]]]
+}

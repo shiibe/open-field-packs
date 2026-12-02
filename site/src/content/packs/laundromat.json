@@ -1,0 +1,26 @@
+{
+	"kind": "effect",
+	"page": "laundromat.svg",
+	"alt": "The laundromat T3 page: eight washers in a row with sleepy faces",
+	"blurb": "Delay that washes out into reverb.",
+	"firmware": "1.7.3",
+	"story": "Wash, rinse, repeat. And repeat. And repeat.",
+	"lede": "A delay where each echo comes back a little more washed out than the one before, until the tail turns into a reverb. Set the time on its own or in time with your tempo, how fast the echoes wash out, how long they last and how much wash sits over your sound, which always stays clear underneath. Under shift you can darken or brighten the echoes, add tape wobble, run up to three echoes per beat, and spin it to freeze the tail. It keeps ringing out after you switch it off.",
+	"where": "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>laundromat</b>.",
+	"knobs": [
+		["cycle", "the time between echoes, on its own or in time with your tempo."],
+		["suds", "how fast the echoes wash out into reverb."],
+		["soak", "how long the echoes last. Near the top it starts to ring."],
+		["rinse", "how much of the wash you hear over your sound."]
+	],
+	"shift": [
+		["temp", "darker or brighter echoes."],
+		["wobble", "a slow tape drift on the echoes."],
+		[
+			"load",
+			"small, medium or large: one, two or three echoes per beat. Each click moves one step."
+		],
+		["spin", "freezes the tail so it holds. Turn right for on, left for off."]
+	],
+	"changelog": [["v1", ["First release."]]]
+}

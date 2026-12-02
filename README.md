@@ -31,9 +31,16 @@ Using custom firmware is not supported by TE. Use at your own risk.
 - `packs/<name>/`: one pack each: its recipe, sources, presets and host tests.
 - `open-field/`: a local clone of Open Field with its Blackfin toolchain (not committed). The build uses its tools and headers.
 - `build.sh`: builds packs into `out/`.
-- `docs/`: the download page for GitHub Pages (Settings, Pages, deploy from the `docs` folder). `build.sh` copies each built pack into `docs/packs/`; add a new pack's entry to `docs/index.html` by hand.
+- `site/`: the download page, in Astro and Tailwind. Each pack's card and manual is a file in `site/src/content/packs/`; the version and size come from the pack's recipe and built file. `site/make_art.py` draws the page art and tiles. A push to `main` builds it and deploys it to GitHub Pages (`.github/workflows/site.yml`).
+- `docs/`: the site's static files: page art, tiles, the font and the built packs. `build.sh` copies each built pack into `docs/packs/`.
 
 Generated files (`*_card.s`, `*_pictures.s`, `*.svg.make`) are not committed; `build.sh` writes them on every build.
+
+To work on the site (needs [Bun](https://bun.sh)):
+
+```bash
+cd site && bun install && bun dev
+```
 
 ### Setup
 

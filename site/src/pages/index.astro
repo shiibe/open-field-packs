@@ -1,0 +1,164 @@
+---
+import PackCard from '@/components/ui/pack-card.astro';
+import PackDrawer from '@/components/ui/pack-drawer.astro';
+import Base from '@/layouts/base.astro';
+import { getPacks, GROUPS } from '@/lib/packs';
+
+const packs = await getPacks();
+const groups = GROUPS.map(g => ({ ...g, packs: packs.filter(p => p.data.kind === g.kind) })).filter(
+	g => g.packs.length,
+);
+const install = 'https://lap0573.github.io/open-field/';
+const sub =
+	'col-start-8 col-end-13 mt-1 mb-3.5 text-[12px] leading-[1.55] opacity-75 max-[640px]:mt-4';
+---
+
+<Base>
+	<main class="relative mx-auto grid max-w-[1200px] grid-cols-12 gap-x-6 px-10 pt-20 pb-16 max-[640px]:block max-[640px]:px-4 max-[640px]:pt-12 max-[640px]:pb-10">
+		<header class="col-start-1 col-end-8 row-span-2">
+			<h1 class="max-w-[9ch] text-[40px] leading-[.95] font-semibold tracking-[-.035em]">
+				OP-1 field Expansion Packs
+			</h1>
+			<a
+				href="https://github.com/shiibe/open-field-packs"
+				aria-label="Source on GitHub"
+				title="Source on GitHub"
+				class="absolute top-5 right-7 inline-flex size-11 items-center justify-center rounded-full no-underline hover:bg-ink hover:text-white max-[640px]:top-1 max-[640px]:right-1"
+			>
+				<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true">
+					<path
+						fill="currentColor"
+						d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+					></path>
+				</svg>
+			</a>
+		</header>
+		<p class={sub}>
+			Free synths and effects for the OP-1 field. They need <a href={install}>Open Field</a>{' '}
+			installed first, which lets your field run add-on packs.
+		</p>
+		<p class={sub}>
+			My goal is to create stock-adjacent expansion packs that feel like they could have
+			shipped with the stock firmware, and explore creative sounds and effects for the OP-1
+			field.
+		</p>
+
+		<div
+			data-groups
+			class="col-span-full mt-30 grid grid-cols-12 gap-x-6 gap-y-28 max-[640px]:mt-16 max-[640px]:gap-y-18"
+		>
+			<nav
+				data-toc
+				aria-label="Sections"
+				class="sticky top-8 col-start-1 col-end-3 row-start-1 row-span-3 grid gap-1.5 self-start pt-px text-[11px] tracking-[.06em] uppercase max-[900px]:hidden"
+			>
+				{groups.map(g => (
+					<a
+						href={`#${g.id}`}
+						class="text-muted no-underline hover:text-ink data-active:text-ink"
+					>
+						{g.short}
+					</a>
+				))}
+			</nav>
+			{groups.map(g => (
+				<section
+					id={g.id}
+					data-group
+					class="col-start-3 col-end-13 scroll-mt-8 max-[900px]:col-span-full"
+				>
+					<h2
+						data-group-title
+						class="mb-10 flex border-b border-ink pb-2.5 text-[11px] font-medium tracking-[.06em] uppercase"
+					>
+						{g.title}
+					</h2>
+					<div class="grid grid-cols-3 gap-x-6 gap-y-18 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-12">
+						{g.packs.map(pack => (
+							<PackCard pack={pack} />
+						))}
+					</div>
+				</section>
+			))}
+		</div>
+	</main>
+	<footer class="mx-auto mt-10 grid max-w-[1200px] grid-cols-12 gap-x-6 px-10 pt-[18px] pb-16 text-[11px] text-quiet before:col-span-full before:mb-[18px] before:border-t before:border-ink before:content-[''] max-[640px]:block max-[640px]:px-4 max-[640px]:pb-12">
+		<p class="col-start-1 col-end-7 mb-1.5">
+			Install with the <a href={install}>Open Field</a> install page.
+		</p>
+		<p class="col-start-7 col-end-13 mb-1.5">
+			Using custom firmware is not supported by TE. Use at your own risk.
+		</p>
+		<p class="col-start-7 col-end-13 mb-1.5">
+			Made with{' '}
+			<span class="text-heart" role="img" aria-label="love">
+				&#9829;
+			</span>{' '}
+			by <a href="https://github.com/shiibe">shiibe</a>.
+		</p>
+	</footer>
+	{packs.map(pack => (
+		<>
+			<PackDrawer pack={pack} />
+			<PackDrawer pack={pack} changelog />
+		</>
+	))}
+</Base>
+
+<script>
+	const open = (id: string, mode: 'manual' | 'changelog', from: HTMLElement) => {
+		const drawer = document.querySelector(
+			`dialog[data-drawer="${id}"][data-mode="${mode}"]`,
+		) as HTMLDialogElement;
+		const shut = () => {
+			if (drawer.classList.contains('leaving')) return;
+			if (matchMedia('(prefers-reduced-motion: reduce)').matches) return drawer.close();
+			drawer.classList.add('leaving');
+			drawer.addEventListener('animationend', () => drawer.close(), { once: true });
+		};
+		const close = drawer.querySelector('[data-close]') as HTMLButtonElement;
+		close.onclick = shut;
+		drawer.onclick = e => e.target === drawer && shut();
+		drawer.oncancel = e => {
+			e.preventDefault();
+			shut();
+		};
+		drawer.onclose = () => {
+			drawer.classList.remove('leaving');
+			from.focus();
+		};
+		drawer.showModal();
+	};
+
+	document.querySelectorAll('[data-pack]').forEach(el => {
+		const card = el as HTMLElement;
+		const id = card.dataset.pack as string;
+		const manual = card.querySelector('[data-open-manual]') as HTMLButtonElement;
+		const log = card.querySelector('[data-open-changelog]') as HTMLButtonElement;
+		manual.addEventListener('click', e => {
+			e.stopPropagation();
+			open(id, 'manual', manual);
+		});
+		log.addEventListener('click', e => {
+			e.stopPropagation();
+			open(id, 'changelog', log);
+		});
+		card.addEventListener('click', e => {
+			if ((e.target as HTMLElement).closest('a')) return;
+			open(id, 'manual', manual);
+		});
+	});
+
+	const links = [...document.querySelectorAll('[data-toc] a')] as HTMLAnchorElement[];
+	const seen = new IntersectionObserver(
+		entries => {
+			for (const entry of entries) {
+				if (!entry.isIntersecting) continue;
+				for (const a of links)
+					a.toggleAttribute('data-active', a.hash === `#${entry.target.id}`);
+			}
+		},
+		{ rootMargin: '-30% 0px -60% 0px' },
+	);
+	document.querySelectorAll('[data-group]').forEach(g => seen.observe(g));
+</script>

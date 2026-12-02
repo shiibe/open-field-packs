@@ -1,0 +1,38 @@
+---
+const { label, big = false } = Astro.props;
+
+type Props = { label: string; big?: boolean };
+---
+
+<svg width="44" height="44" viewBox="0 0 47.1 47.1" aria-hidden="true" class="flex-none">
+	<rect
+		x="0.5"
+		y="0.5"
+		width="46.1"
+		height="46.1"
+		rx="3.8"
+		fill="#f4f3ee"
+		stroke="#1c1d1f"
+		stroke-width="0.6"
+	></rect>
+	<circle
+		cx="23.55"
+		cy="23.55"
+		r="15.57"
+		fill="#d3d2cc"
+		stroke="#1c1d1f"
+		stroke-width="0.6"
+	></circle>
+	<g transform="translate(1.55 1.55)">
+		<text
+			x="22"
+			y={big ? 27 : 25}
+			text-anchor="middle"
+			font-family="Allo, system-ui"
+			font-size={big ? 14 : 8}
+			fill="#1c1d1f"
+		>
+			{label}
+		</text>
+	</g>
+</svg>

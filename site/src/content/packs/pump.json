@@ -1,0 +1,17 @@
+{
+	"kind": "effect",
+	"page": "pump.svg",
+	"alt": "The pump T3 page: a sump pump in its pit",
+	"blurb": "Tempo-synced volume pump.",
+	"firmware": "1.7.3",
+	"story": "Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.",
+	"lede": "Makes your sound duck and swell in time with the beat, like it's sidechained to a kick drum that isn't there. Set how far it dips, how often (from once a bar down to every 1/16), and whether it swells back smoothly or snaps. Swing pushes every other dip a little late, and it locks to your tempo, restarting with the tape.",
+	"where": "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>pump</b>.",
+	"knobs": [
+		["depth", "how far the sound dips."],
+		["rate", "how often it dips, from once a bar to every 1/16."],
+		["curve", "a smooth swell back, or a sharp snap."],
+		["swing", "pushes every other dip a little late, for a groovier feel."]
+	],
+	"changelog": [["v1", ["First release."]]]
+}

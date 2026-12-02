@@ -26,7 +26,8 @@
 		scrollbar-gutter: stable;
 	}
 
-	html.is-changing {
+	html.is-changing,
+	html.menu-open {
 		overflow: hidden;
 	}
 

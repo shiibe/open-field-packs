@@ -1,0 +1,250 @@
+---
+import { getPacks } from '@/lib/packs';
+
+const packs = await getPacks();
+const base = import.meta.env.BASE_URL;
+const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
+---
+
+<button
+	type="button"
+	data-menu-toggle
+	aria-label="Open the pack menu"
+	aria-expanded="false"
+	class="fixed top-5 right-7 z-[150] grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-white transition-colors duration-500 max-[640px]:top-3 max-[640px]:right-3"
+>
+	<span class="relative block h-3 w-[18px]">
+		<i
+			data-bar
+			class="absolute top-0 left-0 h-[2px] w-full bg-current transition-transform duration-300"
+		></i>
+		<i
+			data-bar
+			class="absolute bottom-0 left-0 h-[2px] w-full bg-current transition-transform duration-300"
+		></i>
+	</span>
+</button>
+
+<div data-menu-scrim hidden class="fixed inset-0 z-[139]"></div>
+
+<nav
+	data-menu
+	data-lenis-prevent
+	hidden
+	aria-label="Packs"
+	class="fixed inset-x-0 top-0 z-[140] bg-ink text-white transition-[background-color,color] duration-500"
+>
+	<div class={`flex items-center gap-6 px-10 pt-8 max-[640px]:px-4 ${label}`}>
+		<a href={base} data-menu-home class="no-underline">
+			Expansion Packs
+		</a>
+		<span data-menu-count class="tabular-nums opacity-60"></span>
+		<span class="mr-16 ml-auto flex gap-5 max-[640px]:mr-12">
+			<button
+				type="button"
+				data-menu-step="-1"
+				class="cursor-pointer underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			>
+				Prev
+			</button>
+			<button
+				type="button"
+				data-menu-step="1"
+				class="cursor-pointer underline-offset-3 hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-30"
+			>
+				Next
+			</button>
+		</span>
+	</div>
+	<div
+		data-rail
+		class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none px-[calc(50vw-110px)] pt-5 pb-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+	>
+		{packs.map(p => (
+			<a
+				href={`${base}manual/${p.id}/`}
+				data-menu-item={p.id}
+				data-ring={p.ring}
+				class="group w-[220px] flex-none snap-center no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
+			>
+				<img
+					src={`${base}${p.data.page}`}
+					width="480"
+					height="224"
+					alt=""
+					draggable="false"
+					class="block aspect-[480/224] w-full rounded-[6px] bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,.18)] transition-transform duration-300 group-hover:-translate-y-1 group-data-active:-translate-y-1"
+				/>
+				<span class={`mt-2.5 flex justify-between ${label}`}>
+					<span>{p.id}</span>
+					<span class="opacity-60">{p.data.kind}</span>
+				</span>
+			</a>
+		))}
+	</div>
+</nav>
+
+<script>
+	import { waapi } from 'animejs';
+
+	const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+	const scrim = document.querySelector<HTMLElement>('[data-menu-scrim]')!;
+	const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
+	const bars = [...toggle.querySelectorAll<HTMLElement>('[data-bar]')];
+	const rail = document.querySelector<HTMLElement>('[data-rail]')!;
+	const items = [...document.querySelectorAll<HTMLAnchorElement>('[data-menu-item]')];
+	const ink = '#1c1d1f';
+	const ease = 'cubic-bezier(.76,0,.24,1)';
+	const current = () => location.pathname.match(/manual\/([^/]+)\//)?.[1];
+	const isOpen = () => !menu.hidden;
+	const light = (hex: string) => {
+		const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+		return 0.299 * r + 0.587 * g + 0.114 * b > 170;
+	};
+
+	const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-step]')];
+	steps.forEach(b => (b.onclick = () => go(active + Number(b.dataset.menuStep))));
+	let active = -1;
+	const middle = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
+	const centred = () => {
+		const mid = rail.scrollLeft + rail.clientWidth / 2;
+		return items.reduce(
+			(best, el, i) =>
+				Math.abs(middle(el) - mid) < Math.abs(middle(items[best]) - mid) ? i : best,
+			0,
+		);
+	};
+	const paint = (i: number) => {
+		if (i === active) return;
+		active = i;
+		items.forEach((el, j) => el.toggleAttribute('data-active', j === i));
+		const ring = items[i].dataset.ring!;
+		const fg = light(ring) ? ink : '#fff';
+		menu.style.backgroundColor = ring;
+		menu.style.color = fg;
+		toggle.style.backgroundColor = fg;
+		toggle.style.color = ring;
+		steps.forEach(
+			b =>
+				(b.disabled =
+					i + Number(b.dataset.menuStep) < 0 ||
+					i + Number(b.dataset.menuStep) >= items.length),
+		);
+		document.querySelector('[data-menu-count]')!.textContent =
+			`${String(i + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+	};
+	const go = (i: number, smooth = true) => {
+		const el = items[Math.max(0, Math.min(items.length - 1, i))];
+		rail.scrollTo({
+			left: middle(el) - rail.clientWidth / 2,
+			behavior: smooth ? 'smooth' : 'auto',
+		});
+	};
+	rail.addEventListener('scroll', () => paint(centred()));
+	let grab: { x: number; left: number } | null = null;
+	let dragged = false;
+	rail.addEventListener('pointerdown', e => {
+		if (e.pointerType !== 'mouse' || e.button !== 0) return;
+		grab = { x: e.clientX, left: rail.scrollLeft };
+		dragged = false;
+	});
+	addEventListener('pointermove', e => {
+		if (!grab) return;
+		const dx = e.clientX - grab.x;
+		if (!dragged && Math.abs(dx) < 5) return;
+		if (!dragged) {
+			dragged = true;
+			rail.style.scrollSnapType = 'none';
+			rail.style.cursor = 'grabbing';
+		}
+		rail.scrollLeft = grab.left - dx;
+	});
+	addEventListener('pointerup', () => {
+		if (!grab) return;
+		grab = null;
+		if (!dragged) return;
+		rail.style.cursor = '';
+		go(centred());
+		setTimeout(() => (rail.style.scrollSnapType = ''), 400);
+	});
+	rail.addEventListener('dragstart', e => e.preventDefault());
+	let pull = 0;
+	let wait = 0;
+	rail.addEventListener(
+		'wheel',
+		e => {
+			e.preventDefault();
+			const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+			if (performance.now() < wait) return;
+			pull += d;
+			if (Math.abs(pull) < 30) return;
+			go(active + Math.sign(pull));
+			pull = 0;
+			wait = performance.now() + 260;
+		},
+		{ passive: false },
+	);
+
+	const open = () => {
+		menu.hidden = scrim.hidden = false;
+		document.documentElement.classList.add('menu-open');
+		toggle.setAttribute('aria-expanded', 'true');
+		toggle.setAttribute('aria-label', 'Close the pack menu');
+		bars[0].style.transform = 'translateY(5px) rotate(45deg)';
+		bars[1].style.transform = 'translateY(-5px) rotate(-45deg)';
+		const at = Math.max(
+			0,
+			items.findIndex(el => el.dataset.menuItem === current()),
+		);
+		active = -1;
+		go(at, false);
+		paint(at);
+		waapi.animate(menu, {
+			clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'],
+			duration: 560,
+			ease,
+		});
+		waapi.animate(items, {
+			y: ['-16px', '0px'],
+			duration: 600,
+			delay: (_: unknown, i: number) => 160 + Math.abs(i - at) * 40,
+			ease: 'cubic-bezier(.22,1,.36,1)',
+		});
+	};
+	const close = async () => {
+		if (!isOpen()) return;
+		toggle.setAttribute('aria-expanded', 'false');
+		toggle.setAttribute('aria-label', 'Open the pack menu');
+		bars.forEach(b => (b.style.transform = ''));
+		toggle.style.backgroundColor = toggle.style.color = '';
+		scrim.hidden = true;
+		await waapi.animate(menu, {
+			clipPath: ['inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'],
+			duration: 420,
+			ease,
+		});
+		menu.hidden = true;
+		menu.style.clipPath = '';
+		document.documentElement.classList.remove('menu-open');
+	};
+	items.forEach(el =>
+		el.addEventListener('click', e => {
+			if (dragged) {
+				e.preventDefault();
+				dragged = false;
+				return;
+			}
+			close();
+		}),
+	);
+	toggle.onclick = () => (isOpen() ? close() : open());
+	scrim.onclick = close;
+	menu.querySelector('[data-menu-home]')!.addEventListener('click', close);
+
+	addEventListener('keydown', e => {
+		if (!isOpen()) return;
+		if (e.key === 'Escape') return close();
+		if (e.key === 'ArrowRight') go(active + 1);
+		if (e.key === 'ArrowLeft') go(active - 1);
+	});
+</script>

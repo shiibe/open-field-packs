@@ -252,8 +252,13 @@ for i, sx in enumerate(_sp.SLOT_X):
     body = body.replace('<g id="ptr_%d">' % i, '<g transform="translate(%s %s) rotate(%s)">' % (sx + _sp.DIAL_DX, _sp.DIAL_Y, _sp.n(angle)))
 for k in range(3):
     body = body.replace('<g id="steam_%d">' % k, '<g class="steam" style="animation-delay:-%.1fs">' % (k * 0.8))
+_sp.kitchen()
+for k, (tx, ty) in enumerate(_sp.TICKETS):
+    body = body.replace('<g id="ticket_%d">' % k, '<g class="ticket" style="transform-origin:%.1fpx %.1fpx;animation-duration:%.1fs;animation-delay:-%.1fs">' % (tx, ty, (2.6, 2.2, 3.0)[k], k * 0.9))
 body = re.sub(r' id="[^"]*"', "", body)
 smash_css = (".steam { animation: steam 2.4s cubic-bezier(.2, .7, .4, 1) infinite; }"
+             " .ticket { transform-box: view-box; animation: sway ease-in-out infinite alternate; }"
+             " @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }"
              " @keyframes steam { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(3px, -24px); }"
              " 65% { transform: translate(-3px, -38px); } 80% { opacity: 1; } 100% { transform: translate(1px, -46px); opacity: 0; } }" + smash_steps)
 open(os.path.join(root, "site/public/smash.svg"), "w").write(animated("0 0 480 224", body, smash_css))

@@ -3,10 +3,14 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <array>
 #include <map>
+#include <set>
 #include <string>
+#include <vector>
 
 extern "C" const Op1fCard op1f_card_smash = {0};
+extern "C" const unsigned op1f_parts_1 = 1;
 
 static std::string svg;
 static std::map<std::string, int> ids;
@@ -23,8 +27,31 @@ extern "C" void* op1f_node(void*, const char* name) {
     names[&it->second] = name;
     return &it->second;
 }
-extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); ++moves[names[p]]; }
-extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; }
+// Which top-level part each id sits in, the parts changed this frame, and the rectangles named this frame.
+static std::map<std::string, std::string> top_of;
+static std::set<std::string> changed;
+static std::vector<std::array<int, 4>> named_rects;
+static std::map<std::string, long> weight;
+static int asked, frames_whole, frames_held, worst_rects, worst_parts, rects_this, parts_this;
+static long cost_now, cost_full;
+extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); ++moves[names[p]]; changed.insert(top_of[names[p]]); }
+extern "C" void op1f_show(void* p, int on) { if (shown_now.count(names[p]) && shown_now[names[p]] == on) return; shown_now[names[p]] = on; changed.insert(top_of[names[p]]); }
+static int index_of(const std::string& n) { for (int i = 0; i < SM_PARTS; ++i) if (n == SM_PART[i].name) return i; return -1; }
+extern "C" int op1f_page_parts(const Op1fCard*) { ++asked; return 1; }
+extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, void* const* parts, unsigned count) {
+    assert(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= 480 && y + h <= 224);
+    assert(count > 0 && "a rectangle names something");
+    const SmPart& o = SM_PART[index_of(names[parts[0]])];
+    assert(o.ox1 > o.ox0 && o.ox0 <= x && o.oy0 <= y && o.ox1 >= x + w && o.oy1 >= y + h && "each rectangle starts from a part that covers it whole");
+    for (unsigned i = 1; i < count; ++i) assert(index_of(names[parts[i - 1]]) < index_of(names[parts[i]]) && "parts in the document's order");
+    for (unsigned i = 0; i < count; ++i) cost_now += weight[names[parts[i]]];
+    for (int i = 0; i < SM_PARTS; ++i)
+        if (part[i].on && part[i].x1 > x && part[i].x0 < x + w && part[i].y1 > y && part[i].y0 < y + h) cost_full += weight[SM_PART[i].name];
+    named_rects.push_back({x, y, x + w, y + h});
+    ++rects_this;
+    parts_this += (int)count;
+    return 1;
+}
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
@@ -57,8 +84,32 @@ static void play(int blocks, double db) {
         Op1fEffectBlock block = {44, PLACE, SM_FRAMES, l, r, knobs, 1, 0, 0, 1, &state};
         smash_process(&block);
     }
+    Part before[SM_PARTS];
+    memcpy(before, part, sizeof part);
+    changed.clear();
+    named_rects.clear();
+    rects_this = parts_this = 0;
+    int was = asked;
     Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_smash, 0, nullptr};
     smash_frame(&now);
+    if (asked == was) { ++frames_whole; return; }
+    ++frames_held;
+    worst_rects = rects_this > worst_rects ? rects_this : worst_rects;
+    worst_parts = parts_this > worst_parts ? parts_this : worst_parts;
+    // Whatever changed is drawn again where it was and where it is now.
+    for (const std::string& t : changed) {
+        int i = index_of(t);
+        assert(i >= 0);
+        const Part* boxes[2] = {&before[i], &part[i]};
+        for (const Part* b : boxes) {
+            int x0 = b->x0 < 0 ? 0 : b->x0, y0 = b->y0 < 0 ? 0 : b->y0, x1 = b->x1 > 480 ? 480 : b->x1, y1 = b->y1 > 224 ? 224 : b->y1;
+            if (x1 <= x0 || y1 <= y0) continue;
+            int in = 0;
+            for (auto& r : named_rects) in |= r[0] <= x0 && r[1] <= y0 && r[2] >= x1 && r[3] >= y1;
+            if (!in) printf("%s (%d,%d)-(%d,%d) is not drawn again\n", t.c_str(), x0, y0, x1, y1);
+            assert(in && "a changed part is inside a rectangle drawn again");
+        }
+    }
 }
 
 // What a dial's drum shows once it has settled: the digit each column has up, left to right.
@@ -82,6 +133,31 @@ int main() {
     for (size_t at = svg.find("id=\""); at != std::string::npos; at = svg.find("id=\"", at + 4)) {
         size_t end = svg.find('"', at + 4);
         ids[svg.substr(at + 4, end - at - 4)] = 0;
+    }
+    {
+        int depth = 0;
+        std::string top;
+        for (size_t at = svg.find("<g", svg.find("id=\"bg\"") - 6); at != std::string::npos;) {
+            size_t open = svg.find("<g ", at), close = svg.find("</g>", at);
+            if (open != std::string::npos && open < close) {
+                size_t q = svg.find("id=\"", open), end = svg.find('"', q + 4);
+                std::string id = svg.substr(q + 4, end - q - 4);
+                if (depth == 0) { top = id; weight[id] = (long)(svg.find("</g>", end) - end); }
+                top_of[id] = top;
+                ++depth;
+                at = open + 3;
+            } else if (close != std::string::npos) {
+                if (--depth < 0) break;
+                at = close + 4;
+            } else break;
+        }
+        for (int i = 0; i < SM_PARTS; ++i) {
+            size_t a = svg.find("id=\"" + std::string(SM_PART[i].name) + "\"");
+            int d = 0;
+            size_t e = a;
+            do { size_t o = svg.find("<g ", e), c = svg.find("</g>", e); if (o < c) { ++d; e = o + 3; } else { --d; e = c + 4; } } while (d > 0 && e < svg.size());
+            weight[SM_PART[i].name] = (long)(e - a);
+        }
     }
     smash_shown(PLACE, OP1F_SHOWN_UP);
     play(1, -300);
@@ -163,14 +239,27 @@ int main() {
     for (int i = 0; i < 30; ++i) play(1, -300);
     for (int i = 0; i < 10; ++i) play(4, -300);
     int settled = 0;
-    for (auto& [k, v] : moves) if (k.rfind("steam_", 0) != 0) settled += v;
+    for (auto& [k, v] : moves) if (k.rfind("steam_", 0) != 0 && k.rfind("ticket_", 0) != 0) settled += v;
     for (int i = 0; i < 10; ++i) play(4, -300);
     int after = 0;
-    for (auto& [k, v] : moves) if (k.rfind("steam_", 0) != 0) after += v;
-    printf("a still page in silence sends %d moves in 10 frames, beyond the steam's\n", after - settled);
+    for (auto& [k, v] : moves) if (k.rfind("steam_", 0) != 0 && k.rfind("ticket_", 0) != 0) after += v;
+    printf("a still page in silence sends %d moves in 10 frames, beyond the steam's and the tickets'\n", after - settled);
     assert(after == settled && "nothing that has not changed is sent again");
     (void)before;
 
+    {
+        frames_whole = frames_held = worst_rects = worst_parts = 0;
+        cost_now = cost_full = 0;
+        for (int i = 0; i < 120; ++i) play(4, i % 30 < 15 ? -1 : -44);
+        printf("two seconds pumping: %d frames held, %d whole; worst frame %d rectangles, %d parts\n", frames_held, frames_whole, worst_rects, worst_parts);
+        printf("drawn a second: %ld KB of the picture's markup, against %ld KB naming every part from the ground up, and %ld KB drawing it whole\n",
+               cost_now / 2 / 1024, cost_full / 2 / 1024, (long)svg.size() * 60 / 1024);
+        assert(frames_whole == 0 && "the page stays held while it plays");
+        double tilt = 0;
+        for (int i = 0; i < 40; ++i) { play(1, -1); double t = fabs(atan2(mats["ticket_1"][1], mats["ticket_1"][0])) * 180 / M_PI; tilt = t > tilt ? t : tilt; }
+        printf("the tickets swing up to %.1f degrees while the spatula presses\n", tilt);
+        assert(tilt > 2 && tilt < 8 && "the tickets sway, a little");
+    }
     smash_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, -300);
     assert(shown_now["status_off"] && "switched off says so");

@@ -25,17 +25,27 @@ extern "C" void smash_process(const Op1fEffectBlock* now) {
     sm_process(now->place, (SmState*)now->state, now->values, now->fresh, at, now->left, now->right);
 }
 
-static volatile u32 shown_where, shown_how, dirty[3];
+
+enum { AGAIN = 2, RECTS = 64, SWAY_REST = 27, SWAY_PRESS = 80 };
+
+static volatile u32 shown_where, shown_how, dirty_places[3];
 static volatile int shift_ticks[KNOBS];
+
+// Every top-level part of the page: where it is now (whole px), whether it shows, and the matrix it was last given.
+static struct Part { void* node; short x0, y0, x1, y1; unsigned char on; int m[6]; } part[SM_PARTS];
+
+// A rectangle to draw again and for how many more frames: the picture is held in two, so a change is drawn in both.
+static struct Rect { short x0, y0, x1, y1, life; } rects[RECTS];
+static u32 rect_count;
+
 static struct {
-    u32 stood, refusal_said, asked, off, up, read_all, heard, quiet;
+    u32 stood, refusal_said, asked, off, up, read_all, heard, quiet, whole, tick;
     void* document;
-    int pose[4], shown_q8[KNOBS], layer, drum[KNOBS][CELLS][2], rise[WISPS], wisp_on[WISPS];
+    int pose[4], shown_q8[KNOBS], layer, drum[KNOBS][CELLS][2], rise[WISPS], wisp_on[WISPS], sway[SM_TICKETS], swing, press;
 } page;
-static struct {
-    void *patty, *cheese, *tomato, *lettuce, *bun, *cook, *off, *steam[WISPS];
-    void *pose[4][SM_POSES], *ptr[KNOBS], *drum[KNOBS], *name[KNOBS][2], *digit[KNOBS][CELLS][10];
-} part;
+static void *pose_node[4][SM_POSES], *digit_node[KNOBS][CELLS][10];
+static int idx_layer[4], idx_lettuce, idx_cook, idx_off, idx_steam[WISPS], idx_ticket[SM_TICKETS];
+static int idx_ptr[KNOBS], idx_drum[KNOBS], idx_name[KNOBS][2];
 
 extern "C" void smash_shown(unsigned where, unsigned how) OP1F_NAMED("smash_shown");
 extern "C" void smash_shown(unsigned where, unsigned how) {
@@ -63,7 +73,7 @@ extern "C" void smash_changed(unsigned where, unsigned which, unsigned how) OP1F
 extern "C" void smash_changed(unsigned where, unsigned which, unsigned how) {
     (void)how;
     int place = place_of(where, which);
-    if (place >= 0) dirty[place >> 5] = dirty[place >> 5] | (1u << (place & 31));
+    if (place >= 0) dirty_places[place >> 5] = dirty_places[place >> 5] | (1u << (place & 31));
 }
 
 static void read_kept(u32 place) {
@@ -109,32 +119,19 @@ static void write_kept(u32 place) {
     op1f_value_set(&op1f_card_smash, (u32)where, which, KEY, text);
 }
 
-// What each moving part was last told, so a part that has not changed is not sent again (each change redraws the page).
-enum { KEPT = 20 };
-static struct Kept { void* p; int m[6]; } kept[KEPT];
-static u32 kept_count;
-
-static void move(void* p, int a, int b, int c, int d, int e, int f) {
-    if (!p) return;
-    Kept* k = 0;
-    for (u32 i = 0; i < kept_count && !k; ++i)
-        if (kept[i].p == p) k = &kept[i];
-    if (!k && kept_count < (u32)KEPT) { k = &kept[kept_count++]; k->p = p; k->m[0] = 0x7fffffff; }
-    if (k && k->m[0] == a && k->m[1] == b && k->m[2] == c && k->m[3] == d && k->m[4] == e && k->m[5] == f) return;
-    if (k) { k->m[0] = a; k->m[1] = b; k->m[2] = c; k->m[3] = d; k->m[4] = e; k->m[5] = f; }
-    int m[9] = {a, b, 0, c, d, 0, e, f, 1024};
-    op1f_move(p, m);
+static int same(const char* a, const char* b) {
+    while (*a && *a == *b) ++a, ++b;
+    return *a == *b;
 }
 
-static void moved(void* p, int dy) { move(p, Q, 0, 0, Q, 0, dy); }
-
-static void show(void* p, int on) { if (p) op1f_show(p, on); }
-
-static void* node(const char* name) { return op1f_node(page.document, name); }
+static int find(const char* name) {
+    for (int i = 0; i < SM_PARTS; ++i)
+        if (same(SM_PART[i].name, name)) return i;
+    return -1;
+}
 
 // A part's name: the stem, then up to three numbers joined by '_' (each below 20).
-static void* node_of(const char* stem, int a, int b, int c) {
-    char s[24];
+static void name_of(char* s, const char* stem, int a, int b, int c) {
     u32 at = 0;
     while (stem[at] && at < 12u) { s[at] = stem[at]; ++at; }
     const int nums[3] = {a, b, c};
@@ -145,54 +142,132 @@ static void* node_of(const char* stem, int a, int b, int c) {
         s[at++] = (char)('0' + v);
     }
     s[at] = 0;
-    return node(s);
 }
 
-static const char* const LAYERS[4] = {"patty_", "cheese_", "tomato_", "bun_"};
+static int find_of(const char* stem, int a, int b, int c) {
+    char s[24];
+    name_of(s, stem, a, b, c);
+    return find(s);
+}
+
+static void* node_of(const char* stem, int a, int b, int c) {
+    char s[24];
+    name_of(s, stem, a, b, c);
+    return op1f_node(page.document, s);
+}
+
+static void dirty(int x0, int y0, int x1, int y1) {
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > 480) x1 = 480;
+    if (y1 > 224) y1 = 224;
+    if (x1 <= x0 || y1 <= y0) return;
+    if (rect_count >= (u32)RECTS) { page.whole = AGAIN; return; }
+    Rect* r = &rects[rect_count++];
+    r->x0 = (short)x0; r->y0 = (short)y0; r->x1 = (short)x1; r->y1 = (short)y1; r->life = AGAIN;
+}
+
+static void dirty_part(int i) { if (i >= 0) dirty(part[i].x0, part[i].y0, part[i].x1, part[i].y1); }
+
+static void show(int i, int on) {
+    if (i < 0 || !part[i].node || part[i].on == (on != 0)) return;
+    part[i].on = on != 0;
+    op1f_show(part[i].node, on);
+    dirty_part(i);
+}
+
+// A part inside a top-level one (a pose, a digit): its parent's box is drawn again.
+static void show_in(void* p, int on, int parent) {
+    if (!p) return;
+    op1f_show(p, on);
+    dirty_part(parent);
+}
+
+// Moves part i by a Q10 matrix (x' = (a x + c y + e) / 1024, y' = (b x + d y + f) / 1024, x and y in px).
+static void move(int i, int a, int b, int c, int d, int e, int f) {
+    if (i < 0 || !part[i].node) return;
+    Part* p = &part[i];
+    if (p->m[0] == a && p->m[1] == b && p->m[2] == c && p->m[3] == d && p->m[4] == e && p->m[5] == f) return;
+    if (p->on) dirty_part(i);
+    p->m[0] = a; p->m[1] = b; p->m[2] = c; p->m[3] = d; p->m[4] = e; p->m[5] = f;
+    int m[9] = {a, b, 0, c, d, 0, e, f, 1024};
+    op1f_move(p->node, m);
+    const SmPart& r = SM_PART[i];
+    int xs[4] = {r.x0, r.x1, r.x0, r.x1}, ys[4] = {r.y0, r.y0, r.y1, r.y1}, lx = 0x7fffffff, ly = 0x7fffffff, hx = -0x7fffffff, hy = -0x7fffffff;
+    for (int k = 0; k < 4; ++k) {
+        int x = (a * xs[k] + c * ys[k] + e) >> 10, y = (b * xs[k] + d * ys[k] + f) >> 10;
+        lx = x < lx ? x : lx; hx = x > hx ? x : hx; ly = y < ly ? y : ly; hy = y > hy ? y : hy;
+    }
+    p->x0 = (short)(lx - 1); p->y0 = (short)(ly - 1); p->x1 = (short)(hx + 2); p->y1 = (short)(hy + 2);
+    if (p->on) dirty_part(i);
+}
+
+static void moved(int i, int dy) { move(i, Q, 0, 0, Q, 0, dy); }
+
+static const char* const LAYERS[4] = {"patty", "cheese", "tomato", "bun"};
 
 static void find_parts() {
-    part.patty = node("patty");
-    part.cheese = node("cheese");
-    part.tomato = node("tomato");
-    part.lettuce = node("lettuce");
-    part.bun = node("bun");
-    part.cook = node("cook");
-    part.off = node("status_off");
+    for (int i = 0; i < SM_PARTS; ++i) {
+        part[i].node = op1f_node(page.document, SM_PART[i].name);
+        part[i].x0 = SM_PART[i].x0; part[i].y0 = SM_PART[i].y0; part[i].x1 = SM_PART[i].x1; part[i].y1 = SM_PART[i].y1;
+        part[i].on = !SM_PART[i].hidden;
+        part[i].m[0] = Q; part[i].m[3] = Q;
+    }
+    idx_lettuce = find("lettuce");
+    idx_cook = find("cook");
+    idx_off = find("status_off");
     for (int k = 0; k < WISPS; ++k) {
-        part.steam[k] = node_of("steam_", k, -1, -1);
+        idx_steam[k] = find_of("steam_", k, -1, -1);
         page.rise[k] = k * 21845;
     }
-    for (int l = 0; l < 4; ++l)
-        for (int k = 0; k < SM_POSES; ++k) part.pose[l][k] = node_of(LAYERS[l], k, -1, -1);
-    for (int i = 0; i < KNOBS; ++i) {
-        part.ptr[i] = node_of("ptr_", i, -1, -1);
-        part.drum[i] = node_of("drum_", i, -1, -1);
-        for (int layer = 0; layer < 2; ++layer) part.name[i][layer] = node_of("name_", i, layer, -1);
-        for (int c = 0; c < CELLS; ++c)
-            for (int d = 0; d < 10; ++d) part.digit[i][c][d] = node_of("dg_", i, c, d);
+    for (int k = 0; k < SM_TICKETS; ++k) {
+        idx_ticket[k] = find_of("ticket_", k, -1, -1);
+        page.sway[k] = k * 23000;
     }
+    for (int l = 0; l < 4; ++l) {
+        idx_layer[l] = find(LAYERS[l]);
+        char stem[12];
+        u32 at = 0;
+        while (LAYERS[l][at]) { stem[at] = LAYERS[l][at]; ++at; }
+        stem[at++] = '_';
+        stem[at] = 0;
+        for (int k = 0; k < SM_POSES; ++k) pose_node[l][k] = node_of(stem, k, -1, -1);
+    }
+    for (int i = 0; i < KNOBS; ++i) {
+        idx_ptr[i] = find_of("ptr_", i, -1, -1);
+        idx_drum[i] = find_of("drum_", i, -1, -1);
+        for (int layer = 0; layer < 2; ++layer) idx_name[i][layer] = find_of("name_", i, layer, -1);
+        for (int c = 0; c < CELLS; ++c)
+            for (int d = 0; d < 10; ++d) digit_node[i][c][d] = node_of("dg_", i, c, d);
+    }
+    if (!op1f_parts_1) op1f_log(2, "../src/main/smash.cpp", 1, "smash: the base cannot redraw parts of a page");
 }
 
-// Each time the page comes up, every part that can be hidden is hidden here (the unit does not always honour the
-// picture's own hidden flags), and what the page last sent is forgotten, so the next paint shows just what belongs.
+// Each time the page comes up the unit has forgotten what was hidden, so every part is told again, and what the page
+// last sent is forgotten, so the next paint shows just what belongs. The page is then drawn whole.
 static void fresh_page() {
+    for (int i = 0; i < SM_PARTS; ++i) {
+        part[i].on = !SM_PART[i].hidden;
+        if (part[i].node) op1f_show(part[i].node, part[i].on);
+    }
     for (int l = 0; l < 4; ++l) {
-        for (int k = 0; k < SM_POSES; ++k) show(part.pose[l][k], 0);
+        for (int k = 0; k < SM_POSES; ++k) if (pose_node[l][k]) op1f_show(pose_node[l][k], 0);
         page.pose[l] = -1;
     }
     for (int i = 0; i < KNOBS; ++i) {
         for (int c = 0; c < CELLS; ++c) {
-            for (int d = 0; d < 10; ++d) show(part.digit[i][c][d], 0);
+            for (int d = 0; d < 10; ++d) if (digit_node[i][c][d]) op1f_show(digit_node[i][c][d], 0);
             page.drum[i][c][0] = page.drum[i][c][1] = -1;
         }
-        show(part.name[i][0], 0);
-        show(part.name[i][1], 0);
+        show(idx_name[i][0], 0);
+        show(idx_name[i][1], 0);
         page.shown_q8[i] = -1;
     }
     for (int k = 0; k < WISPS; ++k) page.wisp_on[k] = -1;
     page.layer = -1;
     page.off = 2;
-    kept_count = 0;
+    page.whole = AGAIN;
+    rect_count = 0;
 }
 
 static int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
@@ -201,8 +276,8 @@ static int pose_of(int gain) { return clamp(POSE_MID + ((gain * POSE_PER_GAIN + 
 
 static void set_pose(int layer, int k) {
     if (page.pose[layer] == k) return;
-    if (page.pose[layer] >= 0) show(part.pose[layer][page.pose[layer]], 0);
-    show(part.pose[layer][k], 1);
+    if (page.pose[layer] >= 0) show_in(pose_node[layer][page.pose[layer]], 0, idx_layer[layer]);
+    show_in(pose_node[layer][k], 1, idx_layer[layer]);
     page.pose[layer] = k;
 }
 
@@ -215,29 +290,31 @@ static void stack(const int* gain) {
     set_pose(3, high);
     int cheese = SM_REST_PATTY - SM_PATTY_H[low], tomato = cheese - SM_CHEESE_H[mid];
     int lettuce = tomato - SM_TOMATO_H[mid] + SM_LETTUCE_UP, bun = lettuce - SM_LETTUCE_H, top = bun - SM_BUN_H[high];
-    moved(part.cheese, cheese - SM_REST_CHEESE);
-    moved(part.tomato, tomato - SM_REST_TOMATO);
-    moved(part.lettuce, lettuce - SM_REST_LETTUCE);
-    moved(part.bun, bun - SM_REST_BUN);
+    moved(idx_layer[1], cheese - SM_REST_CHEESE);
+    moved(idx_layer[2], tomato - SM_REST_TOMATO);
+    moved(idx_lettuce, lettuce - SM_REST_LETTUCE);
+    moved(idx_layer[3], bun - SM_REST_BUN);
     int least = low < mid ? low : mid;
     least = least < high ? least : high;
-    int press = clamp(POSE_MID - least, 0, POSE_MID) * (Q / POSE_MID);
-    moved(part.cook, top - SM_COOK_GAP + ((press * SM_COOK_PRESS) >> 10) - SM_REST_COOK);
+    page.press = clamp(POSE_MID - least, 0, POSE_MID) * (Q / POSE_MID);
+    moved(idx_cook, top - SM_COOK_GAP + ((page.press * SM_COOK_PRESS) >> 10) - SM_REST_COOK);
 }
 
 // A dial: its pointer turned to the knob's place (0 to 100), and its drum rolled toward the number it shows. The drum's
 // columns turn like an odometer's: the ones roll freely, the tens and hundreds turn over as the column to their right
 // passes 9. A column above the number's own digits stays blank, and the drum slides so the number sits in its window's
-// middle.
+// middle. A rolled digit is drawn again in its window.
 static void dial(int i, int knob, int number) {
-    move(part.ptr[i], SM_COS[knob], SM_SIN[knob], -SM_SIN[knob], SM_COS[knob], SM_DIAL_X[i], SM_DIAL_Y);
+    move(idx_ptr[i], SM_COS[knob], SM_SIN[knob], -SM_SIN[knob], SM_COS[knob], SM_DIAL_X[i], SM_DIAL_Y);
     int len = number >= 100 ? 3 : number >= 10 ? 2 : 1;
-    move(part.drum[i], Q, 0, 0, Q, -((CELLS - len) * SM_CELL) / 2, 0);
+    move(idx_drum[i], Q, 0, 0, Q, -((CELLS - len) * SM_CELL) / 2, 0);
     int want = number * 256, s = page.shown_q8[i];
     s = s < 0 ? want : s + ((want - s) >> 2);
     if (s - want < 24 && want - s < 24) s = want;
     if (s == page.shown_q8[i]) return;
     page.shown_q8[i] = s;
+    const Part& drum = part[idx_drum[i]];
+    dirty(drum.x0, drum.y0 - 5, drum.x1, drum.y1 + 5);
     static const int UNIT[CELLS] = {100 * 256, 10 * 256, 256};
     for (int c = 0; c < CELLS; ++c) {
         int unit = UNIT[c], whole = 0, rest = s;
@@ -247,15 +324,18 @@ static void dial(int i, int knob, int number) {
         while (d0 >= 10) d0 -= 10;
         int a = c < CELLS - 1 && whole == 0 ? -1 : d0, b = !frac ? -1 : (d0 == 9 ? 0 : d0 + 1);
         int* was = page.drum[i][c];
-        if (was[0] >= 0 && was[0] != a && was[0] != b) show(part.digit[i][c][was[0]], 0);
-        if (was[1] >= 0 && was[1] != a && was[1] != b) show(part.digit[i][c][was[1]], 0);
-        if (a >= 0) {
-            show(part.digit[i][c][a], 1);
-            if (part.digit[i][c][a]) { int m[9] = {Q, 0, 0, 0, Q, 0, 0, -((frac * SM_DRUM_H) >> 8), 1024}; op1f_move(part.digit[i][c][a], m); }
+        void** cell = digit_node[i][c];
+        if (was[0] >= 0 && was[0] != a && was[0] != b && cell[was[0]]) op1f_show(cell[was[0]], 0);
+        if (was[1] >= 0 && was[1] != a && was[1] != b && cell[was[1]]) op1f_show(cell[was[1]], 0);
+        if (a >= 0 && cell[a]) {
+            op1f_show(cell[a], 1);
+            int m[9] = {Q, 0, 0, 0, Q, 0, 0, -((frac * SM_DRUM_H) >> 8), 1024};
+            op1f_move(cell[a], m);
         }
-        if (b >= 0) {
-            show(part.digit[i][c][b], 1);
-            if (part.digit[i][c][b]) { int m[9] = {Q, 0, 0, 0, Q, 0, 0, (((256 - frac) * SM_DRUM_H) >> 8), 1024}; op1f_move(part.digit[i][c][b], m); }
+        if (b >= 0 && cell[b]) {
+            op1f_show(cell[b], 1);
+            int m[9] = {Q, 0, 0, 0, Q, 0, 0, (((256 - frac) * SM_DRUM_H) >> 8), 1024};
+            op1f_move(cell[b], m);
         }
         was[0] = a;
         was[1] = b;
@@ -276,10 +356,26 @@ static void steam(int attack, int release) {
         page.rise[k] = phase;
         int left = (65536 - phase) >> 1, eased = 65536 - ((left * left) >> 14);   // 1 - (1 - t)^2
         int on = phase < 0xd800;
-        if (on != page.wisp_on[k]) { show(part.steam[k], on); page.wisp_on[k] = on; }
+        if (on != page.wisp_on[k]) { show(idx_steam[k], on); page.wisp_on[k] = on; }
         if (!on) continue;
         int sway = SINE[((phase >> 11) + k * 11) & 31] * 3;
-        move(part.steam[k], Q, 0, 0, Q, sway, -((eased >> 6) * height));
+        move(idx_steam[k], Q, 0, 0, Q, sway, -((eased >> 6) * height));
+    }
+}
+
+// The order tickets sway on the rail from where they hang, each at its own pace: a little all the time, more while the
+// spatula presses. Moved every other frame. Angles are Q10 radians, small enough that sin is the angle.
+static const short TICKET_PACE[SM_TICKETS] = {700, 830, 610};
+
+static void tickets() {
+    int want = SWAY_REST + ((page.press * SWAY_PRESS) >> 10);
+    page.swing += (want - page.swing + (want > page.swing ? 7 : 0)) >> 3;
+    for (int k = 0; k < SM_TICKETS; ++k) {
+        int phase = (page.sway[k] + TICKET_PACE[k]) & 0xffff;
+        page.sway[k] = phase;
+        int sn = (SINE[(phase >> 11) & 31] * page.swing) >> 10, cs = Q - ((sn * sn) >> 11);
+        int px = SM_TICKET_X[k], py = SM_TICKET_Y;
+        move(idx_ticket[k], cs, sn, -sn, cs, px - ((cs * (px >> 4) - sn * (py >> 4)) >> 6), py - ((sn * (px >> 4) + cs * (py >> 4)) >> 6));
     }
 }
 
@@ -290,7 +386,7 @@ static void paint(u32 where, u32 how, int layer) {
         knob[i] = op1f_param_heard(&op1f_card_smash, ASK, where, (u32)i, &got) == 0 ? clamp(got, 0, 100) : SM_START[i];
     }
     if (layer != page.layer) {
-        for (int i = 0; i < KNOBS; ++i) { show(part.name[i][0], layer == 0); show(part.name[i][1], layer == 1); }
+        for (int i = 0; i < KNOBS; ++i) { show(idx_name[i][0], layer == 0); show(idx_name[i][1], layer == 1); }
         page.layer = layer;
     }
     for (int i = 0; i < KNOBS; ++i) {
@@ -302,8 +398,10 @@ static void paint(u32 where, u32 how, int layer) {
 
     u32 off = (how & (u32)OP1F_SHOWN_OFF) != 0;
     if (off != page.off) {
-        show(part.off, (int)off);
+        part[idx_off].on = (unsigned char)off;
+        if (part[idx_off].node) op1f_show(part[idx_off].node, (int)off);
         page.off = off;
+        page.whole = AGAIN;
     }
 
     // While its place makes no sound the burger rests; otherwise it follows each band's gain.
@@ -316,6 +414,7 @@ static void paint(u32 where, u32 how, int layer) {
         for (int b = 0; b < SM_BANDS; ++b) gain[b] = sm_shown_gain[where][b];
     stack(gain);
     steam(knob[SM_ATTACK], knob[SM_RELEASE]);
+    if (page.tick & 1u) tickets();
 }
 
 // With shift held on the page, the four knobs turn low, mid, high and mix, which the pack keeps with the sound; without
@@ -342,15 +441,81 @@ static void step_knobs(u32 where) {
 static void read_dirty() {
     if (!page.read_all) {
         page.read_all = 1;
-        dirty[0] = dirty[0] | 0x1ffffu;
+        dirty_places[0] = dirty_places[0] | 0x1ffffu;
     }
     for (u32 w = 0; w < 3u; ++w) {
-        u32 bits = dirty[w];
+        u32 bits = dirty_places[w];
         if (!bits) continue;
-        dirty[w] = dirty[w] & ~bits;
+        dirty_places[w] = dirty_places[w] & ~bits;
         for (u32 b = 0; b < 32u; ++b)
             if (bits & (1u << b)) read_kept(w * 32u + b);
     }
+}
+
+// Joins overlapping rectangles, then the closest pairs until they fit the base's limit.
+static int gather(Rect* out) {
+    int n = 0;
+    for (u32 i = 0; i < rect_count; ++i) out[n++] = rects[i];
+    for (int changed = 1; changed;) {
+        changed = 0;
+        for (int i = 0; i < n && !changed; ++i)
+            for (int j = i + 1; j < n; ++j)
+                if (out[i].x0 <= out[j].x1 && out[j].x0 <= out[i].x1 && out[i].y0 <= out[j].y1 && out[j].y0 <= out[i].y1) {
+                    out[i].x0 = out[i].x0 < out[j].x0 ? out[i].x0 : out[j].x0; out[i].y0 = out[i].y0 < out[j].y0 ? out[i].y0 : out[j].y0;
+                    out[i].x1 = out[i].x1 > out[j].x1 ? out[i].x1 : out[j].x1; out[i].y1 = out[i].y1 > out[j].y1 ? out[i].y1 : out[j].y1;
+                    out[j] = out[--n];
+                    changed = 1;
+                    break;
+                }
+    }
+    while (n > OP1F_REDRAWS_MOST) {
+        int bi = 0, bj = 1, best = 0x7fffffff;
+        for (int i = 0; i < n; ++i)
+            for (int j = i + 1; j < n; ++j) {
+                int w = (out[i].x1 > out[j].x1 ? out[i].x1 : out[j].x1) - (out[i].x0 < out[j].x0 ? out[i].x0 : out[j].x0);
+                int h = (out[i].y1 > out[j].y1 ? out[i].y1 : out[j].y1) - (out[i].y0 < out[j].y0 ? out[i].y0 : out[j].y0);
+                if (w * h < best) { best = w * h; bi = i; bj = j; }
+            }
+        Rect& a = out[bi];
+        const Rect& b = out[bj];
+        a.x0 = a.x0 < b.x0 ? a.x0 : b.x0; a.y0 = a.y0 < b.y0 ? a.y0 : b.y0; a.x1 = a.x1 > b.x1 ? a.x1 : b.x1; a.y1 = a.y1 > b.y1 ? a.y1 : b.y1;
+        out[bj] = out[--n];
+    }
+    return n;
+}
+
+// Names each rectangle with every shown part that reaches into it, in the document's order, from the last part that
+// covers the whole rectangle (the black ground, the stove's front, a knob): what lies under it cannot show. 0 when they
+// do not fit.
+static int redraw() {
+    Rect out[RECTS];
+    int n = gather(out), total = 0;
+    void* names[SM_PARTS];
+    for (int r = 0; r < n; ++r) {
+        u32 count = 0;
+        int from = 0;
+        for (int i = SM_PARTS - 1; i > 0; --i) {
+            const SmPart& o = SM_PART[i];
+            if (part[i].on && part[i].node && o.ox1 > o.ox0 && part[i].m[0] == Q && part[i].m[4] == 0 && part[i].m[5] == 0 &&
+                o.ox0 <= out[r].x0 && o.oy0 <= out[r].y0 && o.ox1 >= out[r].x1 && o.oy1 >= out[r].y1) { from = i; break; }
+        }
+        for (int i = from; i < SM_PARTS; ++i) {
+            const Part& p = part[i];
+            if (!p.on || !p.node || p.x1 <= out[r].x0 || p.x0 >= out[r].x1 || p.y1 <= out[r].y0 || p.y0 >= out[r].y1) continue;
+            names[count++] = p.node;
+        }
+        total += (int)count;
+        if (total > OP1F_REDRAW_PARTS_MOST) return 0;
+        if (!op1f_page_redraw(&op1f_card_smash, out[r].x0, out[r].y0, out[r].x1 - out[r].x0, out[r].y1 - out[r].y0, names, count)) return 0;
+    }
+    return 1;
+}
+
+static void age_rects() {
+    u32 kept = 0;
+    for (u32 i = 0; i < rect_count; ++i)
+        if (--rects[i].life > 0) rects[kept++] = rects[i];
+    rect_count = kept;
 }
 
 extern "C" void smash_frame(const Op1fFrame* now) OP1F_NAMED("smash_frame");
@@ -373,11 +538,21 @@ extern "C" void smash_frame(const Op1fFrame* now) {
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_smash || !(how & (u32)OP1F_SHOWN_UP)) {
         page.up = 0;
+        rect_count = 0;
         for (int k = 0; k < KNOBS; ++k) shift_ticks[k] = 0;
         return;
     }
     if (!page.up) fresh_page();
     page.up = 1;
+    ++page.tick;
     step_knobs(where);
     paint(where, how, now->shift ? 1 : 0);
+    if (page.whole) {
+        --page.whole;
+        rect_count = 0;
+        return;
+    }
+    if (!op1f_page_parts(&op1f_card_smash)) { page.whole = AGAIN; rect_count = 0; return; }
+    if (rect_count && !redraw()) page.whole = AGAIN;
+    age_rects();
 }

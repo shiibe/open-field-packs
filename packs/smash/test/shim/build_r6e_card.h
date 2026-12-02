@@ -29,3 +29,7 @@ extern "C" void* op1f_text_node(void* document, const char* part);
 enum { OP1F_KEEP_SYNTH = 1, OP1F_KEEP_DRUM = 2, OP1F_KEEP_TAPE = 4, OP1F_KEEP_MASTER = 8, OP1F_KEEP_HOSTED = 16 };
 extern "C" int op1f_value_get(const Op1fCard* card, unsigned where, unsigned which, const char* key, char* out, unsigned room);
 extern "C" int op1f_value_set(const Op1fCard* card, unsigned where, unsigned which, const char* key, const char* text);
+enum { OP1F_REDRAWS_MOST = 8, OP1F_REDRAW_PARTS_MOST = 160 };
+extern "C" int op1f_page_parts(const Op1fCard* card);
+extern "C" int op1f_page_redraw(const Op1fCard* card, int x, int y, int w, int h, void* const* parts, unsigned count);
+extern "C" const unsigned op1f_parts_1;

@@ -12,6 +12,7 @@ firmware's parser wants; the page (smash.cpp) moves and shows the parts named he
 import importlib.util
 import math
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("flamingo_picture", os.path.join(HERE, "..", "flamingo", "make_picture.py"))
@@ -204,24 +205,30 @@ def bottle(x, top, colour):
     return spath(body, "#000000", colour, 1.2) + spath(cap, "#000000", colour, 1.1) + spath(str(nozzle), "#000000", colour, 1.1)
 
 
+TICKETS = []   # where each ticket hangs from the rail, on the page
+
+
 def kitchen():
-    out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
+    out = group("bg", '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n')
     # The backsplash's tiles cover the wall right across the page, on the scene's own grid (40 by 34, scaled).
     tx, ty = F(70, 88)
     tw, th = 40 * SCALE, 34 * SCALE
     xs = [tx + k * tw for k in range(-3, 12) if 0 < tx + k * tw < 480]
     ys = [ty + k * th for k in range(-4, 6) if 0 < ty + k * th < GRILL]
     tiles = " ".join("M%s,0 V%d" % (n(x), GRILL) for x in xs) + " " + " ".join("M0,%s H480" % n(y) for y in ys)
-    out += path(tiles, stroke=DIM, width=0.6 * SCALE)
+    out += group("tiles", path(tiles, stroke=DIM, width=0.6 * SCALE))
     # The ticket rail and its orders hang low enough to be seen whole above the burger.
     drop = 33
-    out += spath("M60,%d H300" % (18 + drop), stroke=GREY, width=1.6)
+    rail = spath("M60,%d H300" % (18 + drop), stroke=GREY, width=1.6)
+    tickets = ""
     for x in (92, 128, 164):
         y = 22 + drop
-        out += spath("M%d,%d H%d V%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%dz" % (
+        ticket = spath("M%d,%d H%d V%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%d L%d,%dz" % (
             x, y, x + 26, y + 34, x + 22, y + 37, x + 18, y + 34, x + 14, y + 37, x + 10, y + 34, x + 6, y + 37, x + 2, y + 34, x, y + 37), "#000000", LINE, 0.9)
-        out += spath("M%d,%d H%d M%d,%d H%d M%d,%d H%d M%d,%d H%d" % (x + 4, y + 8, x + 20, x + 4, y + 14, x + 16, x + 4, y + 20, x + 21, x + 4, y + 26, x + 13), stroke=DIM, width=1)
-    return out + bottle(86, 112, RED) + bottle(112, 116, BUN)
+        ticket += spath("M%d,%d H%d M%d,%d H%d M%d,%d H%d M%d,%d H%d" % (x + 4, y + 8, x + 20, x + 4, y + 14, x + 16, x + 4, y + 20, x + 21, x + 4, y + 26, x + 13), stroke=DIM, width=1)
+        tickets += group("ticket_%d" % len(TICKETS), ticket)
+        TICKETS.append(F(x + 13, 18 + drop))
+    return out + group("rail", rail) + tickets + group("ketchup", bottle(86, 112, RED)) + group("mustard", bottle(112, 116, BUN))
 
 
 # ---------------------------------------------------------------- steam rising over the burger: each wisp an S the page lifts and lets go
@@ -253,14 +260,14 @@ def outline_width(table, cap, px, text, track=0.0):
 
 
 def dials():
-    out = path("M0,%d H480 V224 H0z" % GRILL, "#000000", GREY, 1.4)
+    out = group("stove", path("M0,%d H480 V224 H0z" % GRILL, "#000000", GREY, 1.4))
     for i, sx in enumerate(SLOT_X):
         x = sx + DIAL_DX
         ticks = " ".join("M%s,%s L%s,%s" % (n(x + math.sin(a) * 15.5), n(DIAL_Y - math.cos(a) * 15.5), n(x + math.sin(a) * 18.5), n(DIAL_Y - math.cos(a) * 18.5))
                          for a in (math.radians(-135 + k * 27) for k in range(11)))
-        out += path(ticks, stroke=DIM, width=1)
-        out += '<circle fill="#000000" stroke="%s" stroke-width="1.3" cx="%d" cy="%d" r="13"/>\n' % (GREY, x, DIAL_Y)
-        out += '<circle fill="#000000" stroke="%s" stroke-width="2.2" cx="%d" cy="%d" r="9.5"/>\n' % (COLOURS[i], x, DIAL_Y)
+        out += group("knob_%d" % i, path(ticks, stroke=DIM, width=1)
+                     + '<circle fill="#000000" stroke="%s" stroke-width="1.3" cx="%d" cy="%d" r="13"/>\n' % (GREY, x, DIAL_Y)
+                     + '<circle fill="#000000" stroke="%s" stroke-width="2.2" cx="%d" cy="%d" r="9.5"/>\n' % (COLOURS[i], x, DIAL_Y))
         out += group("ptr_%d" % i, path("M0,-3 V-8.5", stroke=LINE, width=2.2))
         wx, wy, ww, wh = sx + WINDOW[0], WINDOW[1], WINDOW[2], WINDOW[3]
         cell = DIGITS["0"][0] * DIGIT_PX / DIGIT_CAP
@@ -281,13 +288,13 @@ def dials():
             name = NAMES[layer][i]
             w = outline_width(LABELS, LABEL_CAP, LABEL_PX, name, LABEL_TRACK)
             out += group("name_%d_%d" % (i, layer), path(outline(LABELS, LABEL_CAP, LABEL_PX, name, mid - w / 2, LABEL_Y, LABEL_TRACK), GREY), hidden=True)
-    out += path("M0,%d H480" % GRILL, stroke=GREY, width=1.4)
+    out += group("grill", path("M0,%d H480" % GRILL, stroke=GREY, width=1.4))
     return out
 
 # ---------------------------------------------------------------- the burger's stack at rest, and every pose of each moving part
 def burger():
     bottom, h = bun_bottom(BASE)
-    out = bottom
+    out = group("bottom", bottom)
     rest = {}
     y = BASE - h
     heights = {}
@@ -333,10 +340,61 @@ def header(rest, heights, lettuce_h):
     cell = DIGITS["0"][0] * DIGIT_PX / DIGIT_CAP
     lines.append("enum { SM_DIAL_Y = %s, SM_DRUM_H = %s, SM_CELL = %s };" % (q(DIAL_Y), q(DRUM_H), q(cell)))
     lines.append("static const int SM_DIAL_X[4] = {%s};" % ", ".join(q(sx + DIAL_DX) for sx in SLOT_X))
+    lines.append("enum { SM_TICKETS = %d, SM_TICKET_Y = %s };" % (len(TICKETS), q(TICKETS[0][1])))
+    lines.append("static const int SM_TICKET_X[SM_TICKETS] = {%s};" % ", ".join(q(x) for x, _ in TICKETS))
     angles = [math.radians(-135 + v * 2.7) for v in range(101)]
     lines.append("static const short SM_COS[101] = {%s};" % ", ".join(str(round(math.cos(a) * 1024)) for a in angles))
     lines.append("static const short SM_SIN[101] = {%s};" % ", ".join(str(round(math.sin(a) * 1024)) for a in angles))
     return "\n".join(lines) + "\n"
+
+def boxes(markup):
+    """Each top-level part in the document's order with the box it covers at rest (whole px, its strokes in), and the
+    rectangle it paints over completely where it has one."""
+    opaque = {"bg": (0, 0, 480, 224), "stove": (0, GRILL + 1, 480, 224)}
+    for i, sx in enumerate(SLOT_X):
+        x = sx + DIAL_DX
+        opaque["knob_%d" % i] = (x - 9, DIAL_Y - 9, x + 9, DIAL_Y + 9)
+    out, depth, cur = [], 0, None
+    for tag in re.finditer(r"<(/?)(g|path|circle|rect)\b([^>]*)>", markup):
+        close, kind, attrs = tag.group(1), tag.group(2), tag.group(3)
+        if kind == "g":
+            if close:
+                depth -= 1
+                continue
+            if depth == 0:
+                name = re.search(r'id="([^"]+)"', attrs).group(1)
+                cur = [name, 1e9, 1e9, -1e9, -1e9, "visibility=\"hidden\"" in attrs]
+                out.append(cur)
+            depth += 1
+            continue
+        assert depth > 0, "every mark sits in a named part"
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        pad = float(a.get("stroke-width", 0)) / 2 + 1 if a.get("stroke") else 1
+        pts = []
+        if kind == "circle":
+            cx, cy, r = float(a["cx"]), float(a["cy"]), float(a["r"])
+            pts = [(cx - r, cy - r), (cx + r, cy + r)]
+        elif kind == "rect":
+            x, y = float(a["x"]), float(a["y"])
+            pts = [(x, y), (x + float(a["width"]), y + float(a["height"]))]
+        else:
+            px = py = 0.0
+            for cmd, args in re.findall(r"([MLHVCSz])([^MLHVCSz]*)", a["d"]):
+                v = [float(t) for t in re.findall(r"-?[\d.]+", args)]
+                if cmd == "H":
+                    for x in v: px = x; pts.append((px, py))
+                elif cmd == "V":
+                    for y in v: py = y; pts.append((px, py))
+                elif cmd != "z":
+                    for k in range(0, len(v), 2):
+                        px, py = v[k], v[k + 1]
+                        pts.append((px, py))
+        for x, y in pts:
+            cur[1], cur[2] = min(cur[1], x - pad), min(cur[2], y - pad)
+            cur[3], cur[4] = max(cur[3], x + pad), max(cur[4], y + pad)
+    return [(name, math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1), hid, opaque.get(name, (0, 0, 0, 0)))
+            for name, x0, y0, x1, y1, hid in out]
+
 
 # The unit's own FX OFF card, copied from its lfo_popup.svg on the unit.
 FX_OFF = ((404, 389), (6345, 3076))
@@ -354,9 +412,16 @@ def main():
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
     with open("smash.svg.make", "wb") as f:
         f.write(text)
+    parts = boxes(before.decode() + "</g>")
+    parts[-1] = ("status_off", 0, 0, 480, 224, True, (0, 0, 0, 0))
+    table = ["enum { SM_PARTS = %d };" % len(parts),
+             "struct SmPart { const char* name; short x0, y0, x1, y1, hidden, ox0, oy0, ox1, oy1; };",
+             "static const SmPart SM_PART[SM_PARTS] = {"]
+    table += ['    {"%s", %d, %d, %d, %d, %d, %d, %d, %d, %d},' % (nm, x0, y0, x1, y1, hid, *op) for nm, x0, y0, x1, y1, hid, op in parts]
+    table.append("};")
     with open("smash_shape.h", "w") as f:
-        f.write(header(rest, heights, lettuce_h))
-    print("wrote smash.svg.make: %d bytes of our markup; smash_shape.h" % (len(before) + len(after)))
+        f.write(header(rest, heights, lettuce_h) + "\n".join(table) + "\n")
+    print("wrote smash.svg.make: %d bytes of our markup, %d parts; smash_shape.h" % (len(before) + len(after), len(parts)))
 
 
 if __name__ == "__main__":

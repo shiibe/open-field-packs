@@ -161,7 +161,7 @@ const swup = new Swup({
 });
 
 swup.hooks.on('content:replace', visit => {
-	if (calm) return;
+	if (calm || !visit.animation.animate) return;
 	if (!document.querySelector('[data-panel]') && !packOf(visit.to.url))
 		page().style.cssText = 'transform:translateX(-8vw);opacity:0';
 });

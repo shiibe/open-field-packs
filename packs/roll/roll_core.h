@@ -353,6 +353,20 @@ static inline int ro_shift(RoPattern* p, const RoGrab* g, int* steps, int* pitch
     return 1;
 }
 
+// Changes the held notes' lengths by `lengths` steps and velocities by `velocities`, each kept in its range. Answers 0
+// when none changed.
+static inline int ro_reshape(RoPattern* p, const RoGrab* g, int lengths, int velocities) {
+    int changed = 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || !ro_held(g, i)) continue;
+        ro_u32 v = ro_pack(ro_start(w), ro_pick(ro_len(w) + lengths, 1, RO_STEPS), ro_pitch(w), ro_pick(ro_vel(w) + velocities, 1, 127));
+        changed |= v != w;
+        p->note[i] = v;
+    }
+    return changed;
+}
+
 // Puts the held notes down: one that lands where another starts on its pitch takes its place. Answers the latest start.
 static inline int ro_settle(RoPattern* p, const RoGrab* g) {
     int last = 0;

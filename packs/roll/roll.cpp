@@ -230,6 +230,13 @@ static void edit(u32 h, u32 ms) {
             turned[layer][k] = turned[layer][k] - d;
             int unit = GRIDS[st.grid], i = ro_at(p, st.step, st.pitch);
             ro_u32 w = i >= 0 ? p->note[i] : 0;
+            if (st.grab && !layer && k >= 2) {                 // held: grey sets its lengths, red its velocities
+                if (ro_reshape(p, &st.held, k == 2 ? d * unit : 0, k == 3 ? d * 4 : 0)) {
+                    if (w && ro_held(&st.held, i)) { st.len = ro_len(p->note[i]); st.vel = ro_vel(p->note[i]); }
+                    touched(h, ms);
+                }
+                continue;
+            }
             if (st.grab && !(layer && (k == 0 || k == 2))) {   // held: blue moves it in time, ochre in pitch (shift: octaves)
                 int steps = !layer && k == 0 ? d * unit : 0, pitches = k == 1 ? (layer ? d * 12 : d) : 0;
                 if (ro_shift(p, &st.held, &steps, &pitches)) {

@@ -196,6 +196,22 @@ int main() {
     }
     {
         static RoPattern q;
+        static RoGrab g;
+        memset((void*)&q, 0, sizeof q);
+        memset((void*)&g, 0, sizeof g);
+        q.bars = 1;
+        int a = ro_put(&q, 0, 4, 60, 90), b = ro_put(&q, 8, 2, 64, 120), c = ro_put(&q, 16, 2, 67, 70);
+        ro_hold(&g, a);
+        ro_hold(&g, b);
+        assert(ro_reshape(&q, &g, 4, 0) && ro_len(q.note[a]) == 8 && ro_len(q.note[b]) == 6 && ro_len(q.note[c]) == 2);
+        assert(ro_start(q.note[a]) == 0 && ro_pitch(q.note[b]) == 64 && ro_vel(q.note[a]) == 90 && "only the length changes");
+        assert(ro_reshape(&q, &g, -100, 0) && ro_len(q.note[a]) == 1 && ro_len(q.note[b]) == 1 && "no shorter than a step");
+        assert(ro_reshape(&q, &g, 0, 12) && ro_vel(q.note[a]) == 102 && ro_vel(q.note[b]) == 127 && ro_vel(q.note[c]) == 70);
+        assert(!ro_reshape(&q, &g, -5, 0) && "nothing changes at the edge");
+        puts("held notes take a new length and velocity together");
+    }
+    {
+        static RoPattern q;
         memset((void*)&q, 0, sizeof q);
         q.bars = 3;
         ro_put(&q, 0, 2, 60, 90); ro_put(&q, 70, 2, 62, 90); ro_put(&q, 100, 2, 50, 90);

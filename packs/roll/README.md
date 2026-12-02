@@ -13,7 +13,7 @@ On its page, a grid two bars wide and two octaves tall, with a cursor:
 
 Follow shows in the top right corner; moving the cursor in time, scrolling or jumping to a note turns it off.
 
-While something is grabbed (outlined, and "grab" in the top right), blue moves it in time, ochre in pitch, and ochre with shift an octave at a time; it stops at the edges. Any click puts it down, over any note starting on the same step and pitch. A grab, from picking up to putting down, is one undo step.
+While something is grabbed (outlined, and "grab" in the top right), blue moves it in time, ochre in pitch, and ochre with shift an octave at a time; it stops at the edges. Grey changes the length of every grabbed note and red their velocity. Any click puts it down, over any note starting on the same step and pitch. A grab, from picking up to putting down, is one undo step.
 
 A key played on the page drops that note at the cursor, at the key's velocity; it still sounds as usual.
 

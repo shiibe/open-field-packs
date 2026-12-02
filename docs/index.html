@@ -65,6 +65,7 @@ dialog::backdrop { background: rgba(28,29,31,.45); }
 .beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #1c1d1f; color: #fff; font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; position: relative; top: -1px; }
 .drawer-bar .beta { font-size: 10px; padding: 2px 7px; top: -3px; }
 .drawer-bar .tag { font-size: 13px; color: #7a7a76; margin-top: 2px; }
+.keylist { display: grid; gap: 10px; }
 .close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #1c1d1f; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
 .close:hover { background: #000; }
 .close:focus-visible { outline: 2px solid #1c1d1f; outline-offset: 2px; }
@@ -213,6 +214,18 @@ footer { font-size: 11px; }
         <div class="bottom"><div class="info"><span>effect · v1 · 120.8 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/smash.pack" download>Download</a></div>
       </article>
     </div></section>
+    <section class="group"><h2 class="type">Sequencers</h2><div class="cells">
+      <article class="pack" id="roll">
+        <div class="ridges"></div>
+        <div class="label">
+        <img src="roll.svg" width="480" height="224" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead">
+        <h2><span>roll<span class="beta">beta</span></span><img class="mark" src="thumbs/roll.svg" width="300" height="240" alt=""></h2>
+        <p>Eight-bar piano roll sequencer.</p>
+        <div class="foot"><span class="fw">OS 1.7.3</span><button class="more" type="button" data-pack="roll">Show Manual</button></div>
+        </div>
+        <div class="bottom"><div class="info"><span>sequencer · v1 · 20.5 KB</span><button class="log-btn" type="button">Changelog</button></div><a class="dl" href="packs/roll.pack" download>Download</a></div>
+      </article>
+    </div></section>
   </div>
 </main>
 <footer>
@@ -277,6 +290,15 @@ const PACKS = {
     shift: [["temp", "darker or brighter echoes."], ["wobble", "a slow tape drift on the echoes."], ["load", "small, medium or large: one, two or three echoes per beat. Each click moves one step."], ["spin", "freezes the tail so it holds. Turn right for on, left for off."]],
     changelog: [["v1", ["First release."]]],
   },
+  roll: {
+    story: "Knead a melody? Roll one out.",
+    lede: "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, and set each one's length and velocity. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns. It's still in beta, so things may change.",
+    where: "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
+    knobs: [["time", "moves the cursor left and right. Click to add a note, or remove the one there."], ["pitch", "moves the cursor up and down."], ["length", "how long the note is."], ["velocity", "how hard it plays. Click to delete the note."]],
+    shift: [["scroll", "moves the view left and right."], ["octave", "which octave you see."], ["grid", "how far the cursor steps, from 1/32 to 1/4."], ["bars", "how long the loop is, 1 to 8 bars."]],
+    keys: [["lift", "lifts the bar out. With shift, the whole pattern."], ["drop", "drops it over the bar the cursor is in. Lift and drop right back to copy."], ["split", "splits the note at the cursor. With shift, joins it to the next one."], ["shift+<", "undo."], ["shift+>", "redo."]],
+    changelog: [["v1", ["First release."]]],
+  },
 };
 const INK = "#1c1d1f", FACE = "#f4f3ee";
 // keys and encoders drawn the way the OP-1 field guide draws them: hairline square cells, a round key face, an encoder's two rings round its disc
@@ -297,13 +319,14 @@ const STEP_KEYS = [
 const knobs = (ks) => `<div class="encs">${ks.map(([n, d], i) => `<div>${encoder(COLOURS[i])}<b>${n}</b><small>${d}</small></div>`).join("")}</div>`;
 function openPack(id, log = false, from = null) {
   const p = PACKS[id], tile = document.getElementById(id), d = document.createElement("dialog");
-  const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : "T3";
+  const meta = tile.querySelector(".bottom span").textContent, kind = meta.split(" · ")[0], page = kind === "synth" ? "T1" : kind === "sequencer" ? "seq" : "T3";
   const t = (p.where.match(/press <b>T(\d)<\/b>/) || [, page[1]])[1], shifted = /<b>shift<\/b>/.test(p.where);
   d.setAttribute("aria-label", id + (log ? " changelog" : " manual"));
   d.innerHTML = `<div class="drawer-bar"><div class="title">${tile.querySelector(".mark").outerHTML}<div><h2>${id}${tile.querySelector(".beta") ? '<span class="beta">beta</span>' : ""}</h2><div class="tag">${kind} · ${page} · ${tile.querySelector(".fw").textContent} · ${meta.split(" · ").slice(1).join(" · ")}</div></div></div><div class="bar-actions">${tile.querySelector(".dl").outerHTML.replace('class="dl"', 'class="dl small"')}<button class="close" type="button" aria-label="Close" autofocus>&times;</button></div></div><div class="man">${log ? `<div class="sec"><h3>changelog</h3><ol class="log">${p.changelog.map(([v, items]) => `<li><b class="ver">${v}</b><ul>${items.map((s) => `<li>${s}</li>`).join("")}</ul></li>`).join("")}</ol></div>` : `
     <div class="head">${tile.querySelector("img").outerHTML}<p class="story" style="--ring:${tile.style.getPropertyValue("--ring")}">${p.story}</p><p class="lede">${p.lede}</p></div>
     <div class="sec"><h3>knobs</h3>${knobs(p.knobs)}${p.shift ? `<div class="keys shift-row">${capKey(word("shift"), true)}<span>Hold <b>shift</b> to control the following:</span></div>${knobs(p.shift)}` : ""}</div>
-    <div class="sec"><h3>where to find it</h3><div class="keys">${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
+    ${p.keys ? `<div class="sec"><h3>keys</h3><div class="keylist">${p.keys.map(([k, d]) => `<div class="keys">${k.split("+").map((w, i) => (i ? "<b>+</b>" : "") + capKey(word(w), true)).join("")}<span>${d}</span></div>`).join("")}</div></div>` : ""}
+    <div class="sec"><h3>where to find it</h3><div class="keys">${kind === "sequencer" ? capKey(word("seq"), true) : `${shifted ? `${capKey(word("shift"), true)}<b>+</b>` : ""}${capKey(num(t), true)}`}<span>then pick <b>${id}</b></span></div><p class="note">${p.where}</p></div>
     <div class="sec"><h3>install</h3><div class="steps">${INSTALL.map((s, i) => `<div class="step">${STEP_KEYS[i] || ""}<span>${s}</span></div>`).join("")}</div></div>`}</div>`;
   document.body.append(d);
   const shut = () => {

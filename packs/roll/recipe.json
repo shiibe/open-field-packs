@@ -1,0 +1,60 @@
+{
+  "about": "roll: a piano roll sequencer in the unit's list of sequencers, for the synth and the drum. On its page, a grid of notes two bars wide: the blue knob moves the cursor in time and a click there adds or removes a note, the second knob moves it in pitch, the third sets a note's length and the red its velocity (a click there deletes it); a key played on the page drops that note at the cursor. With shift, the knobs scroll, change the octave shown, set the grid from 1/32 to 1/4 and the loop from 1 to 8 bars. It plays while the tape (or MIDI clock) runs, and keeps each instrument's pattern in the tape.",
+  "name": "roll",
+  "version": 1,
+  "interface": 1,
+  "build": "roll",
+  "sources": [
+    "../packs/roll/roll.cpp",
+    "../packs/roll/roll_card.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 7,
+    "frame": "roll_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "roll_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "sequencer",
+        "name": "roll",
+        "synth_only": false,
+        "all_midi": false,
+        "shown": "roll_shown",
+        "tick": "roll_tick",
+        "key": "roll_key",
+        "run": "roll_run",
+        "octave": null,
+        "playing": null
+      },
+      {
+        "kind": "keeps",
+        "name": "roll",
+        "changed": "roll_changed",
+        "keys": [
+          {
+            "name": "roll_synth",
+            "files": [
+              "tape"
+            ]
+          },
+          {
+            "name": "roll_drum",
+            "files": [
+              "tape"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

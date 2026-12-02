@@ -11,6 +11,7 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 | [footage](packs/footage/README.md) | <img src="docs/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *Found on a camcorder tape dated October 20, 1987, 3:04 in the morning. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
 | [laundromat](packs/laundromat/README.md) | <img src="docs/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb. |
 | [pump](packs/pump/README.md) | <img src="docs/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *Down in the basement, a little sump pump kicks on with every beat and keeps the water moving.*<br>Tempo-synced volume pump. |
+| [roll](packs/roll/README.md) | <img src="docs/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer. In beta. |
 | [smash](packs/smash/README.md) | <img src="docs/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts. |
 
 ## Install

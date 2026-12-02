@@ -1,0 +1,143 @@
+#include "../roll_core.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+struct Event { int pulse, on, pitch, vel; };
+static std::vector<Event> events;
+static int now;
+static void record(void*, int on, int pitch, int vel) { events.push_back({now, on, pitch, vel}); }
+
+int main() {
+    for (int s : {0, 17, 255})
+        for (int l : {1, 32, 256})
+            for (int p : {0, 60, 127})
+                for (int v : {1, 100, 127}) {
+                    ro_u32 w = ro_pack(s, l, p, v);
+                    assert(w && ro_start(w) == s && ro_len(w) == l && ro_pitch(w) == p && ro_vel(w) == v);
+                }
+    puts("a note packs into one word and back");
+
+    static RoPattern a, b;
+    memset((void*)&a, 0, sizeof a);
+    a.bars = 3;
+    for (int i = 0; i < RO_NOTES; ++i) assert(ro_put(&a, (i * 7) & 255, 1 + (i & 31), 30 + (i % 70), 1 + (i % 127)) >= 0);
+    assert(ro_put(&a, 255, 1, 1, 1) < 0 && "a full pattern refuses another note");
+    char text[RO_TEXT];
+    int len = ro_write(&a, text, sizeof text);
+    printf("a full pattern (%d notes) is %d characters of tape text\n", ro_count(&a), len);
+    assert(len < RO_TEXT - 1 && len < 1000 && "two patterns fit the tape's 4 KiB with room for other packs");
+    assert(ro_read(&b, text, len) == RO_NOTES && b.bars == 3);
+    for (int i = 0; i < RO_NOTES; ++i) assert(a.note[i] == b.note[i]);
+    assert(ro_read(&b, "{\"other\":1}", 11) == 0 && b.bars == 2 && "unknown text is an empty two-bar pattern");
+    puts("a pattern writes to text and reads back the same");
+
+    static RoPattern p;
+    memset((void*)&p, 0, sizeof p);
+    p.bars = 1;
+    ro_put(&p, 0, 8, 60, 100);
+    ro_put(&p, 8, 2, 64, 90);
+    ro_put(&p, 30, 4, 67, 80);
+    assert(ro_at(&p, 5, 60) == 0 && ro_at(&p, 8, 60) < 0 && ro_at(&p, 9, 64) >= 0);
+    RoPlayer r = {};
+    for (now = 0; now < 2 * 384; ++now) ro_pulse(&r, &p, record, 0);
+    std::vector<Event> on, off;
+    for (auto& e : events) (e.on ? on : off).push_back(e);
+    printf("one bar, three notes, two times round: %zu starts, %zu ends\n", on.size(), off.size());
+    assert(on.size() == 6);
+    assert(on[0].pulse == 0 && on[0].pitch == 60 && on[0].vel == 100);
+    assert(on[1].pulse == 96 && on[1].pitch == 64);
+    assert(on[2].pulse == 360 && on[2].pitch == 67);
+    assert(on[3].pulse == 384 && on[3].pitch == 60);
+    for (auto& e : off)
+        if (e.pitch == 60 && e.pulse < 384) assert(e.pulse == 8 * 12 - 3 && "a note ends a little before its length so a retrigger is clean");
+    bool wrapped = false;
+    for (auto& e : off) if (e.pitch == 67 && e.pulse > 384) wrapped = true;
+    assert(wrapped && "a note held over the loop's end still ends");
+    puts("notes start on time, end before their length, and loop");
+
+    events.clear();
+    memset((void*)&p, 0, sizeof p);
+    p.bars = 1;
+    ro_put(&p, 0, 32, 60, 100);
+    ro_put(&p, 4, 1, 60, 100);
+    RoPlayer q = {};
+    for (now = 0; now < 60; ++now) ro_pulse(&q, &p, record, 0);
+    assert(events.size() >= 3 && events[0].on && !events[1].on && events[1].pulse == 48 && events[2].on && events[2].pulse == 48);
+    puts("a note that starts on a sounding pitch ends it first");
+
+    events.clear();
+    ro_stop(&q, record, 0);
+    assert(q.pos == 0);
+    int still = 0;
+    for (int k = 0; k < RO_SOUNDING; ++k) still += q.left[k] > 0;
+    assert(still == 0);
+    {
+        static RoPattern q;
+        static RoHistory hist;
+        memset((void*)&q, 0, sizeof q);
+        memset((void*)&hist, 0, sizeof hist);
+        q.bars = 2;
+        ro_remember(&hist, &q, 1, 0); ro_put(&q, 0, 2, 60, 100);
+        ro_remember(&hist, &q, 1, 100); ro_put(&q, 4, 2, 62, 100);
+        int i = ro_at(&q, 4, 62);
+        for (int k = 0; k < 5; ++k) { ro_remember(&hist, &q, RO_JOINS, 200 + k * 100); q.note[i] = ro_pack(4, 3 + k, 62, 100); }
+        assert(ro_len(q.note[i]) == 7);
+        assert(ro_undo(&hist, &q) && ro_count(&q) == 2 && ro_len(q.note[ro_at(&q, 4, 62)]) == 2 && "a knob turned on undoes in one go");
+        assert(ro_undo(&hist, &q) && ro_count(&q) == 1);
+        assert(ro_undo(&hist, &q) && ro_count(&q) == 0);
+        assert(!ro_undo(&hist, &q) && "nothing more to undo");
+        assert(ro_redo(&hist, &q) && ro_count(&q) == 1);
+        assert(ro_redo(&hist, &q) && ro_count(&q) == 2);
+        ro_remember(&hist, &q, 1, 5000); ro_put(&q, 8, 2, 64, 100);
+        assert(!ro_redo(&hist, &q) && "a new change forgets what could be redone");
+        for (int k = 0; k < 30; ++k) { ro_remember(&hist, &q, 1, 6000 + k); ro_put(&q, 10 + k, 1, 40, 100); }
+        int undone = 0;
+        while (ro_undo(&hist, &q)) ++undone;
+        assert(undone == RO_HISTORY && "the history keeps the last twelve");
+        puts("undo and redo step through changes, a knob turn as one");
+    }
+    {
+        static RoPattern q;
+        static RoClip clip;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 4;
+        ro_put(&q, 3, 2, 60, 90); ro_put(&q, 20, 4, 64, 70); ro_put(&q, 33, 1, 67, 100);
+        ro_copy_bar(&q, 0, &clip);
+        assert(clip.count == 2);
+        ro_put(&q, 70, 2, 50, 100);
+        assert(ro_paste_bar(&q, 2, &clip) == 2);
+        assert(ro_at(&q, 67, 60) >= 0 && ro_at(&q, 84, 64) >= 0 && ro_at(&q, 70, 50) < 0 && "the bar pasted over loses its own notes");
+        assert(ro_at(&q, 33, 67) >= 0 && ro_count(&q) == 5);
+        puts("a bar copies and pastes over another");
+    }
+    {
+        static RoPattern q;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 3;
+        ro_put(&q, 2, 2, 60, 90); ro_put(&q, 40, 2, 62, 90); ro_put(&q, 45, 2, 64, 90); ro_put(&q, 70, 2, 65, 90);
+        assert(ro_clear(&q, 1) == 2 && ro_count(&q) == 2 && ro_at(&q, 2, 60) >= 0 && ro_at(&q, 70, 65) >= 0);
+        assert(ro_clear(&q, -1) == 2 && ro_count(&q) == 0);
+        puts("a bar, or the whole pattern, clears");
+    }
+    {
+        static RoPattern q;
+        static RoClip clip;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 2;
+        ro_put(&q, 4, 8, 60, 90);
+        assert(!ro_split(&q, 4, 60) && "a note is not split at its own start");
+        assert(ro_split(&q, 7, 60) && ro_len(q.note[ro_at(&q, 4, 60)]) == 3 && ro_len(q.note[ro_at(&q, 7, 60)]) == 5 && ro_vel(q.note[ro_at(&q, 7, 60)]) == 90);
+        assert(ro_join(&q, 4, 60) && ro_count(&q) == 1 && ro_len(q.note[ro_at(&q, 4, 60)]) == 8);
+        ro_put(&q, 20, 2, 60, 90);
+        assert(ro_join(&q, 5, 60) && ro_count(&q) == 1 && ro_len(q.note[ro_at(&q, 4, 60)]) == 18 && "a join reaches across a gap to the next note");
+        assert(!ro_join(&q, 4, 60) && "nothing after it to join");
+        ro_put(&q, 40, 2, 64, 90);
+        ro_copy_all(&q, &clip);
+        ro_clear(&q, -1);
+        assert(ro_count(&q) == 0 && ro_paste_bar(&q, 7, &clip) == 2 && ro_at(&q, 40, 64) >= 0 && ro_at(&q, 4, 60) >= 0 && "lift all drops back where it was");
+        puts("notes split and join; the whole pattern lifts and drops back");
+    }
+    puts("roll: all checks passed");
+}

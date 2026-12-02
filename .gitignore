@@ -21,3 +21,4 @@ packs/smash/smash_shape.h
 packs/*/test/smash_test
 packs/laundromat/laundromat_shape.h
 packs/*/test/laundromat_test
+packs/*/test/roll_test

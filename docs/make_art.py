@@ -400,3 +400,71 @@ laundromat_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="
 open(os.path.join(root, "thumbs/laundromat.svg"), "w").write(laundromat_tile)
 print("wrote thumbs/laundromat.svg")
 shutil.copy(os.path.join(root, "thumbs/laundromat.svg"), os.path.join(root, "docs/thumbs/laundromat.svg"))
+# roll: its tile is a glazed cinnamon roll unrolling into a strip of dough with notes on it, like a piano roll's.
+import math as _m
+_sp = " L".join("%.1f,%.1f" % (40 + _m.cos(t * 3.2 * 2 * _m.pi) * (2 + t * 22), 64 + _m.sin(t * 3.2 * 2 * _m.pi) * (2 + t * 22)) for t in (i / 90 for i in range(91)))
+_bar = lambda x, y, w, c: '<rect x="%d" y="%d" width="%d" height="6" rx="3" fill="%s" stroke="#111111" stroke-width="2.3"/>' % (x, y, w, c)
+roll_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+             '<path d="M40,36 H132 C136,36 138,38 138,42 V86 C138,90 136,92 132,92 H40z" fill="#F2C27A" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>'
+             '<path d="M74,46 C90,44 110,47 132,45 M74,64 C92,62 112,66 132,63 M74,82 C90,80 108,83 132,81" fill="none" stroke="#D9A35E" stroke-width="2" stroke-linecap="round"/>'
+             + _bar(76, 50, 18, "#F4A3A3") + _bar(98, 57, 24, "#A9CFF2") + _bar(82, 70, 12, "#F3DC97") + _bar(110, 70, 18, "#AEE5BE") + _bar(96, 41, 12, "#C3B7F0") +
+             '<circle cx="40" cy="64" r="28" fill="#F2C27A" stroke="#111111" stroke-width="5"/>'
+             '<path d="M' + _sp + '" fill="none" stroke="#8A5A2B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+             '<path d="M13.5,55 A28,28 0 0 1 66.5,55 C66.8,58 65,59.5 63.8,61 C62.5,65.5 58.3,65.5 58.3,61 C58.3,58.5 56,57.5 53.8,58.6 C51.8,59.6 50.6,61 49.9,64 C48.6,71.5 43.2,71.5 43.2,64.2 C43.2,59.8 40.6,58.4 37.4,58.4 C34.4,58.4 33,60.2 32.2,62.8 C31.2,67.2 26.6,67.2 26.6,62.6 C26.6,58.8 24,57.6 20.8,58.4 C17.8,59.2 14.2,58.6 13.5,55z" fill="#FFF8EE" stroke="#111111" stroke-width="2.6" stroke-linejoin="round"/>'
+             '<path d="M22,47 C27,42 33,40 39,40" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>'
+             '<path d="M22,49.6 C27,44.6 33,42.6 39,42.6" fill="none" stroke="#E7DCCB" stroke-width="0.8" stroke-linecap="round"/></svg>\n')
+open(os.path.join(root, "thumbs/roll.svg"), "w").write(roll_tile)
+shutil.copy(os.path.join(root, "thumbs/roll.svg"), os.path.join(root, "docs/thumbs/roll.svg"))
+print("wrote thumbs/roll.svg")
+# roll's page as the unit paints it, with a little pattern on it and the playhead going round; no numbers or names.
+PASTEL = ["#F4A3A3", "#F7BE9E", "#F3DC97", "#DDEBA2", "#AEE5BE", "#A3DED2", "#A9CFF2", "#ADBDEA", "#C3B7F0", "#DCC9F4", "#F2B8DA", "#F4C5CE"]
+DIMS = ["#5A3C3C", "#5B453A", "#595137", "#51563B", "#405446", "#3C514D", "#3E4C59", "#404556", "#484358", "#514A59", "#594450", "#59484C"]
+KW, TOP, RH, ROWS, UP = 22, 11, 8, 22, 7
+LOW = 50
+rows = []
+for r in range(ROWS):
+    pitch = LOW + ROWS - 1 - r
+    pc, octv = pitch % 12, pitch // 12
+    blk = pc in (1, 3, 6, 8, 10)
+    lane = "#07080B" if blk else ("#0F1218" if octv & 1 else "#120F15")
+    y = TOP + r * RH
+    rows.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (KW, y, 480 - KW, RH, lane))
+    rows.append('<rect x="1" y="%d" width="%d" height="7" fill="%s"/>' % (y + 1, KW - 8 if blk else KW - 3, "#26292D" if blk else "#C8C9CB"))
+grid = []
+for u in range(0, 65, 2):
+    x = KW + u * UP
+    grid.append('<rect x="%d" y="%d" width="1" height="%d" fill="%s"/>' % (x, TOP, ROWS * RH, "#555759" if u % 32 == 0 else "#26292D" if u % 8 == 0 else "#14161A"))
+    if u % 32 == 0:
+        grid.append('<rect x="%d" y="0" width="1" height="%d" fill="#A9CFF2"/>' % (x, TOP - 1))
+    elif u % 8 == 0:
+        grid.append('<rect x="%d" y="%d" width="1" height="3" fill="#555759"/>' % (x, TOP - 4))
+SONG = [(0, 6, 62, 120), (8, 4, 65, 90), (12, 4, 69, 100), (16, 8, 67, 110), (24, 4, 65, 70), (28, 4, 64, 80),
+        (32, 6, 62, 120), (40, 4, 60, 90), (44, 4, 64, 100), (48, 12, 62, 127), (60, 4, 57, 60),
+        (0, 16, 53, 70), (16, 16, 55, 70), (32, 16, 50, 70), (48, 16, 52, 70)]
+notes = []
+for s, ln, pitch, vel in SONG:
+    r = LOW + ROWS - 1 - pitch
+    x0, x1, y = KW + s * UP + 1, KW + (s + ln) * UP - 1, TOP + r * RH + 1
+    fill = max(1, round(6 * vel / 127))
+    c, d = PASTEL[pitch % 12], DIMS[pitch % 12]
+    notes.append('<g class="n" style="--c:%s;animation-delay:%.3fs"><rect x="%d" y="%d" width="%d" height="6" fill="%s"/><rect x="%d" y="%d" width="%d" height="%d" fill="var(--c)"/><rect x="%.1f" y="%.1f" width="%d" height="5" fill="none" stroke="var(--c)" stroke-width="1"/></g>'
+                 % (c, s / 64 * 4.0 - 4.0, x0, y, x1 - x0, d, x0, y + 6 - fill, x1 - x0, fill, x0 + 0.5, y + 0.5, x1 - x0 - 1))
+LOOP = 4.0
+roll_css = (".play { animation: play %ss linear infinite; } @keyframes play { from { transform: translateX(0); } to { transform: translateX(%dpx); } }"
+            " .n rect:nth-child(2), .n rect:nth-child(3) { animation: flash %ss steps(1) infinite; animation-delay: inherit; }"
+            " .n { animation-delay: inherit; } @keyframes flash { 0%% { fill: #FFF8EE; stroke: #FFF8EE; } 6%% { fill: var(--c); stroke: var(--c); } }"
+            % (LOOP, 64 * UP, LOOP))
+body = "".join(rows) + "".join(grid) + "".join(notes)
+body += '<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke="#A9CFF2" stroke-width="1"/>' % (KW + 16 * UP, TOP + (LOW + ROWS - 1 - 67) * RH, 8 * UP, RH)
+body += '<g class="play"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E"/></g>' % (KW, TOP, ROWS * RH)
+body += '<rect x="0" y="%d" width="480" height="1" fill="#26292D"/>' % (TOP + ROWS * RH)
+open(os.path.join(root, "docs/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
+print("wrote docs/roll.svg")
+recipe = open(os.path.join(root, "packs/roll/recipe.json")).read()
+version = re.search(r'"version": (\d+)', recipe).group(1)
+size = os.path.getsize(os.path.join(root, "docs/packs/roll.pack")) / 1000
+page = open(os.path.join(root, "docs/index.html")).read()
+page, found = re.subn(r"sequencer · v\d+ · [\d.]+ KB(?=</span>(?:<button class=\"log-btn\" type=\"button\">Changelog</button></div>)?<a class=\"dl\" href=\"packs/roll.pack\")", "sequencer · v%s · %.1f KB" % (version, size), page)
+if found:
+    open(os.path.join(root, "docs/index.html"), "w").write(page)
+    print("docs/index.html: roll v%s, %.1f KB" % (version, size))

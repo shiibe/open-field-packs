@@ -6,7 +6,7 @@ On its page, a grid two bars wide and two octaves tall, with a cursor:
 
 | Knob | Name | Turn | Click | Click with shift |
 | --- | --- | --- | --- | --- |
-| blue | time | moves the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there | the playhead to the start of the cursor's bar, while it plays |
+| blue | time | moves the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there | the cursor to the playhead (stopped: to the top) |
 | ochre | pitch | moves the cursor up and down | the cursor to the next note | the cursor to the note before |
 | grey | length | the note under the cursor (or the next one added) | follow: the view pages along with the playhead | doubles the loop: its bars copied after it, up to 8 |
 | red | velocity | the note under the cursor (or the next one added) | grabs the note under the cursor | grabs the cursor's bar (again: the whole pattern) |
@@ -39,7 +39,7 @@ With shift held:
 
 The cursor reaches every pitch, and the cursor and the view all 8 bars; past the loop's end the grid is shaded, and a note added there stretches the loop to take it in. Up to 160 notes an instrument. Notes are coloured by their name; how full a bar is shows its velocity.
 
-The pattern starts from its top when the tape starts, wherever the tape is: the unit doesn't tell a sequencer the tape's place. After the playhead is moved, the pattern stays that far off the tape's bars until the tape starts again. While the tape runs, the synth's and the drum's patterns keep their places when you change instrument, as long as roll is the sequencer on both (one that isn't roll's isn't ticked, so roll can't count for it). A shorter loop keeps the place within the bar.
+The pattern starts from its top when the tape starts, wherever the tape is: the unit doesn't tell a sequencer the tape's place. While the tape runs, the synth's and the drum's patterns keep their places when you change instrument, as long as roll is the sequencer on both (one that isn't roll's isn't ticked, so roll can't count for it). A shorter loop keeps the place within the bar.
 
 ## Files
 

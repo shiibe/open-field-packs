@@ -9,7 +9,7 @@
 	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns. It's still in beta, so things may change.",
 	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
 	"knobs": [
-		["time", "moves the cursor left and right. Click to add a note, or remove the one there. Shift and click moves the playhead to the cursor's bar."],
+		["time", "moves the cursor left and right. Click to add a note, or remove the one there. Shift and click jumps to the playhead."],
 		["pitch", "moves the cursor up and down. Click to jump to the next note, shift and click for the one before."],
 		["length", "how long the note is. Click to make the view follow the playhead, shift and click to double the loop."],
 		["velocity", "how hard it plays. Click to grab the note, shift and click to grab the bar (twice for the whole pattern). Then time and pitch move it, and any click puts it down."]

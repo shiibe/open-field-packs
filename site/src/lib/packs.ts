@@ -10,8 +10,8 @@ export type Pack = CollectionEntry<'packs'> & {
 };
 
 const ROOT = path.resolve(process.cwd(), '..');
-const RINGS = ['#e0312b', '#f2bd1f', '#1f8a4c', '#1f4fb4'];
-const TINTS = ['#fbe0dc', '#fdf0cc', '#d8eedf', '#dce5f7'];
+const RINGS = ['#e0312b', '#f2bd1f', '#1f8a4c', '#1f4fb4', '#ee6a1f', '#e0508c', '#138a8a', '#6a4bc4'];
+const TINTS = ['#fbe0dc', '#fdf0cc', '#d8eedf', '#dce5f7', '#fde3d2', '#fbdde9', '#d3ecec', '#e6e0f6'];
 
 export const GROUPS = [
 	{ kind: 'synth', id: 'synths', title: 'Synth Engines', short: 'Synths' },

@@ -9,9 +9,11 @@ enum { HOSTS = 2, ASK = 0, KNOBS = 4, CLICK_FIRST = 54, QUEUE = 16, SETTLE_MS = 
 enum { FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, TICK_LEVEL_5 = 32, KEY_LEVEL_5 = 32 };
 // The page: piano keys down the left, a ruler on top, 22 rows of 8 px, 64 32nds of 7 px (two bars), the knobs below.
 enum { KEYS_W = 22, TOP = 11, ROW_H = 8, ROWS = 22, UNIT_PX = 7, UNITS_SHOWN = 64, GRID_B = TOP + ROWS * ROW_H, PAGE_W = 480, PAGE_H = 224 };
-enum { PITCH_LOW = 24, PITCH_HIGH = 108 };
+enum { PITCH_LOW = 0, PITCH_HIGH = 127 };
 // What changes a pattern, for the history: kinds from RO_JOINS up join a run of the same kind.
-enum { DID_CLICK = 1, DID_DELETE = 2, DID_KEY = 3, DID_DROP = 4, DID_LIFT = 5, DID_SPLIT = 6, DID_LENGTH = RO_JOINS, DID_VELOCITY, DID_BARS };
+enum { DID_CLICK = 1, DID_GRAB = 2, DID_KEY = 3, DID_DROP = 4, DID_LIFT = 5, DID_SPLIT = 6, DID_DOUBLE = 7, DID_LENGTH = RO_JOINS, DID_VELOCITY, DID_BARS };
+// What the red knob's click holds to move: a note, the cursor's bar, the whole pattern.
+enum { GRAB_NONE, GRAB_NOTE, GRAB_BAR, GRAB_ALL };
 
 static const char LOG_FILE[] = "op1f/roll.cpp";
 static const char* const KEY[HOSTS] = {"roll_synth", "roll_drum"};
@@ -32,9 +34,9 @@ static const unsigned KNOB[KNOBS] = {C(0x3c, 0x60, 0x87), C(0x8a, 0x65, 0x3c), C
 
 static RoPattern pattern[HOSTS];
 static RoPlayer player[HOSTS];
-static volatile u32 running[HOSTS];                       // the tape (or MIDI clock) runs the pattern
+static volatile u32 running[HOSTS], ticking;              // the instrument's pattern plays; the tape (or MIDI clock) runs
 static volatile u32 shown_where, shown_how, reload;
-static volatile int turned[2][KNOBS], clicked[KNOBS];     // the knobs' steps, by layer, and clicks, since the frame took them
+static volatile int turned[2][KNOBS], clicked[2][KNOBS];  // the knobs' steps and clicks, by layer, since the frame took them
 // Lift lifts the cursor's bar out (shift: the whole pattern), Drop drops it back over the cursor's bar, the scissors split
 // the note under the cursor (shift: join it with the next), shift + the arrows undo and redo.
 static volatile int lifts, lift_alls, drops, splits, joins, undos, redos;
@@ -48,28 +50,41 @@ static void emit(void* ctx, int on, int pitch, int vel) {
     else op1f_note_off(&op1f_card_roll, (unsigned)pitch, 0);
 }
 
+// Ends what the instrument's pattern left sounding, or, after a stop (the base ended them), forgets them.
+static void rest(u32 h) {
+    if (running[h]) ro_stop(&player[h], emit, 0);
+    else
+        for (int k = 0; k < RO_SOUNDING; ++k) player[h].left[k] = 0;
+    running[h] = 0;
+}
+
 extern "C" void roll_tick(const Op1fTick* now) OP1F_NAMED("roll_tick");
 extern "C" void roll_tick(const Op1fTick* now) {
     if (now->bytes < (u32)TICK_LEVEL_5 || now->host >= (u32)HOSTS) return;
     u32 h = now->host;
-    if (now->clock == (u32)OP1F_CLOCK_OWN) {              // the tape stopped: the pattern rests
-        if (running[h]) { ro_stop(&player[h], emit, 0); running[h] = 0; }
+    if (now->clock == (u32)OP1F_CLOCK_OWN) {              // the tape stopped: the patterns rest
+        rest(h);
+        ticking = 0;
         return;
     }
-    if (now->jumped || !running[h]) {
-        ro_stop(&player[h], emit, 0);
-        player[h].pos = (int)now->pulse;
-        running[h] = 1;
+    if (now->jumped || !ticking) {                        // the tape starts, or set its count back: both from the top
+        rest(h);
+        player[0].pos = player[1].pos = (int)now->pulse;
+        ticking = 1;
     }
+    if (!running[h]) { rest(h); running[h] = 1; }         // back on this instrument, in its place
     ro_pulse(&player[h], &pattern[h], emit, 0);
+    ro_skip(&player[h ^ 1u], &pattern[h ^ 1u]);
 }
 
+// The base ends what the pack left sounding once `run` is back, so a stop only says so: the tick forgets the notes.
 extern "C" void roll_run(unsigned host, unsigned how) OP1F_NAMED("roll_run");
 extern "C" void roll_run(unsigned host, unsigned how) {
-    if (host >= (u32)HOSTS || how != (u32)OP1F_RUN_STOP) return;
-    ro_stop(&player[host], emit, 0);
-    running[host] = 0;
+    if (host < (u32)HOSTS && how == (u32)OP1F_RUN_STOP) running[host] = 0;
 }
+
+extern "C" int roll_playing(unsigned host) OP1F_NAMED("roll_playing");
+extern "C" int roll_playing(unsigned host) { return host < (u32)HOSTS && running[host]; }
 
 // On its page a key also drops a note at the cursor; it still sounds as the instrument plays it.
 extern "C" int roll_key(const Op1fKey* e) OP1F_NAMED("roll_key");
@@ -118,8 +133,8 @@ extern "C" int roll_input(const Op1fInput* e) {
         else redos = redos + 1;
         return 1;
     }
-    if (e->what == (u32)OP1F_DOWN && e->key >= (u32)CLICK_FIRST && e->key < (u32)(CLICK_FIRST + KNOBS)) {
-        clicked[e->key - CLICK_FIRST] = clicked[e->key - CLICK_FIRST] + 1;
+    if ((down || shifted) && e->key >= (u32)CLICK_FIRST && e->key < (u32)(CLICK_FIRST + KNOBS)) {
+        clicked[shifted][e->key - CLICK_FIRST] = clicked[shifted][e->key - CLICK_FIRST] + 1;
         return 1;
     }
     return 0;
@@ -127,9 +142,11 @@ extern "C" int roll_input(const Op1fInput* e) {
 
 // ---------------------------------------------------------------- the page's state and edits (display thread)
 static struct {
-    u32 started, shift, stood, refusal_said, dirty[HOSTS], dirty_at[HOSTS], too_large_said;
-    int step, pitch, view, low, grid, len, vel;
+    u32 started, shift, stood, refusal_said, dirty[HOSTS], dirty_at[HOSTS], too_large_said, follow, grab_h;
+    int step, pitch, view, low, grid, len, vel, grab;
     RoClip clip;
+    RoSnap before, grabbed_from;
+    RoGrab held;
     char text[RO_TEXT];
 } st;
 
@@ -148,7 +165,8 @@ static void save(u32 h, u32 ms, u32 disk) {
     ro_write(&pattern[h], st.text, RO_TEXT);
     int answer = op1f_value_set(&op1f_card_roll, (u32)OP1F_KEEP_TAPE, 0, KEY[h], st.text);
     if (answer == 0) st.dirty[h] = 0;
-    else if (answer == OP1F_TOO_LARGE && !st.too_large_said) {
+    else st.dirty_at[h] = ms;                             // tried again a second on
+    if (answer == OP1F_TOO_LARGE && !st.too_large_said) {
         st.too_large_said = 1;
         op1f_log(2, LOG_FILE, 1, "roll: the tape has no room left for its pattern");
     }
@@ -172,70 +190,131 @@ static void reach(RoPattern* p, int step) {
     if (bars > p->bars) p->bars = ro_pick(bars, 1, RO_BARS_MOST);
 }
 
+// The step the playhead is in (pos / 12, without a division).
+static int play_unit(u32 h) { return (player[h].pos * 5462) >> 16; }
+
+static void before(u32 h) { ro_snap(&st.before, &pattern[h]); }
+
+static void did(u32 h, int kind, u32 ms) {
+    if (ro_remember(&history[h], &st.before, &pattern[h], kind, ms)) touched(h, ms);
+}
+
+static void pick_up(u32 h, int what) {
+    for (int k = 0; k < (RO_NOTES + 31) >> 5; ++k) st.held.held[k] = 0;
+    st.held.count = 0;
+    int i = what == GRAB_NOTE ? ro_at(&pattern[h], st.step, st.pitch) : -1;
+    if (i >= 0) ro_hold(&st.held, i);
+    if (what == GRAB_BAR) ro_grab_bar(&pattern[h], &st.held, st.step >> 5);
+    if (!st.held.count) return;
+    ro_snap(&st.grabbed_from, &pattern[h]);
+    st.grab = what;
+    st.grab_h = h;
+}
+
+// The grab ends where the notes lie, as one step of the history.
+static void put_down(u32 ms) {
+    if (!st.grab) return;
+    u32 h = st.grab_h;
+    reach(&pattern[h], ro_settle(&pattern[h], &st.held));
+    if (ro_remember(&history[h], &st.grabbed_from, &pattern[h], DID_GRAB, ms)) touched(h, ms);
+    st.grab = GRAB_NONE;
+}
+
 static void edit(u32 h, u32 ms) {
     RoPattern* p = &pattern[h];
-    int loop = ro_pick(p->bars, 1, RO_BARS_MOST) * RO_BAR, unit = GRIDS[st.grid];
+    if (st.grab && st.grab_h != h) put_down(ms);
     for (int layer = 0; layer < 2; ++layer)
         for (int k = 0; k < KNOBS; ++k) {
             int d = turned[layer][k];
             if (!d) continue;
             turned[layer][k] = turned[layer][k] - d;
-            int i = ro_at(p, st.step, st.pitch);
+            int unit = GRIDS[st.grid], i = ro_at(p, st.step, st.pitch);
             ro_u32 w = i >= 0 ? p->note[i] : 0;
-            if (!layer && k == 0) st.step = ro_pick(st.step + d * unit, 0, RO_STEPS - unit);
+            if (st.grab && !(layer && (k == 0 || k == 2))) {   // held: blue moves it in time, ochre in pitch (shift: octaves)
+                int steps = !layer && k == 0 ? d * unit : 0, pitches = k == 1 ? (layer ? d * 12 : d) : 0;
+                if (ro_shift(p, &st.held, &steps, &pitches)) {
+                    st.step = ro_pick(st.step + steps, 0, RO_STEPS - unit);
+                    st.pitch = ro_pick(st.pitch + pitches, PITCH_LOW, PITCH_HIGH);
+                    if (steps) st.follow = 0;
+                    follow();
+                    touched(h, ms);
+                }
+                continue;
+            }
+            before(h);
+            if (!layer && k == 0) { st.step = ro_pick(st.step + d * unit, 0, RO_STEPS - unit); st.follow = 0; }
             if (!layer && k == 1) st.pitch = ro_pick(st.pitch + d, PITCH_LOW, PITCH_HIGH);
             if (!layer && k == 2) {
                 st.len = ro_pick((w ? ro_len(w) : st.len) + d * unit, 1, RO_STEPS);
-                if (w) { ro_remember(&history[h], p, DID_LENGTH, ms); p->note[i] = ro_pack(ro_start(w), st.len, ro_pitch(w), ro_vel(w)); touched(h, ms); }
+                if (w) { p->note[i] = ro_pack(ro_start(w), st.len, ro_pitch(w), ro_vel(w)); did(h, DID_LENGTH, ms); }
             }
             if (!layer && k == 3) {
                 st.vel = ro_pick((w ? ro_vel(w) : st.vel) + d * 4, 1, 127);
-                if (w) { ro_remember(&history[h], p, DID_VELOCITY, ms); p->note[i] = ro_pack(ro_start(w), ro_len(w), ro_pitch(w), st.vel); touched(h, ms); }
+                if (w) { p->note[i] = ro_pack(ro_start(w), ro_len(w), ro_pitch(w), st.vel); did(h, DID_VELOCITY, ms); }
             }
-            if (layer && k == 0) st.view = ro_pick(st.view + d * 8, 0, RO_STEPS - UNITS_SHOWN);
+            if (layer && k == 0) { st.view = ro_pick(st.view + d * 8, 0, RO_STEPS - UNITS_SHOWN); st.follow = 0; }
             if (layer && k == 1) { st.low = ro_pick(st.low + d * 12, PITCH_LOW, PITCH_HIGH - ROWS + 1); st.pitch = ro_pick(st.pitch, st.low, st.low + ROWS - 1); }
-            if (layer && k == 2) st.grid = ro_pick(st.grid + d, 0, 3);
-            if (layer && k == 3) { ro_remember(&history[h], p, DID_BARS, ms); p->bars = ro_pick(p->bars + d, 1, RO_BARS_MOST); touched(h, ms); }
+            if (layer && k == 2) { st.grid = ro_pick(st.grid + d, 0, 3); st.step &= ~(GRIDS[st.grid] - 1); }
+            if (layer && k == 3) { p->bars = ro_pick(p->bars + d, 1, RO_BARS_MOST); did(h, DID_BARS, ms); }
             if (!layer && k < 2) follow();
         }
-    int c0 = clicked[0], c3 = clicked[3];
-    if (c0) {
-        clicked[0] = clicked[0] - c0;
+    int c[2][KNOBS];
+    for (int layer = 0; layer < 2; ++layer)
+        for (int k = 0; k < KNOBS; ++k) { c[layer][k] = clicked[layer][k]; clicked[layer][k] = clicked[layer][k] - c[layer][k]; }
+    if (st.grab) {                                        // held, any click puts it down; shift red takes in the whole pattern
+        int any = 0;
+        for (int layer = 0; layer < 2; ++layer)
+            for (int k = 0; k < KNOBS; ++k) { any |= c[layer][k]; if (k != 3 || !layer) c[layer][k] = 0; }
+        if (c[1][3] && st.grab == GRAB_BAR) { ro_grab_bar(p, &st.held, -1); st.grab = GRAB_ALL; }
+        else if (any) put_down(ms);
+        c[1][3] = 0;
+    }
+    if (c[0][0]) {                                        // blue: a note at the cursor, or none
+        before(h);
         int i = ro_at(p, st.step, st.pitch);
-        ro_remember(&history[h], p, DID_CLICK, ms);
         if (i >= 0) p->note[i] = 0;
-        else { ro_put(p, st.step, st.len, st.pitch, st.vel); reach(p, st.step); }
-        touched(h, ms);
+        else if (ro_put(p, st.step, st.len, st.pitch, st.vel) >= 0) reach(p, st.step);
+        did(h, DID_CLICK, ms);
     }
-    if (c3) {
-        clicked[3] = clicked[3] - c3;
-        int i = ro_at(p, st.step, st.pitch);
-        if (i >= 0) { ro_remember(&history[h], p, DID_DELETE, ms); p->note[i] = 0; touched(h, ms); }
+    if (c[1][0]) {                                        // shift blue: the cursor to the playhead, or to the top
+        st.step = running[h] ? play_unit(h) & ~(GRIDS[st.grid] - 1) : 0;
+        follow();
     }
-    clicked[1] = clicked[2] = 0;
+    if (c[0][1] || c[1][1]) {                             // ochre: the cursor to the next note (shift: the one before)
+        int i = ro_next(p, st.step, st.pitch, c[0][1] ? 1 : -1);
+        if (i >= 0) { st.step = ro_start(p->note[i]); st.pitch = ro_pitch(p->note[i]); st.follow = 0; follow(); }
+    }
+    if (c[0][2]) st.follow = !st.follow;                  // grey: the view follows the playhead
+    if (c[1][2]) { before(h); ro_double(p); did(h, DID_DOUBLE, ms); }   // shift grey: the loop twice as long
+    if (c[0][3]) pick_up(h, GRAB_NOTE);                   // red: the note under the cursor held to move
+    if (c[1][3]) pick_up(h, GRAB_BAR);                    // shift red: the cursor's bar
     int li = lifts, la = lift_alls, dr = drops, sp = splits, jo = joins, u = undos, r = redos;
+    if (li || la || dr || sp || jo || u || r || q_head != q_tail) put_down(ms);
     if (li || la) {
         lifts = lifts - li;
         lift_alls = lift_alls - la;
-        ro_remember(&history[h], p, DID_LIFT, ms);
+        before(h);
         if (la) ro_copy_all(p, &st.clip);
         else ro_copy_bar(p, st.step >> 5, &st.clip);
-        if (ro_clear(p, la ? -1 : st.step >> 5)) touched(h, ms);
+        ro_clear(p, la ? -1 : st.step >> 5);
+        did(h, DID_LIFT, ms);
     }
     if (dr) {
         drops = drops - dr;
         if (st.clip.count >= 0) {
-            ro_remember(&history[h], p, DID_DROP, ms);
+            before(h);
             ro_paste_bar(p, st.step >> 5, &st.clip);
-            reach(p, st.step);
-            touched(h, ms);
+            if (!st.clip.whole) reach(p, st.step);
+            did(h, DID_DROP, ms);
         }
     }
     if (sp || jo) {
         splits = splits - sp;
         joins = joins - jo;
-        ro_remember(&history[h], p, DID_SPLIT, ms);
-        if (sp ? ro_split(p, st.step, st.pitch) : ro_join(p, st.step, st.pitch)) touched(h, ms);
+        before(h);
+        if (sp) ro_split(p, st.step, st.pitch);
+        else ro_join(p, st.step, st.pitch);
+        did(h, DID_SPLIT, ms);
     }
     if (u) { undos = undos - u; while (u-- > 0) if (ro_undo(&history[h], p)) touched(h, ms); }
     if (r) { redos = redos - r; while (r-- > 0) if (ro_redo(&history[h], p)) touched(h, ms); }
@@ -245,10 +324,13 @@ static void edit(u32 h, u32 ms) {
         if ((q >> 8 & 1u) != h) continue;
         st.pitch = (int)(q & 127u);
         follow();
-        ro_remember(&history[h], p, DID_KEY, ms);
-        ro_put(p, st.step, st.len, st.pitch, (int)(q >> 16 & 127u) ? (int)(q >> 16 & 127u) : st.vel);
-        reach(p, st.step);
-        touched(h, ms);
+        before(h);
+        if (ro_put(p, st.step, st.len, st.pitch, (int)(q >> 16 & 127u) ? (int)(q >> 16 & 127u) : st.vel) >= 0) reach(p, st.step);
+        did(h, DID_KEY, ms);
+    }
+    if (st.follow && running[h]) {                        // a page at a time, as the playhead leaves the view
+        int at = play_unit(h);
+        if (at < st.view || at >= st.view + UNITS_SHOWN) st.view = ro_pick(at & ~31, 0, RO_STEPS - UNITS_SHOWN);
     }
 }
 
@@ -299,6 +381,14 @@ static void frame_box(void* c, int x, int y, int w, int h, unsigned col) {
     op1f_paint_box(c, x + w - 1, y, 1, h, col);
 }
 
+// A word in the ruler's right end, left of the last; answers where it begins.
+static int tag(void* c, int right, const char* s, unsigned col) {
+    int tw = op1f_paint_text(c, -100, -100, s, col, 1);
+    op1f_paint_box(c, right - tw - 6, 0, tw + 6, TOP - 1, BLACK);
+    op1f_paint_text(c, right - tw - 3, 2, s, col, 1);
+    return right - tw - 6;
+}
+
 static int sounding(u32 h, int pitch) {
     if (!running[h]) return 0;
     for (int k = 0; k < RO_SOUNDING; ++k)
@@ -333,7 +423,7 @@ static void paint(void* c, u32 h) {
         int pitch = st.low + ROWS - 1 - r;
         if (pclass(pitch) == 0) { note_name(t, pitch); op1f_paint_text(c, 2, TOP + r * ROW_H + 1, t, MID, 1); }
     }
-    int playing = running[h], pos_units = (player[h].pos * 5462) >> 16;   // pos / 12, without a division
+    int playing = running[h], pos_units = play_unit(h);
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
         if (!w) continue;
@@ -350,6 +440,7 @@ static void paint(void* c, u32 h) {
         if (fill < 1) fill = 1;
         op1f_paint_box(c, x0, y + h8 - fill, wide, fill, col);
         frame_box(c, x0, y, wide, h8, col);
+        if (st.grab && st.grab_h == h && ro_held(&st.held, i)) frame_box(c, x0 - 1, y - 1, wide + 2, h8 + 2, CURSOR);
         if (wide > 22) {                                  // the name on a tag the row's full height, so the letters fit
             note_name(t, pitch);
             int tw = op1f_paint_text(c, -100, -100, t, col, 1);
@@ -374,6 +465,9 @@ static void paint(void* c, u32 h) {
         if (x >= KEYS_W && x < PAGE_W) op1f_paint_box(c, x, TOP, 1, ROWS * ROW_H, PLAY);
     }
     if (loop > st.view && loop < st.view + UNITS_SHOWN) op1f_paint_box(c, KEYS_W + (loop - st.view) * UNIT_PX, TOP, 1, ROWS * ROW_H, KNOB[3]);
+    int right = PAGE_W;
+    if (st.follow) right = tag(c, right, "follow", PLAY);
+    if (st.grab) tag(c, right, st.grab == GRAB_NOTE ? "grab" : st.grab == GRAB_BAR ? "grab bar" : "grab all", CURSOR);
     op1f_paint_box(c, 0, GRID_B, PAGE_W, 1, FAINT);
     static const char* const NAMES[2][KNOBS] = {{"time", "pitch", "length", "velocity"}, {"scroll", "octave", "grid", "bars"}};
     for (int k = 0; k < KNOBS; ++k) {
@@ -413,6 +507,7 @@ extern "C" void roll_frame(const Op1fFrame* now) {
     if (reload) {
         reload = 0;
         for (u32 h = 0; h < (u32)HOSTS; ++h) { load(h); history[h].nu = history[h].nr = 0; }
+        st.grab = GRAB_NONE;
     }
     if (!st.stood) {
         if (op1f_page_stand_in(&op1f_card_roll, ASK, 0)) st.stood = 1;
@@ -425,7 +520,8 @@ extern "C" void roll_frame(const Op1fFrame* now) {
     st.shift = now->shift ? 1u : 0u;
     if (up) edit(h, now->ms);
     else {
-        for (int k = 0; k < KNOBS; ++k) turned[0][k] = turned[1][k] = clicked[k] = 0;
+        put_down(now->ms);
+        for (int k = 0; k < KNOBS; ++k) turned[0][k] = turned[1][k] = clicked[0][k] = clicked[1][k] = 0;
         lifts = lift_alls = drops = splits = joins = undos = redos = 0;
         q_head = q_tail;
     }

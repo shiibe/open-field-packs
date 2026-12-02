@@ -122,9 +122,22 @@ static inline void ro_stop(RoPlayer* r, ro_note_fn emit, void* ctx) {
 }
 
 // One clock pulse: ends what is due, starts what begins at this pulse, then moves on, round the loop.
+static inline int ro_loop(const RoPattern* p) { return ro_pick(p->bars, 1, RO_BARS_MOST) * RO_BAR * RO_UNIT; }
+
+// Round the loop, keeping the place within the bar when the loop gets shorter.
+static inline void ro_wrap(RoPlayer* r, const RoPattern* p) {
+    int loop = ro_loop(p);
+    while (r->pos >= loop) r->pos -= loop;
+}
+
+// A pulse that plays nothing: the instrument the unit is not on keeps its place.
+static inline void ro_skip(RoPlayer* r, const RoPattern* p) {
+    ro_wrap(r, p);
+    ++r->pos;
+}
+
 static inline void ro_pulse(RoPlayer* r, const RoPattern* p, ro_note_fn emit, void* ctx) {
-    int loop = ro_pick(p->bars, 1, RO_BARS_MOST) * RO_BAR * RO_UNIT;
-    if (r->pos >= loop) r->pos = 0;
+    ro_wrap(r, p);
     for (int k = 0; k < RO_SOUNDING; ++k)
         if (r->left[k] > 0 && --r->left[k] == 0) emit(ctx, 0, r->pitch[k], 0);
     int units = 0, rest = r->pos;
@@ -147,11 +160,11 @@ static inline void ro_pulse(RoPlayer* r, const RoPattern* p, ro_note_fn emit, vo
 }
 
 // Undo and redo: whole patterns kept before each change, a few deep. A change of the same kind made within a second of
-// the last (a knob turned on) joins it, so a turn undoes in one go.
+// the last (a knob turned on) joins it, so a turn undoes in one go; a change that changed nothing is not kept.
 enum { RO_HISTORY = 12, RO_JOIN_MS = 1000, RO_JOINS = 10 };
 struct RoSnap { ro_u32 note[RO_NOTES]; int bars; };
 struct RoHistory {
-    RoSnap undo[RO_HISTORY], redo[RO_HISTORY];
+    RoSnap undo[RO_HISTORY], redo[RO_HISTORY], now;
     int nu, nr, kind;
     ro_u32 at;
 };
@@ -166,29 +179,43 @@ static inline void ro_restore(RoPattern* p, const RoSnap* s) {
     p->bars = s->bars;
 }
 
-static inline void ro_push(RoSnap* stack, int* n, const RoPattern* p) {
-    if (*n == RO_HISTORY) {
-        for (int k = 1; k < RO_HISTORY; ++k) {
-            for (int i = 0; i < RO_NOTES; ++i) stack[k - 1].note[i] = stack[k].note[i];
-            stack[k - 1].bars = stack[k].bars;
-        }
-        --*n;
-    }
-    ro_snap(&stack[(*n)++], p);
+static inline int ro_same(const RoSnap* s, const RoPattern* p) {
+    if (s->bars != p->bars) return 0;
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (s->note[i] != p->note[i]) return 0;
+    return 1;
 }
 
-// Called before a change of `kind` (kinds from RO_JOINS up join a run of the same kind).
-static inline void ro_remember(RoHistory* h, const RoPattern* p, int kind, ro_u32 ms) {
-    if (kind >= RO_JOINS && kind == h->kind && ms - h->at < (ro_u32)RO_JOIN_MS) { h->at = ms; return; }
-    ro_push(h->undo, &h->nu, p);
-    h->nr = 0;
-    h->kind = kind;
+static inline void ro_keep(RoSnap* to, const RoSnap* from) {
+    for (int i = 0; i < RO_NOTES; ++i) to->note[i] = from->note[i];
+    to->bars = from->bars;
+}
+
+static inline void ro_push(RoSnap* stack, int* n, const RoSnap* s) {
+    if (*n == RO_HISTORY) {
+        for (int k = 1; k < RO_HISTORY; ++k) ro_keep(&stack[k - 1], &stack[k]);
+        --*n;
+    }
+    ro_keep(&stack[(*n)++], s);
+}
+
+// Called after a change of `kind` with the pattern as it was before (kinds from RO_JOINS up join a run of the same
+// kind). Answers 0 when the pattern did not change.
+static inline int ro_remember(RoHistory* h, const RoSnap* before, const RoPattern* p, int kind, ro_u32 ms) {
+    if (ro_same(before, p)) return 0;
+    if (kind < RO_JOINS || kind != h->kind || ms - h->at >= (ro_u32)RO_JOIN_MS) {
+        ro_push(h->undo, &h->nu, before);
+        h->nr = 0;
+        h->kind = kind;
+    }
     h->at = ms;
+    return 1;
 }
 
 static inline int ro_undo(RoHistory* h, RoPattern* p) {
     if (!h->nu) return 0;
-    ro_push(h->redo, &h->nr, p);
+    ro_snap(&h->now, p);
+    ro_push(h->redo, &h->nr, &h->now);
     ro_restore(p, &h->undo[--h->nu]);
     h->kind = 0;
     return 1;
@@ -196,7 +223,8 @@ static inline int ro_undo(RoHistory* h, RoPattern* p) {
 
 static inline int ro_redo(RoHistory* h, RoPattern* p) {
     if (!h->nr) return 0;
-    ro_push(h->undo, &h->nu, p);
+    ro_snap(&h->now, p);
+    ro_push(h->undo, &h->nu, &h->now);
     ro_restore(p, &h->redo[--h->nr]);
     h->kind = 0;
     return 1;
@@ -270,4 +298,87 @@ static inline int ro_clear(RoPattern* p, int bar) {
     for (int i = 0; i < RO_NOTES; ++i)
         if (p->note[i] && (bar < 0 || (ro_start(p->note[i]) >> 5) == bar)) { p->note[i] = 0; ++gone; }
     return gone;
+}
+
+// The note after (dir 1) or before (dir -1) the place (step, pitch), in order of start then pitch, round the pattern;
+// -1 when there is none.
+static inline int ro_next(const RoPattern* p, int step, int pitch, int dir) {
+    int here = step * 128 + pitch, best = -1, best_d = 0, round = -1, round_d = 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w) continue;
+        int d = (ro_start(w) * 128 + ro_pitch(w) - here) * dir;
+        if (d > 0 && (best < 0 || d < best_d)) { best = i; best_d = d; }
+        if (d <= 0 && (round < 0 || d < round_d)) { round = i; round_d = d; }
+    }
+    return best >= 0 ? best : round;
+}
+
+// Notes held to move together, by slot: one note, a bar's, or the whole pattern's.
+struct RoGrab { ro_u32 held[(RO_NOTES + 31) >> 5]; int count; };
+
+static inline int ro_held(const RoGrab* g, int i) { return (int)(g->held[i >> 5] >> (i & 31) & 1u); }
+
+static inline void ro_hold(RoGrab* g, int i) {
+    if (ro_held(g, i)) return;
+    g->held[i >> 5] |= 1u << (i & 31);
+    ++g->count;
+}
+
+// Holds the notes that start in a bar, or (bar -1) every note. Answers how many are held.
+static inline int ro_grab_bar(const RoPattern* p, RoGrab* g, int bar) {
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (p->note[i] && (bar < 0 || (ro_start(p->note[i]) >> 5) == bar)) ro_hold(g, i);
+    return g->count;
+}
+
+// Moves the held notes by steps and pitches, as far as the edges let them all go; answers through the two what moved.
+static inline int ro_shift(RoPattern* p, const RoGrab* g, int* steps, int* pitches) {
+    int first = RO_STEPS, last = -1, low = 128, high = -1;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || !ro_held(g, i)) continue;
+        if (ro_start(w) < first) first = ro_start(w);
+        if (ro_start(w) > last) last = ro_start(w);
+        if (ro_pitch(w) < low) low = ro_pitch(w);
+        if (ro_pitch(w) > high) high = ro_pitch(w);
+    }
+    *steps = last < 0 ? 0 : ro_pick(*steps, -first, RO_STEPS - 1 - last);
+    *pitches = last < 0 ? 0 : ro_pick(*pitches, -low, 127 - high);
+    if (!*steps && !*pitches) return 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (w && ro_held(g, i)) p->note[i] = ro_pack(ro_start(w) + *steps, ro_len(w), ro_pitch(w) + *pitches, ro_vel(w));
+    }
+    return 1;
+}
+
+// Puts the held notes down: one that lands where another starts on its pitch takes its place. Answers the latest start.
+static inline int ro_settle(RoPattern* p, const RoGrab* g) {
+    int last = 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || !ro_held(g, i)) continue;
+        if (ro_start(w) > last) last = ro_start(w);
+        for (int k = 0; k < RO_NOTES; ++k) {
+            ro_u32 v = p->note[k];
+            if (v && !ro_held(g, k) && ro_start(v) == ro_start(w) && ro_pitch(v) == ro_pitch(w)) p->note[k] = 0;
+        }
+    }
+    return last;
+}
+
+// The loop played twice: its bars copied after it (as many as fit in eight), over what lay there. Answers 0 at eight.
+static inline int ro_double(RoPattern* p) {
+    int bars = ro_pick(p->bars, 1, RO_BARS_MOST), to = bars * 2 > RO_BARS_MOST ? RO_BARS_MOST : bars * 2;
+    if (to == bars) return 0;
+    int from = bars * RO_BAR, span = (to - bars) * RO_BAR;
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (p->note[i] && ro_start(p->note[i]) >= from && ro_start(p->note[i]) < from + span) p->note[i] = 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (w && ro_start(w) < span) ro_put(p, ro_start(w) + from, ro_len(w), ro_pitch(w), ro_vel(w));
+    }
+    p->bars = to;
+    return 1;
 }

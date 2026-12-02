@@ -79,20 +79,23 @@ int main() {
         memset((void*)&q, 0, sizeof q);
         memset((void*)&hist, 0, sizeof hist);
         q.bars = 2;
-        ro_remember(&hist, &q, 1, 0); ro_put(&q, 0, 2, 60, 100);
-        ro_remember(&hist, &q, 1, 100); ro_put(&q, 4, 2, 62, 100);
+        static RoSnap was;
+        auto change = [&](int kind, unsigned ms, auto f) { ro_snap(&was, &q); f(); return ro_remember(&hist, &was, &q, kind, ms); };
+        change(1, 0, [&] { ro_put(&q, 0, 2, 60, 100); });
+        change(1, 100, [&] { ro_put(&q, 4, 2, 62, 100); });
         int i = ro_at(&q, 4, 62);
-        for (int k = 0; k < 5; ++k) { ro_remember(&hist, &q, RO_JOINS, 200 + k * 100); q.note[i] = ro_pack(4, 3 + k, 62, 100); }
+        for (int k = 0; k < 5; ++k) change(RO_JOINS, 200 + k * 100, [&] { q.note[i] = ro_pack(4, 3 + k, 62, 100); });
         assert(ro_len(q.note[i]) == 7);
         assert(ro_undo(&hist, &q) && ro_count(&q) == 2 && ro_len(q.note[ro_at(&q, 4, 62)]) == 2 && "a knob turned on undoes in one go");
         assert(ro_undo(&hist, &q) && ro_count(&q) == 1);
         assert(ro_undo(&hist, &q) && ro_count(&q) == 0);
         assert(!ro_undo(&hist, &q) && "nothing more to undo");
         assert(ro_redo(&hist, &q) && ro_count(&q) == 1);
+        assert(!change(1, 4000, [&] { ro_split(&q, 0, 70); }) && hist.nr == 2 && "a change that changed nothing is not kept, and redo stays");
         assert(ro_redo(&hist, &q) && ro_count(&q) == 2);
-        ro_remember(&hist, &q, 1, 5000); ro_put(&q, 8, 2, 64, 100);
+        change(1, 5000, [&] { ro_put(&q, 8, 2, 64, 100); });
         assert(!ro_redo(&hist, &q) && "a new change forgets what could be redone");
-        for (int k = 0; k < 30; ++k) { ro_remember(&hist, &q, 1, 6000 + k); ro_put(&q, 10 + k, 1, 40, 100); }
+        for (int k = 0; k < 30; ++k) change(1, 6000 + k, [&] { ro_put(&q, 10 + k, 1, 40, 100); });
         int undone = 0;
         while (ro_undo(&hist, &q)) ++undone;
         assert(undone == RO_HISTORY && "the history keeps the last twelve");
@@ -138,6 +141,69 @@ int main() {
         ro_clear(&q, -1);
         assert(ro_count(&q) == 0 && ro_paste_bar(&q, 7, &clip) == 2 && ro_at(&q, 40, 64) >= 0 && ro_at(&q, 4, 60) >= 0 && "lift all drops back where it was");
         puts("notes split and join; the whole pattern lifts and drops back");
+    }
+    {
+        static RoPattern q;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 4;
+        RoPlayer r = {}, quiet = {};
+        for (int k = 0; k < 3 * 384 + 100; ++k) { ro_skip(&quiet, &q); ro_pulse(&r, &q, record, 0); }
+        assert(quiet.pos == r.pos && "the instrument the unit is not on keeps the same place");
+        q.bars = 2;
+        ro_pulse(&r, &q, record, 0);
+        assert(r.pos == 384 + 101 && "a shorter loop keeps the place within the bar");
+        puts("the place holds across instruments and a shorter loop");
+    }
+    {
+        static RoPattern q;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 2;
+        assert(ro_next(&q, 0, 60, 1) < 0);
+        ro_put(&q, 8, 2, 60, 90); ro_put(&q, 8, 2, 64, 90); ro_put(&q, 20, 2, 55, 90);
+        assert(ro_start(q.note[ro_next(&q, 0, 0, 1)]) == 8 && ro_pitch(q.note[ro_next(&q, 0, 0, 1)]) == 60);
+        assert(ro_pitch(q.note[ro_next(&q, 8, 60, 1)]) == 64 && "a chord steps note by note");
+        assert(ro_start(q.note[ro_next(&q, 8, 64, 1)]) == 20);
+        assert(ro_start(q.note[ro_next(&q, 20, 55, 1)]) == 8 && ro_pitch(q.note[ro_next(&q, 20, 55, 1)]) == 60 && "round to the first");
+        assert(ro_pitch(q.note[ro_next(&q, 8, 64, -1)]) == 60);
+        assert(ro_start(q.note[ro_next(&q, 8, 60, -1)]) == 20 && "round to the last");
+        puts("the cursor steps from note to note");
+    }
+    {
+        static RoPattern q;
+        static RoGrab g;
+        memset((void*)&q, 0, sizeof q);
+        memset((void*)&g, 0, sizeof g);
+        q.bars = 2;
+        int a = ro_put(&q, 0, 4, 60, 90), b = ro_put(&q, 8, 2, 64, 80);
+        ro_put(&q, 40, 2, 67, 70);
+        assert(ro_grab_bar(&q, &g, 0) == 2 && ro_held(&g, a) && ro_held(&g, b));
+        int steps = 4, pitches = 12;
+        assert(ro_shift(&q, &g, &steps, &pitches) && steps == 4 && pitches == 12);
+        assert(ro_at(&q, 4, 72) == a && ro_len(q.note[a]) == 4 && ro_vel(q.note[a]) == 90 && ro_at(&q, 12, 76) == b);
+        assert(ro_at(&q, 40, 67) >= 0 && "a note not held stays");
+        steps = -100; pitches = 100;
+        assert(ro_shift(&q, &g, &steps, &pitches) && steps == -4 && pitches == 127 - 76 && "the edges stop them all together");
+        steps = -1; pitches = 1;
+        assert(!ro_shift(&q, &g, &steps, &pitches) && "nothing moves past the edge");
+        int c = RO_NOTES - 1;
+        q.note[c] = ro_pack(8, 1, 127, 50);
+        memset((void*)&g, 0, sizeof g);
+        ro_hold(&g, b);
+        assert(ro_settle(&q, &g) == 8 && !q.note[c] && q.note[b] && "a note put down over another takes its place");
+        memset((void*)&g, 0, sizeof g);
+        assert(ro_grab_bar(&q, &g, -1) == ro_count(&q));
+        puts("held notes move together, stop at the edges and settle");
+    }
+    {
+        static RoPattern q;
+        memset((void*)&q, 0, sizeof q);
+        q.bars = 3;
+        ro_put(&q, 0, 2, 60, 90); ro_put(&q, 70, 2, 62, 90); ro_put(&q, 100, 2, 50, 90);
+        assert(ro_double(&q) && q.bars == 6 && ro_at(&q, 96, 60) >= 0 && ro_at(&q, 166, 62) >= 0);
+        assert(ro_at(&q, 100, 50) < 0 && "what lay past the loop is copied over");
+        assert(ro_double(&q) && q.bars == 8 && ro_at(&q, 192, 60) >= 0 && ro_count(&q) == 5);
+        assert(!ro_double(&q) && "eight bars is the most");
+        puts("the loop doubles, up to eight bars");
     }
     puts("roll: all checks passed");
 }

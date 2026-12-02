@@ -4,12 +4,16 @@ A piano roll sequencer pack for the OP-1 field (Open Field, level 7, OS 1.7.3). 
 
 On its page, a grid two bars wide and two octaves tall, with a cursor:
 
-| Knob | Name | Turn | Click |
-| --- | --- | --- | --- |
-| blue | time | moves the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there |
-| ochre | pitch | moves the cursor up and down |  |
-| grey | length | the note under the cursor (or the next one added) |  |
-| red | velocity | the note under the cursor (or the next one added) | deletes the note under the cursor |
+| Knob | Name | Turn | Click | Click with shift |
+| --- | --- | --- | --- | --- |
+| blue | time | moves the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there | the cursor to the playhead (stopped: to the top) |
+| ochre | pitch | moves the cursor up and down | the cursor to the next note | the cursor to the note before |
+| grey | length | the note under the cursor (or the next one added) | follow: the view pages along with the playhead | doubles the loop: its bars copied after it, up to 8 |
+| red | velocity | the note under the cursor (or the next one added) | grabs the note under the cursor | grabs the cursor's bar (again: the whole pattern) |
+
+Follow shows in the top right corner; moving the cursor in time, scrolling or jumping to a note turns it off.
+
+While something is grabbed (outlined, and "grab" in the top right), blue moves it in time, ochre in pitch, and ochre with shift an octave at a time; it stops at the edges. Any click puts it down, over any note starting on the same step and pitch. A grab, from picking up to putting down, is one undo step.
 
 A key played on the page drops that note at the cursor, at the key's velocity; it still sounds as usual.
 
@@ -22,7 +26,7 @@ The unit's edit keys work as they do on the tape:
 | Scissors | splits the note under the cursor at the cursor | joins it with the next note on its pitch |
 | Left, right | the keyboard's octave, as usual | undo, redo (twelve steps for each instrument; a knob turned on undoes in one go) |
 
-Lifting the whole pattern drops it back where it was.
+Lifting the whole pattern drops it back where it was. An edit that changes nothing (a split with no note under the cursor) is not an undo step.
 
 With shift held:
 
@@ -33,7 +37,9 @@ With shift held:
 | grey | grid | 1/32, 1/16, 1/8 or 1/4: how far the cursor steps |
 | red | bars | the loop, 1 to 8 bars |
 
-The cursor and the view reach all 8 bars; past the loop's end the grid is shaded, and a note added there stretches the loop to take it in. Up to 160 notes an instrument. Notes are coloured by their name; how full a bar is shows its velocity.
+The cursor reaches every pitch, and the cursor and the view all 8 bars; past the loop's end the grid is shaded, and a note added there stretches the loop to take it in. Up to 160 notes an instrument. Notes are coloured by their name; how full a bar is shows its velocity.
+
+The pattern starts from its top when the tape starts, wherever the tape is: the unit doesn't tell a sequencer the tape's place. While the tape runs, the synth's and the drum's patterns keep their places when you change instrument, as long as roll is the sequencer on both (one that isn't roll's isn't ticked, so roll can't count for it). A shorter loop keeps the place within the bar.
 
 ## Files
 

@@ -78,6 +78,7 @@
 		left: 5%;
 		right: 5%;
 		bottom: -24px;
+		box-sizing: content-box;
 		height: 12px;
 		border: 6px solid var(--ring);
 		border-top: 0;

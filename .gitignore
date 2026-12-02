@@ -22,3 +22,5 @@ packs/*/test/smash_test
 packs/laundromat/laundromat_shape.h
 packs/*/test/laundromat_test
 packs/*/test/roll_test
+packs/soda/soda_shape.h
+packs/*/test/soda_test

@@ -1,0 +1,147 @@
+{
+  "about": "soda: a kawaii synth engine for future bass, J-pop and future funk. Each voice crossfades a soft square, a rounded saw and a glassy FM bell (flavour, live on held notes) through a resonant lowpass, with a pitch blip at the start of each note. Stereo, no working memory. flavour, bloop, sweet and pop on the knobs; detune, vibrato, sub and fizz with shift. T1 shows a vending machine at the dead end of an alley at night in three-point perspective, drawn as the pack's own picture: each note throws a can out of its drawer to roll away, the neon sign follows flavour, and the four values sit on can lids.",
+  "name": "soda",
+  "version": 1,
+  "interface": 1,
+  "build": "soda",
+  "sources": [
+    "../packs/soda/soda.cpp",
+    "../packs/soda/soda_card.s",
+    "../packs/soda/soda_dsp.s",
+    "../packs/soda/soda_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "soda.svg",
+      "file": "../packs/soda/soda.svg.make"
+    }
+  ],
+  "card": {
+    "level": 10,
+    "frame": "soda_frame",
+    "pick": null,
+    "pictures": true,
+    "input": null,
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "soda",
+        "stereo": true,
+        "cycles": 34000,
+        "voice_bytes": 0,
+        "voice_align": 4,
+        "render": "soda_render",
+        "reset": null,
+        "shown": "soda_shown",
+        "params": [
+          {
+            "name": "flavour",
+            "low": 0,
+            "high": 100,
+            "start": 20
+          },
+          {
+            "name": "bloop",
+            "low": 0,
+            "high": 100,
+            "start": 45
+          },
+          {
+            "name": "sweet",
+            "low": 0,
+            "high": 100,
+            "start": 55
+          },
+          {
+            "name": "pop",
+            "low": 0,
+            "high": 100,
+            "start": 30
+          },
+          {
+            "name": "detune",
+            "low": 0,
+            "high": 100,
+            "start": 25
+          },
+          {
+            "name": "vibrato",
+            "low": 0,
+            "high": 100,
+            "start": 35
+          },
+          {
+            "name": "sub",
+            "low": 0,
+            "high": 100,
+            "start": 30
+          },
+          {
+            "name": "fizz",
+            "low": 0,
+            "high": 100,
+            "start": 25
+          }
+        ],
+        "sounds": [
+          {
+            "name": "ramune pluck",
+            "file": "ramune_pluck.json"
+          },
+          {
+            "name": "future bass chord",
+            "file": "future_bass_chord.json"
+          },
+          {
+            "name": "bell lead",
+            "file": "bell_lead.json"
+          },
+          {
+            "name": "chip lead",
+            "file": "chip_lead.json"
+          },
+          {
+            "name": "soft pad",
+            "file": "soft_pad.json"
+          },
+          {
+            "name": "anime opening",
+            "file": "anime_opening.json"
+          },
+          {
+            "name": "sparkle keys",
+            "file": "sparkle_keys.json"
+          },
+          {
+            "name": "bubble bass",
+            "file": "bubble_bass.json"
+          },
+          {
+            "name": "city pop stab",
+            "file": "city_pop_stab.json"
+          },
+          {
+            "name": "dreamy glass",
+            "file": "dreamy_glass.json"
+          },
+          {
+            "name": "game over",
+            "file": "game_over.json"
+          },
+          {
+            "name": "melon fizz",
+            "file": "melon_fizz.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

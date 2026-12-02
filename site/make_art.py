@@ -409,3 +409,132 @@ body += '<g class="play"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E
 body += '<rect x="0" y="%d" width="480" height="1" fill="#26292D"/>' % (TOP + ROWS * RH)
 open(os.path.join(root, "docs/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
 print("wrote docs/roll.svg")
+# soda: the alley and the machine without the lids on the right, played: every 0.9 s a note lights a button, opens the
+# drawer and throws a can out, which tumbles end over end through the page's drawings, bounces and rolls toward us out
+# of the picture (the page's own physics, soda.cpp's step_cans, run here at 60 frames a second); the cans on the
+# shelves rattle and the cat on the roof beckons on the beat.
+_spec = _iu.spec_from_file_location("soda_picture", os.path.join(root, "packs/soda/make_picture.py"))
+_sd = _iu.module_from_spec(_spec)
+_spec.loader.exec_module(_sd)
+soda = open(os.path.join(root, "packs/soda/soda.svg.make")).read()
+body = soda.split("\na ", 1)[1].split("\n", 1)[1].split('<g id="status"', 1)[0]
+for gid in [g for g in re.findall(r'<g id="([^"]+)"', body) if re.match(r"(lid|seg|tab|rivet|num|name)_", g)]:
+    body = _drop(body, gid)
+_tx, _ty, _tz = _sd.P(_sd.TOSS_AT)
+LOOP, BLOOP, EVERY, RATE = 2.7, 45, 0.9, 60
+_N = int(LOOP * RATE)
+THROWS = [(0.0, -6.0, -10.0, 70.0, 0.08), (EVERY, 8.0, 14.0, -85.0, -0.1), (2 * EVERY, -14.0, -26.0, 60.0, 0.02)]
+
+
+def _throw(jit, vx, spin, aim):
+    p, v = [_sd.MX + 60 + jit, 22.0, _sd.MZ - 4.0], [vx, 90 + BLOOP * 1.2, -170.0]
+    ang, down, bounces, e, out = 0.0, False, 0, 0.28 + BLOOP / 256, []
+    for _k in range(_N):
+        dt = 1 / RATE
+        if not down:
+            v[1] -= 760 * dt
+            p = [p[j] + v[j] * dt for j in range(3)]
+            ang = (ang + spin * 1000 * dt / 8) % 4096
+            if p[1] < _sd.CR and v[1] < 0:
+                p[1] = _sd.CR
+                bounces += 1
+                up = -v[1] * e
+                if up > 60 and bounces < 4:
+                    v[1], v[0], v[2], spin = up, v[0] * 0.8, v[2] * 0.8, -spin * 0.6
+                else:
+                    down = True
+                    dx, dz = _sd.EYE[0] - p[0], _sd.EYE[2] - p[2]
+                    l = _m.hypot(dx, dz)
+                    ux, uz = dx / l, dz / l
+                    ax, az = ux - uz * aim, uz + ux * aim
+                    sp = max(70.0, _m.hypot(v[0], v[2]))
+                    v = [ax * sp, 0.0, az * sp]
+        else:
+            v = [v[0] * (1 - 0.35 * dt), 0.0, v[2] * (1 - 0.35 * dt)]
+            p = [p[0] + v[0] * dt, p[1], p[2] + v[2] * dt]
+        x, y, z = _sd.P(p)
+        out.append((x, y, _tz / max(z, 1), 0 if down else int(ang * _sd.TUMBLE / 4096), z < 60 or y > 280))
+    return out
+
+
+def _steps(name, values):
+    """Keyframes for a value that holds until it changes (one per frame of the loop, in order)."""
+    keys, last = [], None
+    for k, val in enumerate(values):
+        if val != last:
+            keys.append("%.2f%% { %s }" % (k / len(values) * 100, val))
+            last = val
+    return "@keyframes %s { %s }" % (name, " ".join(keys))
+
+
+soda_css = ""
+for i, (start, jit, vx, spin, aim) in enumerate(THROWS):
+    path_ = _throw(jit, vx, spin, aim)
+    lag = int(round(start * RATE))
+    at = [path_[(k - lag) % _N] for k in range(_N)]
+    soda_css += ".toss%d { transform-box: view-box; transform-origin: 0 0; animation: toss%d %ss step-end infinite; } " % (i, i, LOOP)
+    soda_css += _steps("toss%d" % i, ["transform: translate(%.1fpx, %.1fpx) scale(%.3f);" % (x - _tx * sc, y - _ty * sc, sc) for x, y, sc, f, g in at]) + " "
+    for f in range(_sd.TUMBLE):
+        soda_css += ".t%df%d { animation: t%df%d %ss step-end infinite; } " % (i, f, i, f, LOOP)
+        soda_css += _steps("t%df%d" % (i, f), ["opacity: %d;" % (1 if (ff == f and not g) else 0) for x, y, sc, ff, g in at]) + " "
+    a_ = body.index('<g id="toss_%d_0"' % i)
+    b_ = _span(body, "toss_%d_%d" % (i, _sd.TUMBLE - 1))[1]
+    inner = body[a_:b_]
+    for f in range(_sd.TUMBLE):
+        inner = inner.replace('<g id="toss_%d_%d" visibility="hidden">' % (i, f), '<g class="t%df%d">' % (i, f), 1)
+    body = body[:a_] + '<g class="toss%d">' % i + inner + "</g>\n" + body[b_:]
+_hit = lambda k, span: any(0 <= (k / RATE - t) % LOOP < span for t, *_ in THROWS)
+for c in range(len(THROWS)):
+    soda_css += ".lit%d { animation: lit%d %ss step-end infinite; } " % (c, c, LOOP)
+    soda_css += _steps("lit%d" % c, ["opacity: %d;" % (1 if 0 <= (k / RATE - THROWS[c][0]) % LOOP < 0.3 else 0) for k in range(_N)]) + " "
+    body = _shown(body, "lit_%d" % c).replace('<g id="lit_%d">' % c, '<g class="lit%d">' % c, 1)
+soda_css += ".open { animation: open %ss step-end infinite; } " % LOOP + _steps("open", ["opacity: %d;" % (1 if _hit(k, 0.26) else 0) for k in range(_N)]) + " "
+body = _shown(body, "flap_3").replace('<g id="flap_3">', '<g class="open">', 1)
+_px, _py = _sd.xy(_sd.W(_sd.PIVOT))
+_wave = []
+for k in range(_N):
+    _wave.append("transform: rotate(%.1fdeg);" % (-_m.sin(k / RATE / EVERY * 2 * _m.pi) * (10 + BLOOP * 0.35)))
+soda_css += ".paw { transform-box: view-box; transform-origin: %.1fpx %.1fpx; animation: paw %ss step-end infinite; } " % (_px, _py, LOOP) + _steps("paw", _wave) + " "
+body = body.replace('<g id="paw">', '<g class="paw">', 1)
+_reach = 0.5 + 80 * 15 / 1024
+for k in range(8):
+    _off = []
+    for j in range(_N):
+        t = min((j / RATE - st) % LOOP for st, *_ in THROWS)
+        dx = _m.sin(t * 2 * _m.pi * 10 + k * 2.1) * _reach * _m.exp(-t / 0.3) if t < 0.3 else 0.0
+        _off.append("transform: translateX(%.2fpx);" % dx)
+    soda_css += ".jig%d { animation: jig%d %ss step-end infinite; } " % (k, k, LOOP) + _steps("jig%d" % k, _off) + " "
+    body = body.replace('<g id="shelf_%d">' % k, '<g class="jig%d">' % k, 1)
+while True:
+    m = re.search(r'<g id="([^"]*)" visibility="hidden">', body)
+    if not m:
+        break
+    body = _drop(body, m.group(1))
+body = re.sub(r' id="[^"]*"', "", body)
+body = '<defs><clipPath id="frame"><rect width="480" height="224"/></clipPath></defs><g clip-path="url(#frame)">' + body + "</g>"
+open(os.path.join(root, "docs/soda.svg"), "w").write(animated("0 0 480 224", body, soda_css))
+print("wrote docs/soda.svg")
+# The tile: the machine from the front in the tiles' bold lines, its neon ソーダ on a black sign, six cans and the drawer.
+_ks = 0.6
+_kx, _ky = 45 + (60 - 52 * _ks) / 2 - 1 * _ks, 15 + (19 - 16.2 * _ks) / 2 + 0.4 * _ks
+_kana = " ".join(_sd.mapped(d, lambda x, y, i=i: (_kx + (i * 18 + x) * _ks, _ky + y * _ks)) for i, d in enumerate(_sd.KANA))
+
+
+def _can(x, y, colour):
+    return ('<rect x="%.1f" y="%.1f" width="11" height="15" rx="3" fill="%s"/>' % (x, y, colour)
+            + '<rect x="%.1f" y="%.1f" width="11" height="15" rx="3" fill="none" stroke="#111111" stroke-width="2.8"/>' % (x, y)
+            + '<path d="M%.1f,%.1f H%.1f M%.1f,%.1f H%.1f" stroke="#111111" stroke-width="2.4" stroke-linecap="round"/>' % (x, y + 5, x + 11, x, y + 10, x + 11))
+
+
+_cans = "".join(_can(49.5 + c * 14, 44.5 + r * 19, ["#F28AA0", "#7FB2E0", "#F2C14E", "#8FD3A4"][(c + r * 3) % 4]) for r in range(2) for c in range(3))
+soda_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+             '<path d="M47,106 V112 M103,106 V112" stroke="#111111" stroke-width="6" stroke-linecap="round"/>'
+             '<rect x="38" y="8" width="74" height="98" rx="9" fill="#FFFFFF" stroke="#111111" stroke-width="5"/>'
+             '<rect x="45" y="15" width="60" height="19" rx="3" fill="#111111"/>'
+             '<path d="%s" fill="none" stroke="#FF7AC8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' % _kana
+             + '<rect x="45" y="40" width="50" height="42" rx="3" fill="none" stroke="#111111" stroke-width="3.5"/>' + _cans
+             + '<rect x="98.5" y="42" width="6.5" height="14" rx="2.5" fill="none" stroke="#111111" stroke-width="3"/>'
+             '<rect x="46" y="88" width="58" height="11" rx="3" fill="none" stroke="#111111" stroke-width="3.5"/></svg>\n')
+open(os.path.join(root, "thumbs/soda.svg"), "w").write(soda_tile)
+shutil.copy(os.path.join(root, "thumbs/soda.svg"), os.path.join(root, "docs/thumbs/soda.svg"))
+print("wrote thumbs/soda.svg")

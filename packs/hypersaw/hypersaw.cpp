@@ -594,12 +594,13 @@ extern "C" void hypersaw_frame(const Op1fFrame* now) {
     advance(now->ms, hs_pick(cutoff, 0, 100));
     paint(where, how, now->shift);
     shooting_star(page.real);
+    // A whole frame draws only one of the two pictures the screen swaps between, so its changes are kept for the next.
     if (page.whole) {
         --page.whole;
-        rect_count = 0;
+        age_rects();
         return;
     }
-    if (!op1f_page_parts(&op1f_card_hypersaw)) { page.whole = AGAIN; rect_count = 0; return; }
+    if (!op1f_page_parts(&op1f_card_hypersaw)) { page.whole = AGAIN; age_rects(); return; }
     if (rect_count && !redraw()) page.whole = AGAIN;
     age_rects();
 }

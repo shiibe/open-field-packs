@@ -364,12 +364,13 @@ extern "C" void pump_frame(const Op1fFrame* now) {
     page.up = 1;
     step_rate(where);
     paint(where, how);
+    // A whole frame draws only one of the two pictures the screen swaps between, so its changes are kept for the next.
     if (page.whole) {
         --page.whole;
-        rect_count = 0;
+        age_rects();
         return;
     }
-    if (!op1f_page_parts(&op1f_card_pump)) { page.whole = AGAIN; rect_count = 0; return; }
+    if (!op1f_page_parts(&op1f_card_pump)) { page.whole = AGAIN; age_rects(); return; }
     if (rect_count && !redraw()) page.whole = AGAIN;
     age_rects();
 }

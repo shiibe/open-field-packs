@@ -99,7 +99,22 @@ static void play(int blocks, int level) {
     unsigned whole = page.whole;
     Op1fFrame now = {40, 0, 0, 0, 0, 0, 0, &op1f_card_pump, 0, nullptr};
     pump_frame(&now);
-    if (whole || page.whole) { ++whole_frames; return; }
+    // the screen swaps between two pictures: what changed on a whole frame is in only one of them, so the next frame has
+    // to draw it again
+    static std::vector<std::pair<std::string, std::array<int, 4>>> carried;
+    static std::map<std::string, bool> carried_was;
+    if (whole || page.whole) {
+        ++whole_frames;
+        carried.clear();
+        for (const std::string& n : changed) carried.push_back({top_of(n), before[top_of(n)]}), carried_was[top_of(n)] = was[top_of(n)];
+        return;
+    }
+    for (auto& [t, box] : carried)
+        if ((carried_was[t] && !covered(box)) || (on_of(t) && !covered(box_of(t)))) {
+            printf("%s changed on the last whole frame and was not drawn again\n", t.c_str());
+            assert(false);
+        }
+    carried.clear();
     for (const std::string& n : changed) {
         std::string t = top_of(n);
         if ((was[t] && !covered(before[t])) || (on_of(t) && !covered(box_of(t)))) {

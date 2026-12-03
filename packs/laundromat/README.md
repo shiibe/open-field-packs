@@ -1,26 +1,26 @@
 # laundromat
 
-A delay effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) whose echoes scatter into reverb. Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. It rides `delay` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Its echoes ring out when it is switched off. 137,812 bytes of working memory a place.
+A delay effect pack for the OP-1 field (Open Field, level 10, OS 1.7.3) whose echoes scatter into reverb. Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. It rides `delay` in the effect lists of synths, drums and the master (shift + T3, or the mixer for the master), and on `fx train` wagons. Its echoes ring out when it is switched off. 137,820 bytes of working memory a place.
 
 | Knob | Name | Range |
 | --- | --- | --- |
-| blue | cycle | 0 to 49: a free time from 20 to 999 ms (shown in ms); 50 to 100: locked to the tempo, 1/16, 1/8, 1/8., 1/4, 1/4., 1/2 |
+| blue | cycle | 0 to 49: a free time from 20 to 999 ms (shown in ms); 50 to 100: locked to the tempo, 1/16, 1/8t, 1/8, 1/4t, 1/8., 1/4, 1/4., 1/2. A time longer than the line (1.46 s) is halved |
 | ochre | suds | 0 to 100: how fast the repeats scatter into reverb |
 | grey | soak | 0 to 100: feedback, how long the echoes last; near the top the loop rings |
-| red | rinse | 0 to 100: how much wash goes over the dry sound, which always stays whole |
+| red | rinse | 0 to 100: how much wash goes over the dry sound, which always stays whole. At 100 the first echo is as loud as the sound. Click: spin, on or off |
 
-With shift held on its page (T3), the same knobs turn four more, kept with the sound (synth and drum presets and slots, the master, and each wagon):
+With shift held on its page (T3), the same knobs turn four more, kept with the sound (synth and drum presets and slots, the master, and each wagon), as spin is:
 
 | Knob | Name | Range |
 | --- | --- | --- |
 | blue | temp | 0 to 100: the repeats darker or brighter, shown as a wash temperature from 20° to 90° |
 | ochre | wobble | 0 to 100: tape drift on the repeats |
 | grey | load | small, medium or large: one, two or three heads; one step a knob tick |
-| red | spin | off or on: on freezes the tail and lets no new sound in; turning the knob one way switches it on, the other off |
+| red | tumble | 0 to 100: how far the repeats take turns between left and right, from all in the middle to full ping-pong |
 
-Rinse 0 leaves the sound untouched, bit for bit. The wash ducks a little under the dry sound while it plays. Spin fades in and out over about 25 ms, so switching it doesn't click.
+Spin freezes the tail and lets no new sound in. Over about 25 ms, sample by sample, the feedback rises to 1 and the loop crossfades from the suds to a plain tap, so a frozen tail keeps its highs and holds no clicks. Rinse 0 leaves the sound untouched, bit for bit. The wash ducks a little under the dry sound while it plays. Every repeat lands on the delay: the loop reads the line early by as much as its allpasses hold it back. Switched off, the ring and spin let go and the feedback is held under 0.8, so even a self-oscillating loop rings out.
 
-T3 shows a laundromat in thin lines. Eight washers stand in a row, and each one is a repeat: when a sound comes in, the first washer wakes, then the next one a repeat later, and so on down the row, fading with soak. Their faces sleep when their repeat is quiet, open their eyes as it plays and squint at the loudest, and their drums rock with it. Suds bubble up in the windows (more in the later washers), the water sits higher with soak, and the clock on the wall ticks once a repeat. On spin the drums whirl, the water drains and everyone gets dizzy. The four values sit on the wall as coin-op dials, and load and spin as switches. A window onto the city, a plant and laundry baskets fill out the room; they stay still, and the page redraws only the washers, the clock and the dials when they change.
+T3 shows a laundromat in thin lines. Eight washers stand in a row, and each one is a repeat: when a sound comes in, the first washer wakes, then the next one a repeat later, and so on down the row, fading with soak. Their faces sleep when their repeat is quiet, open their eyes as it plays and squint at the loudest, and their drums rock with it. Suds bubble up in the windows (more in the later washers), the water sits higher with soak, and the clock on the wall ticks once a repeat. The drums rock wider with tumble, the water sloshes as a washer plays (higher waves with rinse), the washers shake with wobble, steam rises in the windows when temp is hot and frost forms when it's cold, and load fills the drums with more clothes. On spin the drums whirl, the water drains, everyone gets dizzy and the name under rinse turns to an orange "spin". The four values sit on the wall as coin-op dials, and load as a switch. A window onto the city, a plant and laundry baskets fill out the room; they stay still, and the page redraws only the washers, the clock and the dials when they change.
 
 ## Files
 
@@ -29,12 +29,13 @@ T3 shows a laundromat in thin lines. Eight washers stand in a row, and each one 
 - `make_picture.py`: writes `laundromat.svg.make`, the picture with the unit's own FX OFF card, and `laundromat_shape.h`, the places the page code needs.
 - `glyphs.py`: the dials' letters and digits in Allo (SIL Open Font License), written by `make_glyphs.py` from the font file.
 - `recipe.json`. `laundromat_card.s`, `laundromat_pictures.s`, `laundromat.svg.make` and `laundromat_shape.h` are generated by `build.sh`.
-- `test/laundromat_test.cpp`: host checks of the DSP under sanitizers.
+- `test/laundromat_test.cpp`: host checks of the DSP under sanitizers: echo times and levels, repeats on the grid, slow tempos, tumble, spin freezing and letting go without clicks, and the tail ringing out when switched off. `test/page_test.cpp` runs the page against the generated picture through a stub header in `test/shim/`: every part it uses is there, each change lands in a redrawn rectangle within the base's limits, and the knobs, the click and version 1's kept values do what they should.
 
 ## Host checks (any 64-bit machine)
 
 ```bash
 cd test && clang++ -std=c++17 -O1 -fsanitize=undefined,address laundromat_test.cpp -o laundromat_test && ./laundromat_test
+clang++ -std=c++17 -O1 -fsanitize=undefined,address -include array -Ishim page_test.cpp -o page_test && ./page_test
 ```
 
 ## Build the pack

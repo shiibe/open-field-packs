@@ -6,22 +6,19 @@
 	"blurb": "Delay that washes out into reverb.",
 	"firmware": "1.7.3",
 	"story": "Wash, rinse, repeat. And repeat. And repeat.",
-	"lede": "A delay where each echo comes back a little more washed out than the one before, until the tail turns into a reverb. Set the time on its own or in time with your tempo, how fast the echoes wash out, how long they last and how much wash sits over your sound, which always stays clear underneath. Under shift you can darken or brighten the echoes, add tape wobble, run up to three echoes per beat, and spin it to freeze the tail. It keeps ringing out after you switch it off.",
+	"lede": "A delay where each echo comes back a little more washed out than the one before, until the tail turns into a reverb. Set the time on its own or in time with your tempo, how fast the echoes wash out, how long they last and how much wash sits over your sound, which always stays clear underneath. Under shift you can darken or brighten the echoes, add tape wobble, run up to three echoes per beat and bounce them between left and right. Click the orange knob to spin, which freezes the tail. It keeps ringing out after you switch it off.",
 	"where": "It's an effect: hold <b>shift</b> and press <b>T3</b> on a synth or drum, or use the mixer for the whole mix. Pick <b>laundromat</b>.",
 	"knobs": [
-		["cycle", "the time between echoes, on its own or in time with your tempo."],
+		["cycle", "the time between echoes, on its own or in time with your tempo, triplets too."],
 		["suds", "how fast the echoes wash out into reverb."],
 		["soak", "how long the echoes last. Near the top it starts to ring."],
-		["rinse", "how much of the wash you hear over your sound."]
+		["rinse", "how much of the wash you hear over your sound.", "Spin freezes the tail so it holds, and the name under the dial turns to spin. Click again to let it go."]
 	],
 	"shift": [
 		["temp", "darker or brighter echoes."],
 		["wobble", "a slow tape drift on the echoes."],
-		[
-			"load",
-			"small, medium or large: one, two or three echoes per beat. Each click moves one step."
-		],
-		["spin", "freezes the tail so it holds. Turn right for on, left for off."]
+		["load", "small, medium or large: one, two or three echoes per beat."],
+		["tumble", "how far the echoes bounce between left and right."]
 	],
-	"changelog": [["v1", ["First release."]]]
+	"changelog": [["v2", ["Click the orange knob to spin. Shift and the orange knob is now tumble, which bounces the echoes between left and right.", "Adds 1/8t and 1/4t triplet times.", "Every repeat lands on the beat, not just the first.", "Long times at slow tempos are halved instead of cut short, and both sides stay together.", "Echoes are never louder than your sound, so loud hits don't clip.", "The tail always rings out after you switch it off, even with soak at the top or spin on.", "Spin freezes the tail without crackling.", "Load adds clothes to the washers, temp makes them steam or frost over, wobble shakes them and rinse sloshes the water.", "The window and clock sit further from the walls."]], ["v1", ["First release."]]]
 }

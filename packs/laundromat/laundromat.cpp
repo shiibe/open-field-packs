@@ -7,10 +7,7 @@ typedef unsigned int u32;
 extern "C" const Op1fCard op1f_card_laundromat OP1F_NAMED("op1f_card_laundromat");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024 };
-enum { CELLS = 3, STEP = 2, UNHEARD = -1000, TEXT = 48, EVERY = 3, EYES = 4 };
-// The groups nudged after a part inside them is hidden: the unit repaints only where a part is shown, so a group is moved
-// by a 1024th of a pixel, back and forth, to have its whole area painted again.
-enum { N_FACE = 0, N_WATER = 8, N_BUBS = 16, N_HANDS = 24, N_SLOT, N_DIGITS = N_SLOT + 4, N_WORDS, N_NAMES, NUDGES };
+enum { CELLS = 3, STEP = 2, UNHEARD = -1000, TEXT = 48, EVERY = 3, EYES = 4, SPIN_CLICK = 57, UNSET = 0x7fffffff };
 // How many frames a changed region is drawn again: the screen is double-buffered, so twice.
 enum { AGAIN = 2, FRONTS_APART = 6 };
 
@@ -28,17 +25,20 @@ extern "C" void laundromat_reset(unsigned place, void* state) {
     if (state) la_clear((LaState*)state);
 }
 
-static volatile u32 shown_where, shown_how, dirty[3];
+static volatile u32 shown_where, shown_how, dirty[2], spin_clicks;
 static volatile int shift_ticks[KNOBS];
 static struct {
-    u32 stood, refusal_said, asked, off, tick, read_all, up, layer, rock, spin_angle, hand, nudged[NUDGES], whole, front[LA_MACHINES], clock, dials;
-    int key[KNOBS], ptr[KNOBS], segs[KNOBS], eye[LA_MACHINES], mouth[LA_MACHINES], level[LA_MACHINES], bubs[LA_MACHINES], angle[LA_MACHINES];
+    u32 stood, refusal_said, asked, off, tick, read_all, up, layer, rock, spin_angle, hand, whole, front[LA_MACHINES], clock, dials;
+    int key[KNOBS], ptr[KNOBS], segs[KNOBS], eye[LA_MACHINES], mouth[LA_MACHINES], level[LA_MACHINES], wave[LA_MACHINES], bubs[LA_MACHINES];
+    int angle[LA_MACHINES], load[LA_MACHINES], weather[LA_MACHINES], dx[LA_MACHINES], tilt[LA_MACHINES];
     void* document;
 } page;
 static struct {
-    void *off, *hand[12], *nudge[NUDGES], *bg, *clock, *dials, *baskets, *washer[LA_MACHINES], *dial[KNOBS], *sw[KNOBS], *ptr[KNOBS], *seg[KNOBS][LA_SEGMENTS], *lit[KNOBS][3];
-    void *name[KNOBS][2], *num[KNOBS][CELLS][10], *unit_ms, *unit_deg, *rate[LA_RATES], *load[3], *spin[2];
-    void *eye[LA_MACHINES][EYES], *mouth[LA_MACHINES][2], *water[LA_MACHINES][LA_LEVELS + 1], *bubs[LA_MACHINES], *bub[LA_MACHINES][LA_BUBBLES_MOST], *drum[LA_MACHINES];
+    void *off, *hand[12], *bg, *clock, *dials, *baskets, *washer[LA_MACHINES], *dial[KNOBS], *sw, *spin_on, *ptr[KNOBS], *seg[KNOBS][LA_SEGMENTS], *lit[3];
+    void *name[KNOBS][2], *num[KNOBS][CELLS][10], *unit_ms, *unit_deg, *rate[LA_RATES], *load[LA_LOADS];
+    void *eye[LA_MACHINES][EYES], *mouth[LA_MACHINES][2], *water[LA_MACHINES][LA_LEVELS + 1][LA_WAVES], *waters[LA_MACHINES], *bubs[LA_MACHINES];
+    void *bub[LA_MACHINES][LA_BUBBLES_MOST], *drum[LA_MACHINES], *wash[LA_MACHINES][LA_LOADS], *steam[LA_MACHINES][2], *frost[LA_MACHINES];
+    void *face[LA_MACHINES], *rim[LA_MACHINES], *door[LA_MACHINES];
 } part;
 
 extern "C" void laundromat_shown(unsigned where, unsigned how) OP1F_NAMED("laundromat_shown");
@@ -51,7 +51,7 @@ static int place_of(u32 where, u32 which) {
     if (where == (u32)OP1F_KEEP_SYNTH && which < 8u) return (int)which;
     if (where == (u32)OP1F_KEEP_DRUM && which < 8u) return (int)which + OP1F_PLACE_DRUM;
     if (where == (u32)OP1F_KEEP_MASTER) return OP1F_PLACE_MASTER;
-    if (where == (u32)OP1F_KEEP_HOSTED && which < 64u) return (int)which + OP1F_PLACE_HOSTED;
+    if (where == (u32)OP1F_KEEP_HOSTED && which < (u32)(LA_PLACES - OP1F_PLACE_HOSTED)) return (int)which + OP1F_PLACE_HOSTED;
     return -1;
 }
 
@@ -78,14 +78,16 @@ static void read_kept(u32 place) {
     if (!where) return;
     char text[TEXT];
     int got = op1f_value_get(&op1f_card_laundromat, (u32)where, which, KEY, text, TEXT);
-    int found[KNOBS] = {0, 0, 0, 0}, k = 0, n = 0, in = 0, minus = 0;
-    for (int i = 0; got > 0 && i < got && k < KNOBS; ++i) {
+    int found[LA_EXTRAS] = {0, 0, 0, 0, 0}, k = 0, n = 0, in = 0, minus = 0;
+    for (int i = 0; got > 0 && i < got && k < LA_EXTRAS; ++i) {
         char c = text[i];
         if (c >= '0' && c <= '9') { n = n * 10 + (c - '0'); in = 1; }
         else if (c == '-') minus = 1;
         else if (in) { found[k++] = minus ? 0 : n + 1; n = in = minus = 0; }
     }
-    for (int j = 0; j < KNOBS; ++j) la_extra[place][j] = k == KNOBS ? clamp(found[j], 0, LA_HIGH[LA_TEMP + j] + 1) : 0;
+    // Version 1 kept four: temp, wobble, load and spin.
+    if (k == 4) { found[4] = found[3]; found[3] = 0; k = LA_EXTRAS; }
+    for (int j = 0; j < LA_EXTRAS; ++j) la_extra[place][j] = k == LA_EXTRAS ? clamp(found[j], 0, LA_HIGH[LA_TEMP + j] + 1) : 0;
 }
 
 static void put_number(char* out, int n) {
@@ -105,11 +107,11 @@ static void write_kept(u32 place) {
     char text[TEXT];
     u32 at = 0;
     text[at++] = '[';
-    for (int k = 0; k < KNOBS; ++k) {
+    for (int k = 0; k < LA_EXTRAS; ++k) {
         char digits[4];
         put_number(digits, la_extra_of(place, k));
         for (u32 i = 0; digits[i]; ++i) text[at++] = digits[i];
-        text[at++] = k + 1 < KNOBS ? ',' : ']';
+        text[at++] = k + 1 < LA_EXTRAS ? ',' : ']';
     }
     text[at] = 0;
     op1f_value_set(&op1f_card_laundromat, (u32)where, which, KEY, text);
@@ -124,11 +126,6 @@ static void move(void* p, int a, int b, int c, int d, int e, int f) {
 static void moved(void* p, int dx, int dy) { move(p, Q, 0, 0, Q, dx, dy); }
 static void show(void* p, int on) { if (p) op1f_show(p, on); }
 static void* node(const char* name) { return op1f_node(page.document, name); }
-
-static void nudge(int k, int dy) {
-    page.nudged[k] ^= 1u;
-    moved(part.nudge[k], (int)page.nudged[k], dy);
-}
 
 static void* node_of(const char* stem, int a, int b, int c) {
     char s[20];
@@ -147,52 +144,43 @@ static void* node_of(const char* stem, int a, int b, int c) {
 
 static void find_parts() {
     part.off = node("status_off");
-    for (int m = 0; m < LA_MACHINES; ++m) {
-        part.nudge[N_FACE + m] = node_of("face_", m, -1, -1);
-        part.nudge[N_WATER + m] = node_of("waters_", m, -1, -1);
-        part.nudge[N_BUBS + m] = node_of("bubs_", m, -1, -1);
-    }
-    part.nudge[N_HANDS] = node("hands");
-    for (int i = 0; i < KNOBS; ++i) part.nudge[N_SLOT + i] = node_of("slot_", i, -1, -1);
-    part.nudge[N_DIGITS] = node("digits");
-    part.nudge[N_WORDS] = node("words");
-    part.nudge[N_NAMES] = node("names");
     part.bg = node("bg");
     part.clock = node("clock");
     part.dials = node("dials");
     part.baskets = node("baskets");
-    for (int m = 0; m < LA_MACHINES; ++m) part.washer[m] = node_of("washer_", m, -1, -1);
     part.unit_ms = node("unit_ms");
     part.unit_deg = node("unit_deg");
-    for (int k = 0; k < 3; ++k) part.load[k] = node_of("load_", k, -1, -1);
-    for (int k = 0; k < 2; ++k) part.spin[k] = node_of("spin_", k, -1, -1);
+    part.sw = node("switch_2");
+    part.spin_on = node("spin_on");
+    for (int k = 0; k < LA_LOADS; ++k) { part.load[k] = node_of("load_", k, -1, -1); part.lit[k] = node_of("lit_", 2, k, -1); }
     for (int k = 0; k < 12; ++k) part.hand[k] = node_of("hand_", k, -1, -1);
     for (int k = 0; k < LA_RATES; ++k) part.rate[k] = node_of("rate_", k, -1, -1);
     for (int i = 0; i < KNOBS; ++i) {
         part.dial[i] = node_of("dial_", i, -1, -1);
-        part.sw[i] = i >= 2 ? node_of("switch_", i, -1, -1) : 0;
         part.ptr[i] = node_of("ptr_", i, -1, -1);
         for (int s = 0; s < LA_SEGMENTS; ++s) part.seg[i][s] = node_of("seg_", i, s, -1);
-        for (int j = 0; j < 3; ++j) part.lit[i][j] = i >= 2 ? node_of("lit_", i, j, -1) : 0;
         for (int l = 0; l < 2; ++l) part.name[i][l] = node_of("name_", i, l, -1);
         for (int c = 0; c < CELLS; ++c)
             for (int d = 0; d < 10; ++d) part.num[i][c][d] = i && c == 2 && d ? 0 : node_of("num_", i, c, d);
-        page.key[i] = page.ptr[i] = page.segs[i] = 0x7fffffff;
+        page.key[i] = page.ptr[i] = page.segs[i] = UNSET;
     }
     for (int m = 0; m < LA_MACHINES; ++m) {
+        part.washer[m] = node_of("washer_", m, -1, -1);
+        part.face[m] = node_of("face_", m, -1, -1);
+        part.rim[m] = node_of("rim_", m, -1, -1);
+        part.door[m] = node_of("door_", m, -1, -1);
+        part.waters[m] = node_of("waters_", m, -1, -1);
+        part.bubs[m] = node_of("bubs_", m, -1, -1);
+        part.drum[m] = node_of("drum_", m, -1, -1);
+        part.frost[m] = node_of("frost_", m, -1, -1);
         for (int k = 0; k < EYES; ++k) part.eye[m][k] = node_of("eye_", m, k, -1);
         for (int k = 0; k < 2; ++k) part.mouth[m][k] = node_of("mouth_", m, k, -1);
-        for (int k = 0; k <= LA_LEVELS; ++k) part.water[m][k] = node_of("water_", m, k, -1);
-        part.bubs[m] = node_of("bubs_", m, -1, -1);
+        for (int k = 0; k <= LA_LEVELS; ++k)
+            for (int a = 0; a < LA_WAVES; ++a) part.water[m][k][a] = node_of("water_", m, k, a);
         for (int b = 0; b < LA_BUBBLES[m]; ++b) part.bub[m][b] = node_of("bub_", m, b, -1);
-        part.drum[m] = node_of("drum_", m, -1, -1);
-        page.eye[m] = 0;
-        page.mouth[m] = 0;
-        page.level[m] = 2;
-        page.bubs[m] = 0;
-        page.angle[m] = 0x7fffffff;
+        for (int k = 0; k < LA_LOADS; ++k) part.wash[m][k] = node_of("wash_", m, k, -1);
+        for (int k = 0; k < 2; ++k) part.steam[m][k] = node_of("steam_", m, k, -1);
     }
-    for (int m = 0; m < LA_MACHINES; ++m) moved(part.bubs[m], 0, LA_DOOR_Y - 2 * LA_LEVEL_STEP);
     page.layer = 2;
     page.whole = AGAIN;
     if (!op1f_parts_1) op1f_log(2, "../src/main/laundromat.cpp", 1, "laundromat: the base cannot redraw parts of a page");
@@ -242,71 +230,108 @@ static void put_dial(int i, int v) {
     }
 }
 
-// One knob's place on the wall: a dial with its number or word, or (load and spin, with shift) a switch.
-static void put_value(int i, int layer, int got) {
-    int key = (layer << 12) | (got & 0xfff);
+// One knob's place on the wall: a dial with its number or word, or (load, with shift) a switch. Rinse reads spin while it's on.
+static void put_value(int i, int layer, int got, int spin) {
+    int named = i == 3 && layer == 0 && spin;
+    int key = (named << 13) | (layer << 12) | (got & 0xfff);
     if (page.key[i] == key) return;
     page.key[i] = key;
     int heard = got != UNHEARD, v = heard ? got : 0, which = i + layer * KNOBS;
-    int is_switch = which == LA_LOAD || which == LA_SPIN;
+    int is_switch = which == LA_LOAD;
     show(part.dial[i], !is_switch);
-    show(part.sw[i], is_switch);
-    for (int l = 0; l < 2; ++l) show(part.name[i][l], l == layer);
+    if (i == 2) show(part.sw, is_switch);
+    for (int l = 0; l < 2; ++l) show(part.name[i][l], l == layer && !named);
+    if (i == 3) show(part.spin_on, named);
     int sync = which == LA_CYCLE && heard ? la_synced(clamp(v, 0, 100)) : -1;
     if (i == 0)
         for (int k = 0; k < LA_RATES; ++k) show(part.rate[k], k == sync);
     if (i == 2)
-        for (int k = 0; k < 3; ++k) { show(part.lit[2][k], which == LA_LOAD && k == clamp(v, 0, 2)); show(part.load[k], which == LA_LOAD && k == clamp(v, 0, 2)); }
-    if (i == 3)
-        for (int k = 0; k < 2; ++k) { show(part.lit[3][k], which == LA_SPIN && k == (v != 0)); show(part.spin[k], which == LA_SPIN && k == (v != 0)); }
+        for (int k = 0; k < LA_LOADS; ++k) { show(part.lit[k], is_switch && k == clamp(v, 0, 2)); show(part.load[k], is_switch && k == clamp(v, 0, 2)); }
     if (is_switch) put_digits(i, -1, 0);
     else {
-        page.ptr[i] = page.segs[i] = 0x7fffffff;
+        page.ptr[i] = page.segs[i] = UNSET;
         put_dial(i, v);
         if (!heard || sync >= 0) put_digits(i, -1, 0);
         else if (which == LA_CYCLE) put_digits(i, LA_FREE_MS[clamp(v, 0, LA_FREE - 1)], 1);
         else if (which == LA_TEMP) put_digits(i, 20 + ((v * 717) >> 10), 2);
         else put_digits(i, v, 0);
     }
-    nudge(N_SLOT + i, 0);
     page.dials = AGAIN;
-    nudge(N_DIGITS, 0);
-    nudge(N_WORDS, 0);
-    nudge(N_NAMES, 0);
 }
 
-static void put_washers(u32 where, int soak, int suds, int spin) {
+// Swaps which of a washer's parts is shown, and marks its front to be drawn again.
+static void swap(int m, int* now, int want, void* was_part, void* want_part) {
+    if (*now == want) return;
+    if (*now >= 0) show(was_part, 0);
+    show(want_part, 1);
+    *now = want;
+    page.front[m] = AGAIN;
+}
+
+// The washers from the values and each one's repeat: faces wake with it, drums rock (wider with tumble), the water sits
+// with soak and sloshes as it plays (higher waves with rinse), bubbles with suds, clothes by load, steam or frost by
+// temp, and they shake with wobble. Spin whirls the drums and drains them.
+static void put_washers(u32 where, const int* v) {
+    int soak = v[LA_SOAK] == UNHEARD ? 50 : clamp(v[LA_SOAK], 0, 100), suds = v[LA_SUDS] == UNHEARD ? 0 : clamp(v[LA_SUDS], 0, 100);
+    int rinse = v[LA_RINSE] == UNHEARD ? 0 : clamp(v[LA_RINSE], 0, 100), temp = v[LA_TEMP], wob = v[LA_WOBBLE];
+    int load = clamp(v[LA_LOAD], 0, LA_LOADS - 1), tumble = v[LA_TUMBLE], spin = v[LA_SPIN] != 0;
     page.rock += 3u;
     page.spin_angle += spin ? 6u : 0u;
+    int wave = rinse < 34 ? 0 : rinse < 67 ? 1 : 2, pose = (int)((page.rock >> 4) & 1u);
+    int weather = spin ? 0 : temp > 70 ? 1 + pose : temp < 30 ? 3 : 0;
     for (int m = 0; m < LA_MACHINES; ++m) {
-        int act = where < (u32)LA_PLACES ? la_act[where][m] : 0;
-        int eye = spin ? 3 : act < 15 ? 0 : act > 153 ? 2 : 1, mouth = spin || act >= 77;
-        int face = 0;
-        if (eye != page.eye[m]) { if (page.eye[m] >= 0) show(part.eye[m][page.eye[m]], 0); show(part.eye[m][eye], 1); page.eye[m] = eye; face = 1; }
-        if (mouth != page.mouth[m]) { if (page.mouth[m] >= 0) show(part.mouth[m][page.mouth[m]], 0); show(part.mouth[m][mouth], 1); page.mouth[m] = mouth; face = 1; }
-        if (face) { nudge(N_FACE + m, 0); page.front[m] = AGAIN; }
-        int level = spin ? LA_LEVELS : ((soak + 10) * 205) >> 12;
-        if (level != page.level[m]) {
-            if (page.level[m] >= 0) show(part.water[m][page.level[m]], 0);
-            show(part.water[m][level], 1);
+        int act = where < (u32)LA_PLACES ? la_act[where][m] : 0, awake = act >= 15;
+        int eye = spin ? 3 : !awake ? 0 : act > 153 ? 2 : 1, mouth = spin || act >= 77;
+        swap(m, &page.eye[m], eye, page.eye[m] >= 0 ? part.eye[m][page.eye[m]] : 0, part.eye[m][eye]);
+        swap(m, &page.mouth[m], mouth, page.mouth[m] >= 0 ? part.mouth[m][page.mouth[m]] : 0, part.mouth[m][mouth]);
+        int level = spin ? LA_LEVELS : ((soak + 10) * 205) >> 12, wv = spin ? 0 : wave, was = page.level[m];
+        if (level != was || wv != page.wave[m]) {
+            if (was >= 0) show(part.water[m][was][page.wave[m]], 0);
+            show(part.water[m][level][wv], 1);
             page.level[m] = level;
-            nudge(N_WATER + m, 0);
+            page.wave[m] = wv;
             page.front[m] = AGAIN;
-            if (level < LA_LEVELS) nudge(N_BUBS + m, LA_DOOR_Y - level * LA_LEVEL_STEP);
+        }
+        swap(m, &page.load[m], load, page.load[m] >= 0 ? part.wash[m][page.load[m]] : 0, part.wash[m][load]);
+        int wh = page.weather[m];
+        if (weather != wh) {
+            if (wh == 1 || wh == 2) show(part.steam[m][wh - 1], 0);
+            if (wh == 3) show(part.frost[m], 0);
+            if (weather == 1 || weather == 2) show(part.steam[m][weather - 1], 1);
+            if (weather == 3) show(part.frost[m], 1);
+            page.weather[m] = weather;
+            page.front[m] = AGAIN;
         }
         int bubs = spin ? 0 : (suds * LA_BUBBLES[m] * 41 + 2048) >> 12;
         if (bubs != page.bubs[m]) {
             for (int b = 0; b < LA_BUBBLES[m]; ++b) show(part.bub[m][b], b < bubs);
             page.bubs[m] = bubs;
             page.front[m] = AGAIN;
-            nudge(N_BUBS + m, LA_DOOR_Y - (level < LA_LEVELS ? level : 0) * LA_LEVEL_STEP);
         }
-        int amp = act < 15 ? 0 : 2 + ((act * 11) >> 8);
+        int dx = awake && wob ? (wob * LA_SIN[(page.rock * 5u + (u32)m * 19u) & (LA_ROCK - 1)] * 655) >> 16 : 0;
+        int tilt = awake && !spin ? ((60 + ((rinse * 5) >> 1)) * LA_SIN[(page.rock * 2u + (u32)m * 8u) & (LA_ROCK - 1)]) >> 10 : 0;
+        int amp = awake ? 2 + ((act * 11) >> 8) : 0;
+        amp += (amp * tumble * 41) >> 11;
         int angle = spin ? (int)page.spin_angle + m * 9 : (amp * LA_SIN[(page.rock + (u32)m * 8u) & (LA_ROCK - 1)]) >> 10;
         angle &= LA_ROCK - 1;
-        if (angle != page.angle[m]) {
+        int x = LA_DOOR_X[m] + dx, moved_dx = dx != page.dx[m];
+        if (moved_dx) {
+            page.dx[m] = dx;
+            moved(part.face[m], dx, 0);
+            moved(part.rim[m], dx, 0);
+            moved(part.door[m], dx, 0);
+        }
+        if (moved_dx || tilt != page.tilt[m] || was != page.level[m]) {
+            page.tilt[m] = tilt;
+            int c = Q - ((tilt * tilt) >> 11), s = tilt, ly = LA_LEVEL_Y[level];
+            int e = x - ((s * ly) >> 10), f = LA_DOOR_Y + ((c * ly) >> 10);
+            move(part.waters[m], c, s, -s, c, e, f);
+            move(part.bubs[m], c, s, -s, c, e, f);
+            page.front[m] = AGAIN;
+        }
+        if (moved_dx || angle != page.angle[m]) {
             page.angle[m] = angle;
-            move(part.drum[m], LA_COS[angle], LA_SIN[angle], -LA_SIN[angle], LA_COS[angle], LA_DOOR_X[m], LA_DOOR_Y);
+            move(part.drum[m], LA_COS[angle], LA_SIN[angle], -LA_SIN[angle], LA_COS[angle], x, LA_DOOR_Y);
             page.front[m] = AGAIN;
         }
     }
@@ -361,25 +386,29 @@ static void hide_all() {
     for (int m = 0; m < LA_MACHINES; ++m) {
         for (int k = 0; k < EYES; ++k) show(part.eye[m][k], 0);
         for (int k = 0; k < 2; ++k) show(part.mouth[m][k], 0);
-        for (int k = 0; k <= LA_LEVELS; ++k) show(part.water[m][k], 0);
+        for (int k = 0; k <= LA_LEVELS; ++k)
+            for (int a = 0; a < LA_WAVES; ++a) show(part.water[m][k][a], 0);
         for (int b = 0; b < LA_BUBBLES[m]; ++b) show(part.bub[m][b], 0);
-        page.eye[m] = page.mouth[m] = page.level[m] = page.bubs[m] = -1;
-        page.angle[m] = 0x7fffffff;
+        for (int k = 0; k < LA_LOADS; ++k) show(part.wash[m][k], 0);
+        for (int k = 0; k < 2; ++k) show(part.steam[m][k], 0);
+        show(part.frost[m], 0);
+        page.eye[m] = page.mouth[m] = page.level[m] = page.wave[m] = page.bubs[m] = page.load[m] = -1;
+        page.weather[m] = 0;
+        page.angle[m] = page.dx[m] = page.tilt[m] = UNSET;
     }
     for (int k = 0; k < 12; ++k) show(part.hand[k], 0);
     page.hand = 12u;
     for (int i = 0; i < KNOBS; ++i) {
         for (int s = 0; s < LA_SEGMENTS; ++s) show(part.seg[i][s], 0);
-        for (int j = 0; j < 3; ++j) show(part.lit[i][j], 0);
         for (int l = 0; l < 2; ++l) show(part.name[i][l], 0);
         for (int cl = 0; cl < CELLS; ++cl)
             for (int d = 0; d < 10; ++d) show(part.num[i][cl][d], 0);
-        show(part.sw[i], 0);
-        page.key[i] = page.ptr[i] = page.segs[i] = 0x7fffffff;
+        page.key[i] = page.ptr[i] = page.segs[i] = UNSET;
     }
+    show(part.sw, 0);
+    show(part.spin_on, 0);
+    for (int k = 0; k < LA_LOADS; ++k) { show(part.lit[k], 0); show(part.load[k], 0); }
     for (int k = 0; k < LA_RATES; ++k) show(part.rate[k], 0);
-    for (int k = 0; k < 3; ++k) show(part.load[k], 0);
-    for (int k = 0; k < 2; ++k) show(part.spin[k], 0);
     show(part.unit_ms, 0);
     show(part.unit_deg, 0);
     page.off = 2;
@@ -392,9 +421,9 @@ static void paint(u32 where, u32 how, u32 layer) {
         int got = 0;
         if (op1f_param_heard(&op1f_card_laundromat, ASK, where, (u32)i, &got) != 0) got = UNHEARD;
         v[i] = got;
-        v[i + KNOBS] = la_extra_of(where, i);
     }
-    for (int i = 0; i < KNOBS; ++i) put_value(i, (int)layer, v[i + (int)layer * KNOBS]);
+    for (int k = 0; k < LA_EXTRAS; ++k) v[LA_TEMP + k] = la_extra_of(where, k);
+    for (int i = 0; i < KNOBS; ++i) put_value(i, (int)layer, v[i + (int)layer * KNOBS], v[LA_SPIN] != 0);
     ++page.tick;
 
     u32 off = (how & (u32)OP1F_SHOWN_OFF) != 0;
@@ -404,21 +433,23 @@ static void paint(u32 where, u32 how, u32 layer) {
         page.whole = AGAIN;
     }
     if (page.tick & (u32)EVERY) return;
-
-    int soak = v[LA_SOAK] == UNHEARD ? 50 : clamp(v[LA_SOAK], 0, 100), suds = v[LA_SUDS] == UNHEARD ? 0 : clamp(v[LA_SUDS], 0, 100);
-    int spin = v[LA_SPIN] != 0;
-    put_washers(where, soak, suds, spin);
+    put_washers(where, v);
 
     u32 hand = where < (u32)LA_PLACES ? la_beat[where] : 0u;
     hand = hand > 11u ? 0u : hand;
-    if (hand != page.hand) { if (page.hand < 12u) show(part.hand[page.hand], 0); show(part.hand[hand], 1); page.hand = hand; nudge(N_HANDS, 0); page.clock = AGAIN; }
+    if (hand != page.hand) { if (page.hand < 12u) show(part.hand[page.hand], 0); show(part.hand[hand], 1); page.hand = hand; page.clock = AGAIN; }
 }
 
-// The knobs turn cycle, suds, soak and rinse through the firmware; with shift, temp and wobble (two a tick), load
-// (one step a tick) and spin (on turning one way, off the other), which the pack keeps.
+// The knobs turn cycle, suds, soak and rinse through the firmware; with shift, temp and wobble (two a tick), load (one
+// step a tick) and tumble, which the pack keeps, as it keeps spin, which a click of the orange knob turns on and off.
 extern "C" int laundromat_input(const Op1fInput* e) OP1F_NAMED("laundromat_input");
 extern "C" int laundromat_input(const Op1fInput* e) {
-    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
+    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine) return 0;
+    if (e->key == (u32)SPIN_CLICK && (e->what == (u32)OP1F_DOWN || e->what == (u32)OP1F_UP)) {
+        if (e->what == (u32)OP1F_DOWN) spin_clicks = spin_clicks + 1u;
+        return 1;
+    }
+    if (e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
     int tick = e->turn > 0 ? 1 : e->turn < 0 ? -1 : 0;
     shift_ticks[e->key] = shift_ticks[e->key] + tick;
     return 1;
@@ -430,10 +461,17 @@ static void step_knobs(u32 where) {
         int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)LA_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
-        int now = la_extra_of(where, k), high = LA_HIGH[LA_TEMP + k];
-        int next = k == 3 ? (ticks > 0 ? 1 : 0) : clamp(now + ticks * (high == 100 ? STEP : 1), 0, high);
-        la_extra[where][k] = next + 1;
+        int high = LA_HIGH[LA_TEMP + k];
+        la_extra[where][k] = clamp(la_extra_of(where, k) + ticks * (high == 100 ? STEP : 1), 0, high) + 1;
         changed = 1;
+    }
+    u32 clicks = spin_clicks;
+    if (clicks && where < (u32)LA_PLACES) {
+        spin_clicks = spin_clicks - clicks;
+        if (clicks & 1u) {
+            la_extra[where][LA_SPIN - LA_TEMP] = (la_extra_of(where, LA_SPIN - LA_TEMP) ? 0 : 1) + 1;
+            changed = 1;
+        }
     }
     if (changed) write_kept(where);
 }
@@ -443,7 +481,7 @@ static void read_dirty() {
         page.read_all = 1;
         dirty[0] = dirty[0] | 0x1ffffu;
     }
-    for (u32 w = 0; w < 3u; ++w) {
+    for (u32 w = 0; w < 2u; ++w) {
         u32 bits = dirty[w];
         if (!bits) continue;
         dirty[w] = dirty[w] & ~bits;
@@ -472,7 +510,8 @@ extern "C" void laundromat_frame(const Op1fFrame* now) {
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_laundromat || !(how & (u32)OP1F_SHOWN_UP)) {
         page.up = 0;
-        for (int k = 0; k < KNOBS; ++k) { shift_ticks[k] = 0; page.key[k] = 0x7fffffff; }
+        for (int k = 0; k < KNOBS; ++k) { shift_ticks[k] = 0; page.key[k] = UNSET; }
+        spin_clicks = 0;
         return;
     }
     if (!page.up) { hide_all(); page.whole = AGAIN; }

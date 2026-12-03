@@ -335,7 +335,10 @@ for m in range(_lp.MACHINES):
     body = body[:a] + '<g transform="translate(%s %s)">' % (_lp.n(_lp.X0 + m * _lp.W + _lp.W / 2), _lp.n(_lp.Y0 + 24 + (_lp.H - 24) / 2)) + inner + "</g>\n" + body[b:]
     for k in range(min(_lp.LA_BUBBLES[m] if hasattr(_lp, "LA_BUBBLES") else 9, round((m + 1) * 1.1 * 0.55))):
         body = _shown(body, "bub_%d_%d" % (m, k))
-    body = body.replace('<g id="bubs_%d">' % m, '<g transform="translate(0 %s)">' % _lp.n(_lp.Y0 + 24 + (_lp.H - 24) / 2 - 2 * 0.55 * _lp.DOOR_R * 2 / (_lp.LEVELS - 1)), 1)
+    _water = '<g transform="translate(%s %s)">' % (_lp.n(_lp.X0 + m * _lp.W + _lp.W / 2), _lp.n(_lp.Y0 + 24 + (_lp.H - 24) / 2 + _lp.level_y(0, _lp.DOOR_R, 2)))
+    body = body.replace('<g id="bubs_%d">' % m, _water, 1).replace('<g id="waters_%d">' % m, _water, 1)
+    body = body.replace('<g id="wash_%d_0">' % m, '<g id="wash_%d_0" visibility="hidden">' % m, 1)
+    body = _shown(body, "wash_%d_1" % m)
 while True:
     m = re.search(r'<g id="([^"]*)" visibility="hidden">', body)
     if not m:

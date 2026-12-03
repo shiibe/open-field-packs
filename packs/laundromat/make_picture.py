@@ -10,6 +10,7 @@ dials' names and values are set in Allo. The picture holds no transforms, as the
 import importlib.util
 import math
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("flamingo_picture", os.path.join(HERE, "..", "flamingo", "make_picture.py"))
@@ -21,18 +22,20 @@ gl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gl)
 
 INK, DIM, BLACK = "#E6E7E8", "#555759", "#000000"
-BLUE, GREEN, PINK, YELLOW, RED, WATER = "#4FA3FF", "#55E08A", "#FF7AC8", "#FFD24A", "#F0642A", "#3A7BFF"
+BLUE, GREEN, PINK, YELLOW, RED, WATER, ICE = "#4FA3FF", "#55E08A", "#FF7AC8", "#FFD24A", "#F0642A", "#3A7BFF", "#A8DCFF"
 KNOB = ["#4C7DA8", "#8A653C", "#A2A4A6", "#E52817"]
 CLOTHES = [("tee", PINK), ("sock", YELLOW), ("tee", BLUE), ("sock", GREEN)]
 
 VP, DEPTH = (240, 56), 0.12
 W, H, X0, Y0 = 50, 82, 40, 100
 B = Y0 + H
-MACHINES, LEVELS, ROCK = 8, 6, 64
+MACHINES, LEVELS, ROCK, WAVES, LOADS = 8, 6, 64, 3, 3
 DOOR_R = min((H - 24) * 0.38, W * 0.36)
 DIAL_X, DIAL_Y, DIAL_R, VALUE_Y, NAME_Y = (167, 237, 307, 377), 31, 14, 61, 75
 VALUE_PX, NAME_PX, SEGMENTS = 15, 11.5, 20
-CLOCK = (440, 34, 19)
+CLOCK = (432, 33, 16)
+# The window is drawn at (24, 8) and set down smaller at WINDOW_AT, clear of the wall.
+WINDOW_AT, WINDOW_K = (40, 13), 0.82
 CLOUD_Y = 35
 
 
@@ -183,6 +186,16 @@ def window():
     return out
 
 
+def placed(markup, at, k, from_=(24, 8)):
+    f = lambda x, y: (at[0] + (x - from_[0]) * k, at[1] + (y - from_[1]) * k)
+    markup = re.sub(r' d="([^"]+)"', lambda m: ' d="%s"' % mapped(m.group(1), f), markup)
+
+    def circ(m):
+        x, y = f(float(m.group(1)), float(m.group(2)))
+        return 'cx="%s" cy="%s" r="%s"' % (n(x), n(y), n(float(m.group(3)) * k))
+    return re.sub(r'cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"', circ, markup)
+
+
 def clock():
     x, y, r = CLOCK
     out = circle(x, y, r, INK, 1.8)
@@ -197,8 +210,8 @@ def clock():
 
 
 # ---------------------------------------------------------------- the dials
-RATES = ["1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2"]
-NAMES = [["cycle", "suds", "soak", "rinse"], ["temp", "wobble", "load", "spin"]]
+RATES = ["1/16", "1/8t", "1/8", "1/4t", "1/8.", "1/4", "1/4.", "1/2"]
+NAMES = [["cycle", "suds", "soak", "rinse"], ["temp", "wobble", "load", "tumble"]]
 
 
 def ptr_angle(v):
@@ -236,11 +249,9 @@ def pills(i, marks, w2):
 def dials():
     out = ""
     for i in range(4):
-        inner = group("dial_%d" % i, dial_face(i), hidden=i >= 2)
+        inner = group("dial_%d" % i, dial_face(i), hidden=i == 2)
         if i == 2:
             inner += group("switch_2", pills(2, ["s", "m", "l"], 7), hidden=True)
-        if i == 3:
-            inner += group("switch_3", pills(3, ["off", "on"], 12), hidden=True)
         out += group("slot_%d" % i, inner)
     cells = ""
     for i in range(4):
@@ -252,12 +263,12 @@ def dials():
     out += group("digits", cells)
     words = "".join(group("rate_%d" % k, centred(r, DIAL_X[0], VALUE_Y, VALUE_PX, KNOB[0]), hidden=True) for k, r in enumerate(RATES))
     words += "".join(group("load_%d" % k, centred(w, DIAL_X[2], VALUE_Y, VALUE_PX, KNOB[2]), hidden=True) for k, w in enumerate(["small", "medium", "large"]))
-    words += "".join(group("spin_%d" % k, centred(w, DIAL_X[3], VALUE_Y, VALUE_PX, KNOB[3]), hidden=True) for k, w in enumerate(["off", "on"]))
     out += group("words", words)
     names = ""
     for i in range(4):
         for layer in (0, 1):
             names += group("name_%d_%d" % (i, layer), centred(NAMES[layer][i], DIAL_X[i], NAME_Y, NAME_PX, DIM), hidden=layer == 1)
+    names += group("spin_on", centred("spin", DIAL_X[3], NAME_Y, NAME_PX, KNOB[3]), hidden=True)
     out += group("names", names)
     return out
 
@@ -285,10 +296,17 @@ def level_y(cy, r, k):
     return cy + r - (0.15 + k / (LEVELS - 1) * 0.55) * r * 2
 
 
-def water(cx, cy, r, y):
-    half = math.sqrt(max(0, r * r - (y - cy) ** 2))
-    a, m, b = (cx - half, y), (cx, y), (cx + half, y)
-    d = "M%s,%s" % (n(a[0]), n(a[1])) + quad(a, (cx - half / 2, y - 1.6), m) + quad(m, (cx + half / 2, y + 1.6), b)
+def water(r, k, wave):
+    """Level k's water line about its own middle, at 0: higher waves for rinse. The page sets it on its level and
+    tilts it about the door's middle, so its ends stay on the glass."""
+    ly = level_y(0, r, k)
+    half = math.sqrt(max(0, r * r - ly * ly))
+    amp, humps = (1.6, 2.8, 4.2)[wave], (2, 2, 4)[wave]
+    d, x0 = "M%s,0" % n(-half), -half
+    for j in range(humps):
+        x1 = -half + (j + 1) * 2 * half / humps
+        d += quad((x0, 0), ((x0 + x1) / 2, -amp if j % 2 == 0 else amp), (x1, 0))
+        x0 = x1
     return path(d, stroke=WATER, width=1)
 
 
@@ -308,33 +326,59 @@ def face(i, x, y):
     out += group("mouth_%d_0" % i, path(smile.replace("M%s,%s" % (n(x), n(y + 3)), "L%s,%s" % (n(x), n(y + 3)), 1), stroke=INK, width=1.2))
     open_ = P((x - 3.5, y + 3.5), (x + 3.5, y + 3.5)) + " " + arc(x, y + 3.5, 3.5, 0, math.pi, False) + "z"
     out += group("mouth_%d_1" % i, path(open_, stroke=INK, width=1.2), hidden=True)
-    out = group("face_%d" % i, out)
     out += path(" ".join(P((x + sx * 14 - 2, y + 3.5), (x + sx * 14 + 2, y + 3.5)) for sx in (-1, 1)), stroke=PINK, width=1.4)
-    return out
+    return group("face_%d" % i, out)
+
+
+# Each load's clothes as (kind, angle from straight down, distance out in r, size in r, turn).
+WASH = [
+    [(0, 0, 0.42, 0.66, 0.3)],
+    [(0, -0.7, 0.42, 0.62, 0), (1, 0.7, 0.42, 0.62, 2.4)],
+    [(0, -0.75, 0.45, 0.56, 0), (1, 0.75, 0.45, 0.56, 2.4), (2, 2.3, 0.4, 0.52, 1.2), (3, -2.2, 0.42, 0.5, 3.6)],
+]
 
 
 def drum(i, r):
-    """The drum's insides around (0, 0): two garments resting low, and three ribs. The page turns it about its middle."""
+    """The drum's insides around (0, 0): each load's clothes, and three ribs. The page turns it about its middle."""
     out = ""
-    for k in range(2):
-        kind, colour = CLOTHES[(i + k * 2 + (i >> 1)) % 4]
-        a = math.pi / 2 + (0.7 if k else -0.7)
-        rr = r * 0.42
-        out += garment(kind, colour, math.cos(a) * rr, math.sin(a) * rr, r * 0.62, k * 2.4 + i)
+    for load, items in enumerate(WASH):
+        inner = ""
+        for k, a, out_r, size, turn in items:
+            kind, colour = CLOTHES[(i + k * 2 + (i >> 1) + k) % 4]
+            a += math.pi / 2
+            inner += garment(kind, colour, math.cos(a) * r * out_r, math.sin(a) * r * out_r, r * size, turn + i)
+        out += group("wash_%d_%d" % (i, load), inner, hidden=load != 0)
     ribs = " ".join(P((math.cos(a) * r, math.sin(a) * r), (math.cos(a) * (r - 3), math.sin(a) * (r - 3))) for a in (k * 2.094 for k in range(3)))
     return out + path(ribs, stroke=DIM, width=1.5)
 
 
-def bubbles(i, cx, r):
-    """Up to (i + 1) * 1.1 bubbles on the water, drawn on level 0; the page lifts them with the water."""
+def bubbles(i, r):
+    """Up to (i + 1) * 1.1 bubbles on the water line, about the door's middle at 0; the page sets them on the water."""
     out = ""
-    count = round((i + 1) * 1.1)
-    y0 = level_y(0, r, 0)
-    for b in range(count):
-        bx = cx - r * 0.8 + ((b * 37 + i * 11) % 17) / 17 * r * 1.6
-        by = y0 - 1 - ((b * 5) % 4) * 1.6
+    for b in range(round((i + 1) * 1.1)):
+        bx = -r * 0.8 + ((b * 37 + i * 11) % 17) / 17 * r * 1.6
+        by = -1 - ((b * 5) % 4) * 1.6
         out += group("bub_%d_%d" % (i, b), circle(bx, by, 1 + (b % 3) * 0.5, INK, 0.8), hidden=True)
     return out
+
+
+def steam(i, cx, cy, r, pose):
+    """Hot water: three wisps rising inside the glass, swaying one way and then the other."""
+    d = []
+    for j, sx in enumerate((-7, 0, 7)):
+        x, y0, s = cx + sx, cy + 2 - (j % 2) * 3, (1 if (j + pose) % 2 else -1) * 2.2
+        d.append("M%s,%s" % (n(x), n(y0)) + quad((x, y0), (x + s, y0 - 4), (x, y0 - 8)) + quad((x, y0 - 8), (x - s, y0 - 12), (x, y0 - 16)))
+    return group("steam_%d_%d" % (i, pose), path(" ".join(d), stroke=INK, width=0.9), hidden=True)
+
+
+def frost(i, cx, cy, r):
+    """Cold water: frost on the rim and along the bottom of the glass."""
+    d = []
+    for a in (0.55, 0.95, 1.35, 1.8, 2.25, 2.65, 3.9, 4.4):
+        for rr, size in ((r + 2, 1.6), (r - 2.5, 1.2)):
+            x, y = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+            d.append(" ".join(P((x + math.cos(b) * size, y + math.sin(b) * size), (x - math.cos(b) * size, y - math.sin(b) * size)) for b in (a, a + 1.05, a + 2.1)))
+    return group("frost_%d" % i, path(" ".join(d), stroke=ICE, width=0.8), hidden=True)
 
 
 def washer(i):
@@ -346,14 +390,15 @@ def washer(i):
     out += path(P((x, y + 24), (x + w, y + 24)), stroke=INK, width=1)
     out += face(i, x + w / 2, y + 11)
     cx, cy, r = x + w / 2, y + 24 + (h - 24) / 2, DOOR_R
-    out += circle(cx, cy, r + 4.5, INK, 1.4)
-    levels = "".join(group("water_%d_%d" % (i, k), water(cx, cy, r, level_y(cy, r, k)), hidden=k != 2) for k in range(LEVELS + 1))
+    out += group("rim_%d" % i, circle(cx, cy, r + 4, INK, 1.4))
+    levels = "".join(group("water_%d_%d_%d" % (i, k, a), water(r, k, a), hidden=(k, a) != (2, 0)) for k in range(LEVELS + 1) for a in range(WAVES))
     out += group("waters_%d" % i, levels)
-    out += group("bubs_%d" % i, bubbles(i, cx, r))
+    out += group("bubs_%d" % i, bubbles(i, r))
     out += group("drum_%d" % i, drum(i, r))
-    out += circle(cx, cy, r, INK, 1)
-    out += path(arc(cx, cy, r - 3, 3.5, 4.3), stroke=INK, width=1)
-    out += path(rrect(cx + r + 1.5, cy - 5, 3, 10, 1.5), stroke=INK, width=1.2)
+    door = circle(cx, cy, r, INK, 1) + path(arc(cx, cy, r - 3, 3.5, 4.3), stroke=INK, width=1)
+    door += path(rrect(cx + r + 1, cy - 5, 2.6, 10, 1.3), stroke=INK, width=1.2)
+    door += steam(i, cx, cy, r, 0) + steam(i, cx, cy, r, 1) + frost(i, cx, cy, r)
+    out += group("door_%d" % i, door)
     out += path(P((x + 4, y + h - 4), (x + w - 4, y + h - 4)), stroke=DIM, width=1)
     return out
 
@@ -409,7 +454,7 @@ def jug():
 
 def scene():
     out = group("bg", '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n')
-    out += group("room", room() + window()) + group("clock", clock()) + group("dials", dials())
+    out += group("room", room() + placed(window(), WINDOW_AT, WINDOW_K)) + group("clock", clock()) + group("dials", dials())
     for i in range(MACHINES):
         out += group("washer_%d" % i, washer(i))
     out += group("baskets", basket(X0 + W * 4 + 25, Y0 - 2, 26, 16, False) + jug() + basket(452, 218, 40, 34, True))
@@ -421,10 +466,11 @@ def header():
     q = lambda v: str(round(v * 1024))
     r = DOOR_R
     lines = ["// Written by make_picture.py: where the page's moving parts sit, Q10 px on the page.", "#pragma once", ""]
-    lines.append("enum { LA_LEVELS = %d, LA_ROCK = %d, LA_SEGMENTS = %d, LA_BUBBLES_MOST = %d };" % (LEVELS, ROCK, SEGMENTS, round(MACHINES * 1.1)))
+    lines.append("enum { LA_LEVELS = %d, LA_ROCK = %d, LA_SEGMENTS = %d, LA_BUBBLES_MOST = %d, LA_WAVES = %d, LA_LOADS = %d };" % (LEVELS, ROCK, SEGMENTS, round(MACHINES * 1.1), WAVES, LOADS))
     lines.append("static const int LA_DOOR_X[%d] = {%s};" % (MACHINES, ", ".join(q(X0 + i * W + W / 2) for i in range(MACHINES))))
-    lines.append("enum { LA_DOOR_Y = %s, LA_LEVEL_STEP = %s, LA_DRAINED = %s };" % (
-        q(Y0 + 24 + (H - 24) / 2), q(0.55 * r * 2 / (LEVELS - 1)), q(level_y(0, r, LEVELS) - level_y(0, r, 0))))
+    lines.append("enum { LA_DOOR_Y = %s };" % q(Y0 + 24 + (H - 24) / 2))
+    lines.append("// Each water level's line below the door's middle (drained last).")
+    lines.append("static const int LA_LEVEL_Y[%d] = {%s};" % (LEVELS + 1, ", ".join(q(level_y(0, r, k)) for k in range(LEVELS + 1))))
     lines.append("static const unsigned char LA_BUBBLES[%d] = {%s};" % (MACHINES, ", ".join(str(round((i + 1) * 1.1)) for i in range(MACHINES))))
     lines.append("static const int LA_DIAL_X[4] = {%s};" % ", ".join(q(x) for x in DIAL_X))
     lines.append("enum { LA_DIAL_Y = %s };" % q(DIAL_Y))

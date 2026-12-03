@@ -1,7 +1,7 @@
 {
-  "about": "laundromat: a delay whose echoes scatter into reverb, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. Cycle (the time, free or locked to the tempo), suds (how fast the repeats scatter), soak (feedback; it rings near the top) and rinse (how much wash goes over the dry sound, which stays whole) on the knobs; with shift on its page, temp (dark to bright), wobble (tape drift), load (one, two or three heads) and spin (freezes the tail), which the pack keeps with the sound. The echoes ring out when it is switched off. T3 shows a laundromat: eight washers in a row, each a repeat, whose faces wake and drums tumble as their repeat plays.",
+  "about": "laundromat: a delay whose echoes scatter into reverb, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Each echo goes back through a chain of allpasses, so the first repeat is clean and every one after it more washed out, until the tail is a reverb. Cycle (the time, free or locked to the tempo), suds (how fast the repeats scatter), soak (feedback; it rings near the top) and rinse (how much wash goes over the dry sound, which stays whole) on the knobs; with shift on its page, temp (dark to bright), wobble (tape drift), load (one, two or three heads) and tumble (the repeats take turns left and right); a click of the fourth knob turns spin (freezes the tail) on and off. The pack keeps these with the sound. The echoes ring out when it is switched off. T3 shows a laundromat: eight washers in a row, each a repeat, whose faces wake and drums tumble as their repeat plays.",
   "name": "laundromat",
-  "version": 1,
+  "version": 2,
   "interface": 1,
   "build": "laundromat",
   "sources": [
@@ -32,8 +32,8 @@
         "rides": "delay",
         "mono": false,
         "tails": true,
-        "cycles": 51000,
-        "state_bytes": 137812,
+        "cycles": 35000,
+        "state_bytes": 137820,
         "state_align": 4,
         "process": "laundromat_process",
         "reset": "laundromat_reset",
@@ -44,7 +44,7 @@
             "name": "cycle",
             "low": 0,
             "high": 100,
-            "start": 62
+            "start": 66
           },
           {
             "name": "suds",

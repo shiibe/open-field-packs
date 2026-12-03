@@ -145,7 +145,7 @@ print("wrote site/public/pump.svg")
 
 
 vhs = open(os.path.join(root, "packs/footage/footage.svg.make")).read()
-body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0].split("<g id=\"lid\"", 1)[0]
 body = wrap(body, "fig_w", "speck_0", cls="walk")
 body = re.sub(r'<g id="(?:num_|mode_|rate_|name_|speck_|band|eyes|tc_)[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
 body = re.sub(r'<g id="name_[^"]*">.*?</g>\n', "", body, flags=re.S)

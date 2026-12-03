@@ -388,8 +388,13 @@ def boxes(markup):
 FX_OFF = ((404, 389), (6345, 3076))
 
 
+# A black strip over the top rows, above everything but the FX OFF card: the tracking band and the snow reach the top
+# edge, and partial redraws left their old pixels stuck on the screen's top row, so nothing that moves is drawn there.
+LID = '<g id="lid">\n<rect fill="#000000" x="0" y="-2" width="480" height="3"/>\n</g>\n'
+
+
 def main():
-    before = (markup() + '<g id="status_off" visibility="hidden">\n'
+    before = (markup() + LID + '<g id="status_off" visibility="hidden">\n'
               '<rect x="0" y="0" width="480" height="220" fill="#000000" fill-opacity="0.8"/>\n').encode()
     after = b"</g>\n"
     stock = sum(length for _, length in FX_OFF)
@@ -399,7 +404,7 @@ def main():
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
     with open("footage.svg.make", "wb") as f:
         f.write(text)
-    parts = boxes(markup()) + [("status_off", 0, 0, 480, 224, True)]
+    parts = boxes(markup() + LID) + [("status_off", 0, 0, 480, 224, True)]
     table = ["enum { FT_PARTS = %d };" % len(parts), "struct FtPart { const char* name; short x0, y0, x1, y1, hidden; };",
              "static const FtPart FT_PART[FT_PARTS] = {"]
     table += ['    {"%s", %d, %d, %d, %d, %d},' % row for row in parts]

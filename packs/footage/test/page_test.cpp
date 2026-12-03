@@ -20,6 +20,7 @@ static std::map<std::string, std::string> kept_text;
 static int missing, knobs[4] = {0, 20, 70, 50}, whole_frames, partial_frames;
 static std::vector<std::array<int, 4>> redrawn;
 static std::vector<std::string> changed;
+static int top_rects;
 static unsigned frame_parts, band_parts, band_frames, plain_parts, plain_frames;
 
 extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "footage.svg") == 0 ? (void*)&svg : nullptr; }
@@ -43,6 +44,12 @@ extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, voi
     assert(count && names[parts[0]] == "bg" && "each rectangle starts from the black ground");
     assert(count <= OP1F_REDRAW_PARTS_MOST && x >= 0 && y >= 0 && x + w <= 480 && y + h <= 224);
     for (unsigned i = 1; i < count; ++i) assert(names[parts[i]] != "bg");
+    if (y < 2) {
+        bool lid = false;
+        for (unsigned i = 0; i < count; ++i) lid = lid || names[parts[i]] == "lid";
+        assert(lid && "a rectangle at the top edge draws the black strip over it");
+        ++top_rects;
+    }
     redrawn.push_back({x, y, x + w, y + h});
     frame_parts += count;
     return 1;
@@ -358,5 +365,7 @@ int main() {
     footage_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, 0);
     assert(shown_now["status_off"] && "switched off says so");
+    printf("%d rectangles at the top edge, each with the black strip over it\n", top_rects);
+    assert(top_rects > 0);
     puts("ok: footage's page checks passed");
 }

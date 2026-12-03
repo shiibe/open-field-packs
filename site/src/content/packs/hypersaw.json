@@ -20,5 +20,5 @@
 		["cutoff", "makes it darker or brighter."],
 		["stack", "adds a layer an octave up on top."]
 	],
-	"changelog": [["v1", ["First release."]]]
+	"changelog": [["v2", ["Use partial redraws on the T1 screen for better performance.", "UI artwork adjustments."]], ["v1", ["First release."]]]
 }

@@ -2,6 +2,7 @@
 lumberjack's head, on transparency), thumbs/footage.svg, thumbs/flamingo.svg and thumbs/smash.svg (their catalog tiles), site/public/smash.svg (the smash T3 page with its knobs only), and site/public/favicon.svg, a cartridge for the site's tab.
 The site reads each pack's version and size itself. Run from the repository root after ./build.sh: python3 -I site/make_art.py, then make the tile's PNG with
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --default-background-color=00000000 --window-size=300,240 --screenshot=thumbs/hypersaw.png "file://$PWD/thumbs/hypersaw.svg\""""
+import math
 import os
 import shutil
 import re
@@ -33,28 +34,39 @@ def animated(view, body, css):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s"><style>%s %s</style>%s%s</svg>\n' % (view, css, calm, back, body)
 
 OFF = [-0.11002313, -0.06288439, -0.01952356, 0, 0.01991221, 0.06216538, 0.10745242]
-DETUNE, SPREAD = 0.45, 0.60
+DETUNE, SPREAD, DRAWN = 0.45, 0.60, (6, 0, 5, 1, 3)
+TURN = -900 / 65536 * 360                                                               # the saw in the log, as the page holds it
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 make = open(os.path.join(root, "packs/hypersaw/hypersaw.svg.make")).read()
 body = make.split("\na ", 1)[1].split("\n", 1)[1].rsplit("\nc 0 43989 7", 1)[0]
-for pattern in (r'<g id="(value|name)_\d+">.*?</g>\n', r'<g id="status">.*?</g>\n', r'<line[^>]*y1="172.5"[^>]*/>\n',
-                r'<g id="chip_\d+">.*?</g>\n', r'<g id="pile">.*?</g>\n'):
+for pattern in (r'<g id="(value|name)_\d+">.*?</g>\n', r'<g id="(status|rule)">.*?</g>\n'):
     body = re.sub(pattern, "", body, flags=re.S)
-body = re.sub(r'<g id="eyes_shut">.*?</g>\n', "", body, flags=re.S)
-for p in range(6):
-    body = body.replace('<g id="teeth_%d">' % p, '<g id="teeth_%d" class="chain" style="animation-delay:-%.3fs">' % (p, (6 - p) * 0.05))
 curve = 0.1 * DETUNE + 0.9 * DETUNE ** 1.6
 reach = 0
-for i, off in enumerate(OFF):
-    dy, depth = off / 0.11 * SPREAD * 24, 1 + off * curve * 1.2
+saw = "rotate(%.4f 115 112)" % TURN
+for i in DRAWN:
+    dy = OFF[i] / 0.11 * SPREAD * 24
     reach = max(reach, abs(dy))
-    body = body.replace('<g id="blade_%d">' % i, '<g id="blade_%d" transform="matrix(%.4f 0 0 1 %.2f %.2f)">' % (i, depth, 140 * (1 - depth), dy))
+    body = body.replace('<g id="blade_%d">' % i, '<g id="blade_%d" transform="%s translate(0 %.2f)">' % (i, saw, dy))
+    lag = OFF[i] / 0.11 * 0.11 * curve * 24 % 6                                        # detune sets each saw's teeth out of step
+    for p in range(6):
+        k = "" if i == 3 else "_2"
+        body = body.replace('<g id="teeth_%d_%d%s" visibility="hidden">' % (i, p, k),
+                            '<g id="teeth_%d_%d%s" class="chain" style="animation-delay:-%.3fs">' % (i, p, k, ((6 - p + lag) % 6) * 0.05))
 half = reach + 8
 mid = (half - 4) / 10
-body = body.replace('<g id="plate_mid">', '<g id="plate_mid" transform="matrix(1 0 0 %.4f 0 %.2f)">' % (mid, 112 * (1 - mid)))
-body = body.replace('<g id="plate_top">', '<g id="plate_top" transform="translate(0 %.2f)">' % (14 - half))
-body = body.replace('<g id="plate_bot">', '<g id="plate_bot" transform="translate(0 %.2f)">' % (half - 14))
+for name, local in (("handle", ""), ("body", ""), ("starter", ""), ("plate_mid", " matrix(1 0 0 %.4f 0 %.2f)" % (mid, 112 * (1 - mid))),
+                    ("plate_top", " translate(0 %.2f)" % (14 - half)), ("plate_bot", " translate(0 %.2f)" % (half - 14))):
+    body = body.replace('<g id="%s">' % name, '<g id="%s" transform="%s%s">' % (name, saw, local))
+c, s_ = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
+for k, (sx, sy, gx, gy) in enumerate(((68, 101, 112.5, 78.5), (70, 118, 91, 116)), 1):     # each arm turns and stretches from its shoulder to its grip
+    hx, hy = 115 + (gx - 115) * c - (gy - 112) * s_, 112 + (gx - 115) * s_ + (gy - 112) * c
+    vx, vy, wx, wy = gx - sx, gy - sy, hx - sx, hy - sy
+    n = vx * vx + vy * vy
+    al, be = (wx * vx + wy * vy) / n, (wy * vx - wx * vy) / n
+    body = body.replace('<g id="arm_%d">' % k, '<g id="arm_%d" transform="matrix(%.4f %.4f %.4f %.4f %.3f %.3f)">' % (k, al, be, -be, al, sx - (al * sx - be * sy), sy - (be * sx + al * sy)))
+    body = body.replace('<g id="hand_%d">' % k, '<g id="hand_%d" transform="translate(%.3f %.3f)">' % (k, hx - gx, hy - gy))
 tile = ('<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
         '<path stroke="#111111" stroke-width="1.4" d="M39,72.4 C35,72.4 35,77.6 39,77.6 M67,72.4 C71,72.4 71,77.6 67,77.6"/>'
         '<path stroke="#111111" stroke-width="1.8" d="M39,68 V85 C39,88.87 42.13,92 46,92 H60 C63.87,92 67,88.87 67,85 V68"/>'
@@ -75,10 +87,11 @@ open(os.path.join(root, "site/public/favicon.svg"), "w").write(                 
     '<path d="M10,27 V30.5 H22 V27" fill="none" stroke="#e0312b" stroke-width="1.6" stroke-linejoin="round"/>'
     '<path d="M12.5,28 V30 M15,28 V30 M17.5,28 V30 M20,28 V30" stroke="#e0312b" stroke-width="1"/></svg>\n')
 print("wrote site/public/favicon.svg")
-body = wrap(body, "saw", cls="buzz")
+for name in ("handle", "body", "starter", "plate_mid", "plate_top", "plate_bot") + tuple("blade_%d" % i for i in DRAWN):
+    body = wrap(body, name, cls="buzz")
 body = re.sub(r' id="[^"]*"', "", body)
 svg = animated("0 -28 480 224", body,
-               ".chain { opacity: 0; animation: chain .3s steps(1) infinite; } @keyframes chain { 0% { opacity: 1; } 16.6% { opacity: 0; } }"
+               ".chain { opacity: 0; animation: chain .3s steps(1) infinite; } @keyframes chain { 0% { opacity: 1; } 16.7% { opacity: 0; } }"
                " .buzz { animation: buzz .12s steps(1) infinite; } @keyframes buzz { 0% { transform: translate(0, 0); } 33% { transform: translate(.6px, -.4px); } 66% { transform: translate(-.4px, .5px); } }")
 open(os.path.join(root, "site/public/t1.svg"), "w").write(svg)
 print("wrote site/public/t1.svg")

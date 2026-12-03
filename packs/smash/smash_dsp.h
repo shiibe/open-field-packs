@@ -46,7 +46,7 @@ static inline int sm_gain(int v, int g) { return (v >> 12) * g + (((v & 0xfff) *
 // log2 of a positive Q23 level, in 256ths (0 is full scale).
 static inline int sm_log(int v) {
     if (v < 1) return SM_FLOOR;
-    int top = 22;
+    int top = 30;
     while (top > 0 && !(v >> top)) --top;
     int frac = top >= 4 ? (v >> (top - 4)) & 15 : (v << (4 - top)) & 15;
     return (top - 23) * 256 + SM_LOG[frac];
@@ -68,7 +68,8 @@ static inline int sm_extra_of(sm_u32 place, int k) {
 static inline int sm_target(int level, int down, int up, int trim) {
     int g = 0, over = level - SM_OVER, under = SM_UNDER - level;
     if (over > 0) g -= (over * down * 9) >> 10;
-    if (under > 0 && level > SM_GATE) g += sm_pick((under * up * 11) >> 10, 0, SM_LIFT_MOST);
+    // the lift fades out over the 6 dB above the gate, so a fading tail never drops off a step
+    if (under > 0 && level > SM_GATE) g += sm_pick((under * up * 11) >> 10, 0, sm_pick((level - SM_GATE) * 3, 0, SM_LIFT_MOST));
     return g + (((trim - 50) * SM_TRIM * 41) >> 11);
 }
 
@@ -83,21 +84,23 @@ static void sm_process(sm_u32 place, SmState* s, const int* value, sm_u32 fresh,
     int mix = (sm_extra_of(place, 3) * 1311) >> 10;                  // 0 to 128
 
     // Each band's gain moves toward its target at the attack's pace when it is pushing down harder, the release's when
-    // it is letting go; across the block the linear gain slides from where it was to where it lands.
+    // it is letting go; across the block the linear gain slides from where it was to where it lands. Mix blends each
+    // band's gain with no gain at all, so the dry side is the bands added back untouched and keeps in phase at any mix.
     int to[SM_BANDS], step[SM_BANDS];
     for (int b = 0; b < SM_BANDS; ++b) {
         int target = sm_target(sm_log(s->env[b]), down, up, sm_extra_of(place, b));
         int k = target < s->gain[b] ? att : rel;
         s->gain[b] += ((target - s->gain[b]) * k) >> 15;
-        to[b] = sm_exp(s->gain[b]);
+        to[b] = 4096 + (((sm_exp(s->gain[b]) - 4096) * mix) >> 7);
         step[b] = (to[b] - s->lin[b]) >> 6;
     }
 
     int lpl = s->lp1[0], bpl = s->bp1[0], mpl = s->lp2[0], mbl = s->bp2[0];
     int lpr = s->lp1[1], bpr = s->bp1[1], mpr = s->lp2[1], mbr = s->bp2[1];
     int e0 = s->env[0], e1 = s->env[1], e2 = s->env[2];
-    int g0 = s->lin[0], g1 = s->lin[1], g2 = s->lin[2];
+    int g0 = s->lin[0], g1 = s->lin[1], g2 = s->lin[2], heard = 0;
     for (int k = 0; k < SM_FRAMES; ++k) {
+        heard |= left[k] | right[k];
         int xl = left[k] >> 8, xr = right[k] >> 8;
         int hl = xl - lpl - 2 * bpl, hr = xr - lpr - 2 * bpr;
         bpl += sm_f_low(hl); lpl += sm_f_low(bpl);
@@ -108,7 +111,9 @@ static void sm_process(sm_u32 place, SmState* s, const int* value, sm_u32 fresh,
         ml = -hl - mpl - 2 * mbl; mr = -hr - mpr - 2 * mbr;
         mbl += sm_f_high(ml); mpl += sm_f_high(mbl);
         mbr += sm_f_high(mr); mpr += sm_f_high(mbr);
-        // low: lpl; mid: mpl; high: -ml (and the same on the right).
+        // low: lpl; mid: mpl; high: what the mid leaves of the rest, so the three add back flat (and the same on the right).
+        ml = hl + mpl;
+        mr = hr + mpr;
         int p0 = sm_mag(lpl) | sm_mag(lpr), p1 = sm_mag(mpl) | sm_mag(mpr), p2 = sm_mag(ml) | sm_mag(mr);
         e0 = p0 > e0 ? p0 : e0 - (e0 >> SM_FALL);
         e1 = p1 > e1 ? p1 : e1 - (e1 >> SM_FALL);
@@ -116,13 +121,19 @@ static void sm_process(sm_u32 place, SmState* s, const int* value, sm_u32 fresh,
         g0 += step[0]; g1 += step[1]; g2 += step[2];
         int wl = sm_gain(lpl, g0) + sm_gain(mpl, g1) - sm_gain(ml, g2);
         int wr = sm_gain(lpr, g0) + sm_gain(mpr, g1) - sm_gain(mr, g2);
-        int ol = sm_pick(xl + ((wl - xl) >> 7) * mix, -(1 << 23), (1 << 23) - 1);
-        int orr = sm_pick(xr + ((wr - xr) >> 7) * mix, -(1 << 23), (1 << 23) - 1);
-        if (mix) { left[k] = ol * 256; right[k] = orr * 256; }
+        if (mix) { left[k] = sm_pick(wl, -(1 << 23), (1 << 23) - 1) * 256; right[k] = sm_pick(wr, -(1 << 23), (1 << 23) - 1) * 256; }
     }
     s->lp1[0] = lpl; s->bp1[0] = bpl; s->lp2[0] = mpl; s->bp2[0] = mbl;
     s->lp1[1] = lpr; s->bp1[1] = bpr; s->lp2[1] = mpr; s->bp2[1] = mbr;
     s->env[0] = e0; s->env[1] = e1; s->env[2] = e2;
+    // after a silent block, what the filters' rounding leaves stuck in them (under -78 dB) is let go, so silence is silent
+    if (!heard)
+        for (int c = 0; c < 2; ++c) {
+            if (sm_mag(s->lp1[c]) < 1024) s->lp1[c] = 0;
+            if (sm_mag(s->bp1[c]) < 1024) s->bp1[c] = 0;
+            if (sm_mag(s->lp2[c]) < 1024) s->lp2[c] = 0;
+            if (sm_mag(s->bp2[c]) < 1024) s->bp2[c] = 0;
+        }
     for (int b = 0; b < SM_BANDS; ++b) s->lin[b] = to[b];
     if (place < (sm_u32)SM_PLACES) {
         for (int b = 0; b < SM_BANDS; ++b) sm_shown_gain[place][b] = s->gain[b];

@@ -34,6 +34,7 @@ static std::vector<std::array<int, 4>> named_rects;
 static std::map<std::string, long> weight;
 static int asked, frames_whole, frames_held, worst_rects, worst_parts, rects_this, parts_this;
 static long cost_now, cost_full;
+static int top_rects;
 extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); ++moves[names[p]]; changed.insert(top_of[names[p]]); }
 extern "C" void op1f_show(void* p, int on) { if (shown_now.count(names[p]) && shown_now[names[p]] == on) return; shown_now[names[p]] = on; changed.insert(top_of[names[p]]); }
 static int index_of(const std::string& n) { for (int i = 0; i < SM_PARTS; ++i) if (n == SM_PART[i].name) return i; return -1; }
@@ -47,6 +48,12 @@ extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, voi
     for (unsigned i = 0; i < count; ++i) cost_now += weight[names[parts[i]]];
     for (int i = 0; i < SM_PARTS; ++i)
         if (part[i].on && part[i].x1 > x && part[i].x0 < x + w && part[i].y1 > y && part[i].y0 < y + h) cost_full += weight[SM_PART[i].name];
+    if (y < 2) {
+        bool lid = false;
+        for (unsigned i = 0; i < count; ++i) lid = lid || names[parts[i]] == "lid";
+        assert(lid && "a rectangle at the top edge draws the black strip over it");
+        ++top_rects;
+    }
     named_rects.push_back({x, y, x + w, y + h});
     ++rects_this;
     parts_this += (int)count;
@@ -92,7 +99,27 @@ static void play(int blocks, double db) {
     int was = asked;
     Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_smash, 0, nullptr};
     smash_frame(&now);
-    if (asked == was) { ++frames_whole; return; }
+    // the screen swaps between two pictures: what changed on a whole frame is in only one of them, so the next frame
+    // draws it again
+    static std::vector<std::pair<std::string, Part>> carried;
+    auto inside = [](const Part& b) {
+        int x0 = b.x0 < 0 ? 0 : b.x0, y0 = b.y0 < 0 ? 0 : b.y0, x1 = b.x1 > 480 ? 480 : b.x1, y1 = b.y1 > 224 ? 224 : b.y1;
+        if (x1 <= x0 || y1 <= y0) return true;
+        for (auto& r : named_rects) if (r[0] <= x0 && r[1] <= y0 && r[2] >= x1 && r[3] >= y1) return true;
+        return false;
+    };
+    if (asked == was) {
+        ++frames_whole;
+        carried.clear();
+        for (const std::string& t : changed) carried.push_back({t, before[index_of(t)]});
+        return;
+    }
+    for (auto& [t, box] : carried) {
+        int i = index_of(t);
+        if ((box.on && !inside(box)) || (part[i].on && !inside(part[i]))) printf("%s changed on the last whole frame and was not drawn again\n", t.c_str());
+        assert((!box.on || inside(box)) && (!part[i].on || inside(part[i])) && "a whole frame's changes are drawn again on the next");
+    }
+    carried.clear();
     ++frames_held;
     worst_rects = rects_this > worst_rects ? rects_this : worst_rects;
     worst_parts = parts_this > worst_parts ? parts_this : worst_parts;
@@ -263,5 +290,7 @@ int main() {
     smash_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, -300);
     assert(shown_now["status_off"] && "switched off says so");
+    printf("%d rectangles at the top edge, each with the black strip over it\n", top_rects);
+    assert(top_rects > 0);
     puts("ok: smash's page checks passed");
 }

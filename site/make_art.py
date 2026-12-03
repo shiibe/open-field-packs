@@ -211,7 +211,7 @@ _spec = _iu.spec_from_file_location("smash_picture", os.path.join(root, "packs/s
 _sp = _iu.module_from_spec(_spec)
 _spec.loader.exec_module(_sp)
 smash = open(os.path.join(root, "packs/smash/smash.svg.make")).read()
-body = smash.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
+body = smash.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0].split("<g id=\"lid\"", 1)[0]
 # The burger on a loop, from the same poses the unit shows: at rest, the spatula comes down and squashes it (the patty
 # hardest), it lets go and the parts puff up past rest, and it settles. Each step is (low, mid, high) poses.
 KEYS = [(0, (4, 4, 4)), (0.15, (4, 4, 4)), (0.27, (1, 2, 3)), (0.42, (1, 2, 3)), (0.68, (6, 6, 7)), (0.84, (5, 5, 5)), (1, (4, 4, 4))]

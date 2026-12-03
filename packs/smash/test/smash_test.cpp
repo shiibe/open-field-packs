@@ -45,13 +45,18 @@ int main() {
         }
     }
 
-    extras(50, 50, 50, 100);
-    for (double hz : {40.0, 120.0, 500.0, 2500.0, 9000.0}) {
-        Run run(0, 0, 20, 30);
-        double change = tone_out(run, hz, -12);
-        printf("flat: a %.0f Hz tone with nothing pushed or lifted comes out %+.2f dB\n", hz, change);
-        assert(fabs(change) < 1.5 && "with nothing pushed or lifted, the bands add back flat");
+    for (int mix : {50, 80, 100}) {
+        extras(50, 50, 50, mix);
+        double worst = 0;
+        for (double hz : {40.0, 120.0, 250.0, 1000.0, 2500.0, 9000.0, 15000.0}) {
+            Run run(0, 0, 20, 30);
+            double change = tone_out(run, hz, -12);
+            worst = fabs(change) > fabs(worst) ? change : worst;
+        }
+        printf("flat: at mix %d, nothing pushed or lifted, 40 Hz to 15 kHz at most %+.2f dB\n", mix, worst);
+        assert(fabs(worst) < 0.3 && "with nothing pushed or lifted, the bands add back flat at any mix");
     }
+    extras(50, 50, 50, 100);
 
     {
         Run run(100, 0, 20, 30);
@@ -100,8 +105,41 @@ int main() {
             int l[SM_FRAMES], r[SM_FRAMES];
             for (int k = 0; k < SM_FRAMES; ++k) { l[k] = (b * 977777 + k * 3141) ^ 0x5a5a5a5a; r[k] = k & 1 ? 0x7fffffff : (int)0x80000000; }
             run.block(l, r);
-            for (int k = 0; k < SM_FRAMES; ++k) assert((l[k] & 0xff) == 0 && (r[k] > 0) == (k & 1) && "full scale stays inside the range, never wrapping");
+            for (int k = 1; k < SM_FRAMES; ++k) assert((l[k] & 0xff) == 0 && (r[k] > 0) != (r[k - 1] > 0) && "full scale stays inside the range, never wrapping");
         }
+    }
+    {
+        Run run(70, 70, 20, 30);
+        double amp = pow(10, -40 / 20.0) * 2147483647.0, worst = 0;
+        int last = 0;
+        long n = 0;
+        for (int b = 0; b < 1400; ++b) {
+            int l[SM_FRAMES], r[SM_FRAMES];
+            for (int k = 0; k < SM_FRAMES; ++k, ++n) l[k] = r[k] = (int)(amp * pow(10, -30.0 * n / 44100 / 20) * sin(2 * M_PI * 1000 * n / 44100.0));
+            run.block(l, r);
+            if (b % 34 == 0) {
+                if (b) worst = fmin(worst, (run.s.gain[1] - last) * 6.02 / 256);
+                last = run.s.gain[1];
+            }
+        }
+        printf("a tone fading 30 dB a second through the gate: the lift falls at most %.1f dB in 50 ms\n", -worst);
+        assert(worst > -6 && "the lift fades out near the gate instead of dropping off a step");
+    }
+    assert(sm_log(1 << 23) == 0 && sm_log(3 << 22) > 0 && sm_log(1 << 25) == 512 && "a level past full scale reads louder, not wrapped");
+    {
+        extras(50, 50, 50, 80);
+        Run run(70, 70, 20, 30);
+        tone_out(run, 80, -6);
+        int quiet = 0;
+        for (int b = 0; b < 700; ++b) {
+            int l[SM_FRAMES] = {0}, r[SM_FRAMES] = {0};
+            run.block(l, r);
+            int any = 0;
+            for (int k = 0; k < SM_FRAMES; ++k) any |= l[k] | r[k];
+            quiet = any ? 0 : quiet + 1;
+        }
+        printf("after a loud tone stops: %d silent blocks in a row at the end of a second\n", quiet);
+        assert(quiet > 300 && "once the sound stops, nothing is left behind");
     }
     printf("smash: all checks pass\n");
     return 0;

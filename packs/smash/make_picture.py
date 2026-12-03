@@ -402,7 +402,10 @@ FX_OFF = ((404, 389), (6345, 3076))
 
 def main():
     stack, rest, heights, lettuce_h = burger()
-    before = (kitchen() + stack + steam() + dials() + '<g id="status_off" visibility="hidden">\n'
+    # A black strip over the top rows, above everything but the FX OFF card: the spatula and arm cross the top edge, and
+    # partial redraws left their old pixels stuck on the screen's top row, so nothing that moves is ever drawn there.
+    lid = group("lid", '<rect fill="#000000" x="0" y="-2" width="480" height="3"/>\n')
+    before = (kitchen() + stack + steam() + dials() + lid + '<g id="status_off" visibility="hidden">\n'
               '<rect x="0" y="0" width="480" height="220" fill="#000000" fill-opacity="0.8"/>\n').encode()
     after = b"</g>\n"
     stock = sum(length for _, length in FX_OFF)

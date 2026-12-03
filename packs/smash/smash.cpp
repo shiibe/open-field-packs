@@ -270,9 +270,7 @@ static void fresh_page() {
     rect_count = 0;
 }
 
-static int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
-
-static int pose_of(int gain) { return clamp(POSE_MID + ((gain * POSE_PER_GAIN + (1 << 17)) >> 18), 0, SM_POSES - 1); }
+static int pose_of(int gain) { return sm_pick(POSE_MID + ((gain * POSE_PER_GAIN + (1 << 17)) >> 18), 0, SM_POSES - 1); }
 
 static void set_pose(int layer, int k) {
     if (page.pose[layer] == k) return;
@@ -296,7 +294,7 @@ static void stack(const int* gain) {
     moved(idx_layer[3], bun - SM_REST_BUN);
     int least = low < mid ? low : mid;
     least = least < high ? least : high;
-    page.press = clamp(POSE_MID - least, 0, POSE_MID) * (Q / POSE_MID);
+    page.press = sm_pick(POSE_MID - least, 0, POSE_MID) * (Q / POSE_MID);
     moved(idx_cook, top - SM_COOK_GAP + ((page.press * SM_COOK_PRESS) >> 10) - SM_REST_COOK);
 }
 
@@ -319,7 +317,7 @@ static void dial(int i, int knob, int number) {
     for (int c = 0; c < CELLS; ++c) {
         int unit = UNIT[c], whole = 0, rest = s;
         while (rest >= unit) { rest -= unit; ++whole; }
-        int roll = c == CELLS - 1 ? rest : clamp(rest - (unit - 256), 0, 256);
+        int roll = c == CELLS - 1 ? rest : sm_pick(rest - (unit - 256), 0, 256);
         int pos = whole * 256 + roll, d0 = pos >> 8, frac = pos & 255;
         while (d0 >= 10) d0 -= 10;
         int a = c < CELLS - 1 && whole == 0 ? -1 : d0, b = !frac ? -1 : (d0 == 9 ? 0 : d0 + 1);
@@ -383,7 +381,7 @@ static void paint(u32 where, u32 how, int layer) {
     int knob[KNOBS];
     for (int i = 0; i < KNOBS; ++i) {
         int got = 0;
-        knob[i] = op1f_param_heard(&op1f_card_smash, ASK, where, (u32)i, &got) == 0 ? clamp(got, 0, 100) : SM_START[i];
+        knob[i] = op1f_param_heard(&op1f_card_smash, ASK, where, (u32)i, &got) == 0 ? sm_pick(got, 0, 100) : SM_START[i];
     }
     if (layer != page.layer) {
         for (int i = 0; i < KNOBS; ++i) { show(idx_name[i][0], layer == 0); show(idx_name[i][1], layer == 1); }
@@ -432,7 +430,7 @@ static void step_knobs(u32 where) {
         int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)SM_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
-        sm_extra[where][k] = clamp(sm_extra_of(where, k) + ticks * STEP, 0, 100) + 1;
+        sm_extra[where][k] = sm_pick(sm_extra_of(where, k) + ticks * STEP, 0, 100) + 1;
         changed = 1;
     }
     if (changed) write_kept(where);
@@ -547,12 +545,13 @@ extern "C" void smash_frame(const Op1fFrame* now) {
     ++page.tick;
     step_knobs(where);
     paint(where, how, now->shift ? 1 : 0);
+    // A whole frame draws only one of the two pictures the screen swaps between, so its changes are kept for the next.
     if (page.whole) {
         --page.whole;
-        rect_count = 0;
+        age_rects();
         return;
     }
-    if (!op1f_page_parts(&op1f_card_smash)) { page.whole = AGAIN; rect_count = 0; return; }
+    if (!op1f_page_parts(&op1f_card_smash)) { page.whole = AGAIN; age_rects(); return; }
     if (rect_count && !redraw()) page.whole = AGAIN;
     age_rects();
 }

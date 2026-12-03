@@ -6,8 +6,10 @@
 #include <cstdlib>
 #include <map>
 #include <string>
+#include <vector>
 
 extern "C" const Op1fCard op1f_card_flamingo = {0};
+extern "C" const unsigned op1f_parts_1 = 1;
 
 static std::string svg;
 static std::map<std::string, int> ids;
@@ -15,7 +17,10 @@ static std::map<void*, std::string> names;
 static std::map<std::string, int> shown_now;
 static std::map<std::string, std::array<int, 9>> mats;
 static std::map<std::string, std::string> kept_text;
-static int missing, knobs[4] = {0, 20, 70, 75};
+static int missing, knobs[4] = {0, 20, 70, 75}, whole_frames, partial_frames;
+static std::vector<std::array<int, 4>> redrawn;
+static std::vector<std::string> changed;
+static unsigned frame_parts, most_parts;
 
 extern "C" void* op1f_picture(const Op1fCard*, const char* name) { return strcmp(name, "flamingo.svg") == 0 ? (void*)&svg : nullptr; }
 extern "C" void* op1f_node(void*, const char* name) {
@@ -24,8 +29,8 @@ extern "C" void* op1f_node(void*, const char* name) {
     names[&it->second] = name;
     return &it->second;
 }
-extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); }
-extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; }
+extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); changed.push_back(names[p]); }
+extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; changed.push_back(names[p]); }
 extern "C" int op1f_text_set(void*, const char*, const char*, int, unsigned) { assert(!"the page draws its own letters"); return 0; }
 extern "C" void* op1f_text_node(void*, const char* part) { return op1f_node(nullptr, part); }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
@@ -33,6 +38,50 @@ extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, i
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
 extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
+extern "C" int op1f_page_parts(const Op1fCard*) { return 1; }
+extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, void* const* parts, unsigned count) {
+    assert(count && names[parts[0]] == "bg" && "each rectangle starts from the black ground");
+    assert(count <= OP1F_REDRAW_PARTS_MOST && x >= 0 && y >= 0 && x + w <= 480 && y + h <= 224);
+    for (unsigned i = 1; i < count; ++i) assert(names[parts[i]] != "bg");
+    redrawn.push_back({x, y, x + w, y + h});
+    frame_parts += count;
+    return 1;
+}
+
+static int index_of(const std::string& n) {
+    for (int i = 0; i < FL_PARTS; ++i)
+        if (n == FL_PART[i].name) return i;
+    return -1;
+}
+// Where a top-level part's box lands under the matrix the page last sent it.
+static std::array<int, 4> box_of(const std::string& n) {
+    const FlPart& r = FL_PART[index_of(n)];
+    std::array<int, 9> m = mats.count(n) ? mats[n] : std::array<int, 9>{1024, 0, 0, 0, 1024, 0, 0, 0, 1024};
+    double lx = 1e9, ly = 1e9, hx = -1e9, hy = -1e9;
+    for (int k = 0; k < 4; ++k) {
+        double x = k & 1 ? r.x1 : r.x0, y = k & 2 ? r.y1 : r.y0;
+        double tx = (m[0] * x + m[3] * y + m[6]) / 1024.0, ty = (m[1] * x + m[4] * y + m[7]) / 1024.0;
+        lx = fmin(lx, tx); hx = fmax(hx, tx); ly = fmin(ly, ty); hy = fmax(hy, ty);
+    }
+    return {(int)floor(lx), (int)floor(ly), (int)ceil(hx), (int)ceil(hy)};
+}
+static bool covered(const std::array<int, 4>& b) {
+    int x0 = std::max(b[0], 0), y0 = std::max(b[1], 0), x1 = std::min(b[2], 480), y1 = std::min(b[3], 224);
+    if (x1 <= x0 || y1 <= y0) return true;
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x) {
+            bool in = false;
+            for (auto& r : redrawn) in = in || (r[0] <= x && x < r[2] && r[1] <= y && y < r[3]);
+            if (!in) return false;
+        }
+    return true;
+}
+static std::string top_of(const std::string& n) {
+    if (n.rfind("neck_", 0) == 0) return "necks";
+    if (n.rfind("num_", 0) == 0) return "digits_" + n.substr(4, 1);
+    return n;
+}
+static bool on_of(const std::string& t) { return !shown_now.count(t) ? !FL_PART[index_of(t)].hidden : shown_now[t]; }
 static std::string slot(unsigned where, unsigned which, const char* key) { return std::to_string(where) + "/" + std::to_string(which) + "/" + key; }
 extern "C" int op1f_value_get(const Op1fCard*, unsigned where, unsigned which, const char* key, char* out, unsigned room) {
     auto it = kept_text.find(slot(where, which, key));
@@ -57,9 +106,43 @@ static void play(int blocks, int level) {
         Op1fEffectBlock block = {44, PLACE, FL_FRAMES, l, r, knobs, 1, 0, (unsigned)(44100.0 * 60 / 120 / 96 * 262144), 1, &state};
         flamingo_process(&block);
     }
+    std::map<std::string, std::array<int, 4>> before;
+    std::map<std::string, bool> was;
+    for (int i = 0; i < FL_PARTS; ++i) before[FL_PART[i].name] = box_of(FL_PART[i].name), was[FL_PART[i].name] = on_of(FL_PART[i].name);
+    changed.clear();
+    redrawn.clear();
+    frame_parts = 0;
+    unsigned whole = page.whole, up = page.up;
     Op1fFrame now = {40, 0, 0, 0, 0, shift_held, 0, &op1f_card_flamingo, 0, nullptr};
     flamingo_frame(&now);
+    // the screen swaps between two pictures: what changed on a whole frame is in only one of them, so the next frame has
+    // to draw it again
+    static std::vector<std::pair<std::string, std::array<int, 4>>> carried;
+    static std::map<std::string, bool> carried_was;
+    if (whole || page.whole || !up) {
+        ++whole_frames;
+        carried.clear();
+        for (const std::string& n : changed) carried.push_back({top_of(n), before[top_of(n)]}), carried_was[top_of(n)] = was[top_of(n)];
+        return;
+    }
+    ++partial_frames;
+    for (auto& [t, box] : carried)
+        if ((carried_was[t] && !covered(box)) || (on_of(t) && !covered(box_of(t)))) {
+            printf("%s changed on the last whole frame and was not drawn again\n", t.c_str());
+            assert(false);
+        }
+    carried.clear();
+    assert(frame_parts <= OP1F_REDRAW_PARTS_MOST && "the base takes at most 160 parts a frame");
+    most_parts = frame_parts > most_parts ? frame_parts : most_parts;
+    for (const std::string& n : changed) {
+        std::string t = top_of(n);
+        if ((was[t] && !covered(before[t])) || (on_of(t) && !covered(box_of(t)))) {
+            printf("%s changed outside the redrawn rectangles\n", n.c_str());
+            assert(false);
+        }
+    }
 }
+
 static void frames(int n) { for (int i = 0; i < n; ++i) play(12, 1 << 28); }
 
 static std::string cell(int i) {
@@ -203,5 +286,14 @@ int main() {
     flamingo_shown(PLACE, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
     play(1, 0);
     assert(shown_now["status_off"] && "switched off says so");
+    printf("%d frames redrawn in parts, %d whole, at most %u parts a frame\n", partial_frames, whole_frames, most_parts);
+    assert(partial_frames > 150 && whole_frames <= 2 && "after the first frames only the changed parts are drawn");
+
+    flamingo_shown(PLACE, 0);
+    play(1, 0);
+    flamingo_shown(PLACE, OP1F_SHOWN_UP);
+    int before = whole_frames;
+    frames(4);
+    assert(whole_frames == before + 2 && shown_now["status_off"] == 0 && "the page comes back up whole, then in parts");
     puts("ok: flamingo's page checks passed");
 }

@@ -119,20 +119,20 @@ def little(x, y, sc):
 
 
 def scene():
-    out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
+    out = group("bg", '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n')
     out += group("sun", '<circle fill="none" stroke="%s" stroke-width="1.8" cx="420" cy="0" r="10"/>\n' % SUN
                  + path("M420,-16 V-20 M420,16 V20 M404,0 H400 M436,0 H440 M409,-11 L406,-14 M431,-11 L434,-14 M409,11 L406,14 M431,11 L434,14", stroke=SUN, width=1.6), hidden=True)
     out += group("moon", path("M424,-10 C416,-10 410,-4 410,3 C410,10 416,15 424,15 C418,12 415,8 415,3 C415,-3 418,-7 424,-10z", LINE), hidden=True)
     out += group("flock_0", little(150, 147 + LIFT + 6, 0.55), hidden=True) + group("flock_1", little(352, 147 + LIFT + 4, 0.5), hidden=True)
-    out += path(up("M70,172 C70,158 410,158 410,172 C410,190 70,190 70,172z"), "#000000", WATER, 1.8)
-    out += path(up("M120,180 H170 M300,182 H350 M200,186 H250"), stroke=DIM, width=1.2)
+    out += group("pond", path(up("M70,172 C70,158 410,158 410,172 C410,190 70,190 70,172z"), "#000000", WATER, 1.8)
+                 + path(up("M120,180 H170 M300,182 H350 M200,186 H250"), stroke=DIM, width=1.2))
     for k in range(RINGS):
         out += group("ring_%d" % k, path("M-30,0 C-30,-6 30,-6 30,0 C30,6 -30,6 -30,0z", stroke=WATER, width=1.4), hidden=True)
     out += group("pads_l", path(up(pad(150, 172, 14)), "#000000", GREEN, 1.6))
     out += group("pads_r", path(" ".join(up(pad(*p)) for p in [(330, 176, 11), (372, 168, 8)]), "#000000", GREEN, 1.6)
                  + path(up("M326,170 C322,164 326,160 330,164 C334,160 338,164 334,170z"), PINK))
-    out += path(up("M94,172 C92,150 96,132 100,118 M102,172 C104,146 108,136 112,128 M86,172 C82,156 80,146 76,138"), stroke=GREEN, width=1.8)
-    out += path(up("M100,118 V108 M112,128 V118"), stroke=OCHRE, width=4.5)
+    out += group("reeds", path(up("M94,172 C92,150 96,132 100,118 M102,172 C104,146 108,136 112,128 M86,172 C82,156 80,146 76,138"), stroke=GREEN, width=1.8)
+                 + path(up("M100,118 V108 M112,128 V118"), stroke=OCHRE, width=4.5))
     bird = path(up("M246,118 L248,144 L246,170 M246,170 L238,172 M246,170 L254,172 M236,118 L230,140 L246,134"), stroke=PINK, width=2.2)
     bird += '<circle fill="%s" cx="248" cy="%s" r="1.8"/>\n<circle fill="%s" cx="230" cy="%s" r="1.8"/>\n' % (PINK, n(144 + LIFT), PINK, n(140 + LIFT))
     bird += path(up("M210,104 C210,90 230,82 252,86 C268,88 278,98 274,108 C270,118 250,124 232,120 C218,118 210,112 210,104z"), "#000000", PINK, 2.4)
@@ -145,8 +145,8 @@ def scene():
     dunk += '<circle fill="#000000" stroke="%s" stroke-width="2.2" cx="303" cy="%s" r="5.5"/>\n' % (PINK, n(145 + LIFT))
     dunk += path(up("M306,149 L310,158"), stroke=LINE, width=2.2) + path(up("M292,158 C294,154 298,154 300,158 M308,158 C310,154 314,154 316,158"), stroke=WATER, width=1.4)
     necks += group("neck_dunk", dunk, hidden=True)
-    bird += group("necks", necks)
     out += group("bird", bird)
+    out += group("necks", necks)
     for k in range(2):
         out += group("sing_%d" % k, '<circle fill="%s" cx="0" cy="0" r="2.4"/>\n' % LINE + path("M2.2,0 V-10 C5,-9 6,-7 5,-5", stroke=LINE, width=1.4), hidden=True)
     return out
@@ -272,39 +272,81 @@ def ink(text, x, baseline, colour, scale=VALUE):
 
 
 def text_parts():
-    out, names = "", ""
+    out = ""
     cell = advance("0")
     for i in range(4):
         for layer in (0, 1):
             name = NAMES[layer][i]
-            names += group("name_%d_%d" % (i, layer), ink(name, placed(name, i, NAME), NAME_Y, PINK, NAME), hidden=True)
+            out += group("name_%d_%d" % (i, layer), ink(name, placed(name, i, NAME), NAME_Y, PINK, NAME), hidden=True)
         digits = ""
         for c in range(3):
             for d in ("1" if ALIGN[i] == "r" else "0") if c == 2 else "0123456789":
                 x = X[i] - 5 * VALUE - c * cell if ALIGN[i] == "r" else X[i] + c * cell
                 digits += group("num_%d_%d_%s" % (i, c, d), ink(d, x, VALUE_Y, COLOURS[i]), hidden=True)
         out += group("digits_%d" % i, digits)
-    out += group("names", names)
-    words = "".join(group("mode_%d" % k, ink(m, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, m in enumerate(MODES))
-    words += "".join(group("note_%d" % k, ink(note, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, note in enumerate(NOTES))
-    words += "".join(group("oct_%d" % o, ink(str(o), X[0] + advance("C") + advance("#"), VALUE_Y, COLOURS[0]), hidden=True) for o in range(2, 6))
-    out += group("words", words)
-    out += group("rates", "".join(group("rate_%d" % k, ink(r, placed(r, 1), VALUE_Y, COLOURS[1]), hidden=True) for k, r in enumerate(RATES)))
-    rnums = ""
+    out += "".join(group("mode_%d" % k, ink(m, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, m in enumerate(MODES))
+    out += "".join(group("note_%d" % k, ink(note, X[0], VALUE_Y, COLOURS[0]), hidden=True) for k, note in enumerate(NOTES))
+    out += "".join(group("oct_%d" % o, ink(str(o), X[0] + advance("C") + advance("#"), VALUE_Y, COLOURS[0]), hidden=True) for o in range(2, 6))
+    out += "".join(group("rate_%d" % k, ink(r, placed(r, 1), VALUE_Y, COLOURS[1]), hidden=True) for k, r in enumerate(RATES))
     at, cell_no, fixed = placed(FREE, 1), 0, ""
     for c in FREE:
         if c == "0":
             for d in "0123456789":
-                rnums += group("rnum_%d_%s" % (cell_no, d), ink(d, at, VALUE_Y, COLOURS[1]), hidden=True)
+                out += group("rnum_%d_%s" % (cell_no, d), ink(d, at, VALUE_Y, COLOURS[1]), hidden=True)
             cell_no += 1
         elif c != " ":
             fixed += letters(c, at, VALUE_Y, VALUE) + " "
         at += advance(c)
-    out += group("rnums", rnums)
     out += group("rate_hz", path(fixed.strip(), stroke=COLOURS[1], width=INK), hidden=True)
     for sign, name in (("-", "minus"), ("+", "plus")):
         out += group("sign_" + name, ink(sign, X[3] - width(sign), VALUE_Y, COLOURS[3]), hidden=True)
     return out
+
+
+def boxes(markup):
+    """Each top-level part in the document's order with the box it covers at rest (whole px, its strokes in) and
+    whether it starts hidden."""
+    out, depth, cur = [], 0, None
+    for tag in re.finditer(r"<(/?)(g|path|circle|rect)\b([^>]*)>", markup):
+        close, kind, attrs = tag.group(1), tag.group(2), tag.group(3)
+        if kind == "g":
+            if close:
+                depth -= 1
+                continue
+            if depth == 0:
+                cur = [re.search(r'id="([^"]+)"', attrs).group(1), 1e9, 1e9, -1e9, -1e9, 'visibility="hidden"' in attrs]
+                out.append(cur)
+            depth += 1
+            continue
+        assert depth > 0, "every mark sits in a named part"
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        pad = float(a.get("stroke-width", 0)) / 2 + 1 if a.get("stroke") else 1
+        if kind == "circle":
+            cx, cy, rr = float(a["cx"]), float(a["cy"]), float(a["r"])
+            pts = [(cx - rr, cy - rr), (cx + rr, cy + rr)]
+        elif kind == "rect":
+            x, y = float(a["x"]), float(a["y"])
+            pts = [(x, y), (x + float(a["width"]), y + float(a["height"]))]
+        else:
+            assert not re.search(r"[a-y]", a["d"]), "absolute commands only"
+            pts, px, py = [], 0.0, 0.0
+            for cmd, args in re.findall(r"([MLHVCz])([^MLHVCz]*)", a["d"]):
+                v = [float(t) for t in re.findall(r"-?[\d.]+", args)]
+                if cmd == "H":
+                    for x in v: px = x; pts.append((px, py))
+                elif cmd == "V":
+                    for y in v: py = y; pts.append((px, py))
+                elif cmd != "z":
+                    for k in range(0, len(v), 2):
+                        px, py = v[k], v[k + 1]
+                        pts.append((px, py))
+        for x, y in pts:
+            cur[1], cur[2] = min(cur[1], x - pad), min(cur[2], y - pad)
+            cur[3], cur[4] = max(cur[3], x + pad), max(cur[4], y + pad)
+    rows = []
+    for name, x0, y0, x1, y1, hid in out:
+        rows.append((name, math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1), hid))
+    return rows
 
 
 # The unit's own FX OFF card, copied from its lfo_popup.svg on the unit.
@@ -322,6 +364,12 @@ def main():
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
     with open("flamingo.svg.make", "wb") as f:
         f.write(text)
+    parts = boxes(scene() + text_parts()) + [("status_off", 0, 0, 480, 224, True)]
+    table = ["enum { FL_PARTS = %d };" % len(parts), "struct FlPart { const char* name; short x0, y0, x1, y1, hidden; };",
+             "static const FlPart FL_PART[FL_PARTS] = {"]
+    table += ['    {"%s", %d, %d, %d, %d, %d},' % row for row in parts]
+    with open("flamingo_shape.h", "w") as f:
+        f.write("\n".join(table + ["};"]) + "\n")
     print("wrote flamingo.svg.make: %d bytes of our markup" % (len(before) + len(after)))
     print("digit cell %d, gap %d (Q10)" % (round(advance("0") * 1024), round(GAP * VALUE * 1024)))
 

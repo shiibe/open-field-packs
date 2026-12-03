@@ -78,39 +78,41 @@ def surface():
 
 
 def pit():
-    out = path("M96,64.5 H178 M302,64.5 H384", stroke=DIM, width=1.5)
-    out += path(hatch([(96, 67, 172, 75), (308, 67, 384, 75), (164, 75, 172, 204), (308, 75, 316, 204), (164, 204, 316, 212)], 7),
-                stroke=DIM, width=1.2, cap="round")
-    out += path("M178,64 V198 H302 V64", stroke=LINE, width=2.4)
-    out += path("M172,64 V204 H308 V64", stroke=DIM, width=1.4)
+    out = group("pit_top", path("M96,64.5 H178 M302,64.5 H384", stroke=DIM, width=1.5)
+                + path(hatch([(96, 67, 172, 75), (308, 67, 384, 75)], 7), stroke=DIM, width=1.2, cap="round"))
+    for name, box, wall, edge in (("pit_left", (164, 75, 172, 204), "M178,64 V190", "M172,64 V196"),
+                                  ("pit_right", (308, 75, 316, 204), "M302,64 V190", "M308,64 V196"),
+                                  ("pit_floor", (164, 204, 316, 212), "M178,190 V198 H302 V190", "M172,196 V204 H308 V196")):
+        out += group(name, path(hatch([box], 7), stroke=DIM, width=1.2, cap="round") + path(wall, stroke=LINE, width=2.4)
+                     + path(edge, stroke=DIM, width=1.4))
     return out + group("water", path(surface(), stroke=WATER, width=1.8, cap="round"))
 
 
 def pipe():
-    out = path(pipe_wall(6), stroke=LINE, width=1.8) + path(pipe_wall(-6), stroke=LINE, width=1.8)
-    out += path(pipe_wall(3, 148), stroke=SHINE, width=1.2)
+    out = group("pipe", path(pipe_wall(6), stroke=LINE, width=1.8) + path(pipe_wall(-6), stroke=LINE, width=1.8)
+                + path(pipe_wall(3, 148), stroke=SHINE, width=1.2))
     for i in range(5):
         out += group("pulse_%d" % i, path("M240,157 V163", stroke=WATER, width=4, cap="round"))
-    for y in (152, 128, 94, 70, 44):
-        out += path(rounded(232, y, 16, 6, 1.5), "#000000", LINE, 1.6)
-    for x in (254, 286, 316):
-        out += path(rounded(x, 22, 6, 16, 1.5), "#000000", LINE, 1.6)
-    out += path(rounded(326, 48, 20, 6, 1.5), "#000000", LINE, 1.6)
-    out += path("M324,64.5 V59 L372,64.5", stroke=LINE, width=1.6)
-    out += path(rounded(229, 100, 22, 28, 4), "#000000", LINE, 1.8)
+    for i, y in enumerate((152, 128, 94, 70, 44)):
+        out += group("clamp_%d" % i, path(rounded(232, y, 16, 6, 1.5), "#000000", LINE, 1.6))
+    for i, x in enumerate((254, 286, 316)):
+        out += group("clamp_%d" % (5 + i), path(rounded(x, 22, 6, 16, 1.5), "#000000", LINE, 1.6))
+    out += group("clamp_8", path(rounded(326, 48, 20, 6, 1.5), "#000000", LINE, 1.6))
+    out += group("splash", path("M324,64.5 V59 L372,64.5", stroke=LINE, width=1.6))
+    out += group("valve", path(rounded(229, 100, 22, 28, 4), "#000000", LINE, 1.8))
     out += group("wheel", circle(240, 114, 7.5, "none", LINE, 1.6)
                  + path("M240,114 V106.5 M240,114 L233.5,117.75 M240,114 L246.5,117.75", stroke=LINE, width=1.4, cap="round")
                  + circle(240, 106.5, 1.8, RED))
-    return out + circle(240, 114, 1.6, LINE)
+    return out + group("hub", circle(240, 114, 1.6, LINE))
 
 
 def pump():
     body = path(rounded(222, 162, 36, 34, 5), "#000000", LINE, 2)
     body += path("M226,172 H254 M226,178 H254", stroke=LINE, width=1.2)
-    body += path("M226,186 h4 M234,186 h4 M242,186 h4 M250,186 h4", stroke=LINE, width=1.6, cap="round")
+    body += path("M226,186 H230 M234,186 H238 M242,186 H246 M250,186 H254", stroke=LINE, width=1.6, cap="round")
     body += circle(252, 167, 2, "none", RED, 1.4) + group("led_on", circle(252, 167, 2, RED, RED, 1.4))
     out = group("pump", body)
-    out += path("M258,168 H272 M272,168 V108 M267,110 H277 M267,163 H277", stroke=LINE, width=1.6, cap="round")
+    out += group("rod", path("M258,168 H272 M272,168 V108 M267,110 H277 M267,163 H277", stroke=LINE, width=1.6, cap="round"))
     out += group("float", path(rounded(265, 153, 14, 10, 3.5), "#000000", RED, 1.8))
     for i in range(6):
         out += group("spit_%d" % i, circle(336, 55, 1.6, "none", WATER, 1.2))
@@ -201,17 +203,17 @@ def digit(name, ch, x, baseline, scale, colour, width):
 VALUE_SCALE, NAME_SCALE = 2.2, 1.15
 NAME_GAP, WORD_GAP = 2.8, 2.2
 CORNERS = [(16, 36, 54, False), (464, 36, 54, True), (16, 206, 175, False), (464, 206, 175, True)]
-RATES = ["1 bar", "1/2", "1/4", "1/8", "1/16"]
+RATES = ["1 bar", "1/2", "1/4", "1/4t", "1/8", "1/8t", "1/16", "1/16t"]
 NAMES = ["depth", "rate", "curve", "swing"]
 
 
 def corners():
     """Each value as cells of digits the page shows one of (num<value>_<cell>_<digit>: cell 0 the first on the left for
-    a value set from the left, the last on the right for one set from the right); rate as its five words."""
+    a value set from the left, the last on the right for one set from the right); rate as its eight words."""
     out = ""
     cell = MONO * VALUE_SCALE + GAP * VALUE_SCALE
     for i, (x, value_base, name_base, right) in enumerate(CORNERS):
-        out += words(NAMES[i], x, name_base, NAME_SCALE, LINE, 1.3, right, NAME_GAP)
+        out += group("name_%d" % i, words(NAMES[i], x, name_base, NAME_SCALE, LINE, 1.3, right, NAME_GAP))
         if i == 1:
             for k, r in enumerate(RATES):
                 out += group("rate_%d" % k, words(r, x, value_base, VALUE_SCALE, COLOURS[i], 2.2, right, WORD_GAP))
@@ -224,7 +226,47 @@ def corners():
 
 
 def markup():
-    return '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n' + pit() + pipe() + pump() + corners()
+    return group("bg", '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n') + pit() + pipe() + pump() + corners()
+
+
+def boxes(markup):
+    """Each top-level part in the document's order with the box it covers at rest (whole px, its strokes in) and
+    whether it starts hidden."""
+    out, depth, cur = [], 0, None
+    for tag in re.finditer(r"<(/?)(g|path|circle)\b([^>]*)>", markup):
+        close, kind, attrs = tag.group(1), tag.group(2), tag.group(3)
+        if kind == "g":
+            if close:
+                depth -= 1
+                continue
+            if depth == 0:
+                cur = [re.search(r'id="([^"]+)"', attrs).group(1), 1e9, 1e9, -1e9, -1e9, 'visibility="hidden"' in attrs]
+                out.append(cur)
+            depth += 1
+            continue
+        assert depth > 0, "every mark sits in a named part"
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        pad = float(a.get("stroke-width", 0)) / 2 + 1 if a.get("stroke") else 1
+        if kind == "circle":
+            cx, cy, rr = float(a["cx"]), float(a["cy"]), float(a["r"])
+            pts = [(cx - rr, cy - rr), (cx + rr, cy + rr)]
+        else:
+            assert not re.search(r"[a-y]", a["d"]), "absolute commands only"
+            pts, px, py = [], 0.0, 0.0
+            for cmd, args in re.findall(r"([MLHVCz])([^MLHVCz]*)", a["d"]):
+                v = [float(t) for t in re.findall(r"-?[\d.]+", args)]
+                if cmd == "H":
+                    for x in v: px = x; pts.append((px, py))
+                elif cmd == "V":
+                    for y in v: py = y; pts.append((px, py))
+                elif cmd != "z":
+                    for k in range(0, len(v), 2):
+                        px, py = v[k], v[k + 1]
+                        pts.append((px, py))
+        for x, y in pts:
+            cur[1], cur[2] = min(cur[1], x - pad), min(cur[2], y - pad)
+            cur[3], cur[4] = max(cur[3], x + pad), max(cur[4], y + pad)
+    return [(name, math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1), hid) for name, x0, y0, x1, y1, hid in out]
 
 
 def main():
@@ -238,7 +280,13 @@ def main():
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
     with open("pump.svg.make", "wb") as f:
         f.write(text)
-    print("wrote pump.svg.make: %d bytes of our markup" % (len(before) + len(after)))
+    parts = boxes(markup()) + [("status_off", 0, 0, 480, 224, True)]
+    table = ["enum { PP_PARTS = %d };" % len(parts), "struct PpPart { const char* name; short x0, y0, x1, y1, hidden; };",
+             "static const PpPart PP_PART[PP_PARTS] = {"]
+    table += ['    {"%s", %d, %d, %d, %d, %d},' % row for row in parts]
+    with open("pump_shape.h", "w") as f:
+        f.write("\n".join(table + ["};"]) + "\n")
+    print("wrote pump.svg.make: %d bytes of our markup, %d parts; pump_shape.h" % (len(before) + len(after), len(parts)))
 
 
 if __name__ == "__main__":

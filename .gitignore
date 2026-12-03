@@ -25,3 +25,4 @@ packs/*/test/laundromat_test
 packs/*/test/roll_test
 packs/soda/soda_shape.h
 packs/*/test/soda_test
+packs/pump/pump_shape.h

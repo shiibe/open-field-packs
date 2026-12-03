@@ -99,13 +99,13 @@ print("wrote site/public/t1.svg")
 
 pump = open(os.path.join(root, "packs/pump/pump.svg.make")).read()
 body = pump.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
-body = re.sub(r'<g id="(?:num|rate_|status_off)[^"]*">.*?</g>\n', "", body, flags=re.S)
+body = re.sub(r'<g id="(?:num|rate_|status_off|name_)[^"]*">.*?</g>\n', "", body, flags=re.S)
 body = re.sub(r'<path fill="none" stroke="#A2A4A6" stroke-width="1.3"[^>]*/>\n', "", body)
 cpp = open(os.path.join(root, "packs/pump/pump.cpp")).read()
 path = {k: [int(v) for v in re.search(r"PATH_%s\[PATH\] = \{([^}]*)\}" % k, cpp).group(1).split(",")] for k in "XYCS"}
 body = body.replace('<g id="water">', '<g id="water" transform="translate(0 -48)">')
 body = body.replace('<g id="float">', '<g id="float" transform="translate(0 -11)">')
-body = body.replace('<g id="wheel">', '<g id="wheel" transform="rotate(150 240 114)">')
+body = body.replace('<g id="wheel">', '<g id="wheel" transform="rotate(90 240 114)">')
 for k, at in enumerate([8, 22, 36, 48, 58]):
     c, s_ = path["C"][at] / 1024, path["S"][at] / 1024
     e, f = path["X"][at] - (c * 240 - s_ * 160), path["Y"][at] - (s_ * 240 + c * 160)

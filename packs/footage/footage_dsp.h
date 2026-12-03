@@ -3,6 +3,8 @@
 typedef unsigned int vh_u32;
 
 enum { VH_FRAMES = 64, VH_PLACES = 96, VH_RING = 1024, VH_HP = 739, VH_FLUTTER = 662263, VH_DRIFT = 12661 };
+// The shortest delay (Q16 samples), and the most it moves in a block, so a mode change glides instead of zipping.
+enum { VH_SHORTEST = 2 << 16, VH_GLIDE = 16 << 16 };
 enum { VH_MODE, VH_RATE, VH_DEPTH, VH_MIX, VH_TONE, VH_HISS, VH_TRACK, VH_WIDTH, VH_VALUES };
 enum { VH_MODES = 5, VH_RATES = 6, VH_FREE = 50, VH_VHS = 0, VH_TAPE = 1, VH_I = 2 };
 
@@ -23,7 +25,6 @@ static const vh_u32 VH_FREE_STEP[VH_FREE] = {1948, 1948, 2922, 2922, 2922, 3896,
 static const short VH_FREE_CENTI[VH_FREE] = {2, 2, 3, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 12, 13, 15, 17, 20, 22, 25, 29, 33, 37, 42, 48, 54, 61, 70, 79, 90, 102, 116, 131, 149, 169, 192, 218, 248, 281, 319, 363, 412, 467, 530, 602, 684, 776, 881, 999};
 static inline int vh_synced(int rate) { if (rate < VH_FREE) return -1; int i = ((rate - VH_FREE) * 123) >> 10; return i > VH_RATES - 1 ? VH_RATES - 1 : i; }
 static const int VH_START[VH_VALUES] = {0, 20, 70, 50, 50, 0, 50, 100};
-static const int VH_HIGH[VH_VALUES] = {4, 100, 100, 100, 100, 100, 100, 100};
 
 // The one-pole lowpass on the wet sound, by tone (0 to 100), for a mode's tone row: Q15.
 static const short VH_LP[4][101] = {
@@ -36,7 +37,7 @@ static const short VH_LP[4][101] = {
 struct VhState {
     short ring[VH_RING];
     vh_u32 at, lfo, flutter, drift, seed, playing, started, filled;
-    int low, wl, wr, from_l, from_r;
+    int low, low2, wl, wr, from_l, from_r;
 };
 
 // The values beyond the knobs, for each place, as the page keeps them: the value plus one, 0 while none is known.
@@ -103,7 +104,7 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         s->filled = 0;
         s->at = s->lfo = s->flutter = s->drift = s->playing = 0;
         s->seed = 22222u;
-        s->low = s->wl = s->wr = 0;
+        s->low = s->low2 = s->wl = s->wr = 0;
         s->started = 1;
         s->from_l = s->from_r = -1;
     }
@@ -128,8 +129,11 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
     int follow = ((swing >> 8) * m->follow) >> 7;
     int wander = ((((track * 316) * vh_sin(s->drift)) >> 7) >> 4) * d8 >> 4;
     int flut = ((((m->flutter) * vh_sin(s->flutter)) >> 7) >> 4) * d8 >> 4;
-    int to_l = m->base * 256 + swing + wander + flut, to_r = m->base * 256 + follow + wander + flut;
+    int to_l = vh_pick(m->base * 256 + swing + wander + flut, VH_SHORTEST, 0x7fffffff);
+    int to_r = vh_pick(m->base * 256 + follow + wander + flut, VH_SHORTEST, 0x7fffffff);
     int from_l = s->from_l < 0 ? to_l : s->from_l, from_r = s->from_r < 0 ? to_r : s->from_r;
+    to_l = vh_pick(to_l, from_l - VH_GLIDE, from_l + VH_GLIDE);
+    to_r = vh_pick(to_r, from_r - VH_GLIDE, from_r + VH_GLIDE);
     int step_l = (to_l - from_l) >> 6, step_r = (to_r - from_r) >> 6;
     s->from_l = to_l;
     s->from_r = to_r;
@@ -138,8 +142,11 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
     int wq = ((width * 327) * (m->width >> 3)) >> 12;
     int near = (32768 + wq) >> 1, far = (32768 - wq) >> 1;
     int coef = VH_LP[m->tone][tone], noise = (hiss * 751) >> 6;
-    vh_u32 at = s->at, seed = s->seed, loud = 0, filled = s->filled;
-    int low = s->low, wl = s->wl, wr = s->wr, dl = from_l, dr = from_r;
+    vh_u32 seed = s->seed;
+    // what the mix takes from the dry sound's low end, which the chorus leaves out, is given back centred
+    vh_u32 bass = 65536u - dry;
+    vh_u32 at = s->at, loud = 0, filled = s->filled;
+    int low = s->low, low2 = s->low2, wl = s->wl, wr = s->wr, dl = from_l, dr = from_r;
     short* ring = s->ring;
     for (int k = 0; k < VH_FRAMES; ++k) {
         int l = left[k], r = right[k];
@@ -147,7 +154,10 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         loud = a > loud ? a : loud;
         int x = ((l >> 16) + (r >> 16)) >> 1, sx = x * 256;
         low += ((sx - low) >> 15) * VH_HP;
-        ring[at] = (short)vh_pick((sx - low) >> 8, -32767, 32767);
+        int h1 = sx - low;
+        low2 += ((h1 - low2) >> 15) * VH_HP;
+        int h2 = h1 - low2;
+        ring[at] = (short)vh_pick(h2 >> 8, -32767, 32767);
         at = (at + 1) & (VH_RING - 1);
         filled += filled < (vh_u32)VH_RING;
         dl += step_l;
@@ -160,13 +170,15 @@ static void vh_process(vh_u32 place, VhState* s, const int* value, vh_u32 period
         int pl = vh_pick(((tl * near + tr * far) >> 15) + nl, -32767, 32767), pr = vh_pick(((tr * near + tl * far) >> 15) + nr, -32767, 32767);
         wl += ((pl - wl) * coef) >> 15;
         wr += ((pr - wr) * coef) >> 15;
-        left[k] = vh_add(vh_scaled(l, dry), ((wl * (int)wet) >> 16) * 65536);
-        right[k] = vh_add(vh_scaled(r, dry), ((wr * (int)wet) >> 16) * 65536);
+        int low_back = vh_scaled(vh_pick(sx - h2, -0x7fffff, 0x7fffff) * 256, bass), gl = (wl * (int)wet) >> 16, gr = (wr * (int)wet) >> 16;
+        left[k] = vh_add(vh_add(vh_scaled(l, dry), low_back), gl * 65536);
+        right[k] = vh_add(vh_add(vh_scaled(r, dry), low_back), gr * 65536);
     }
     s->at = at;
     s->filled = filled;
     s->seed = seed;
     s->low = low;
+    s->low2 = low2;
     s->wl = wl;
     s->wr = wr;
     if (place < (vh_u32)VH_PLACES) {

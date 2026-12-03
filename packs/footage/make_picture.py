@@ -1,11 +1,12 @@
 """Writes footage.svg.make: the T3 page as an open-field Format 2 picture (tempo.svg's header and closing tag around our
 own markup, and the unit's own FX OFF card from its lfo_popup.svg). Run from this folder: python3 -I make_picture.py
 
-Found footage: a camcorder tape of bigfoot walking along a creek between firs, behind a fallen log. The scene is drawn
-three times, white over a red and a blue copy that the page slides apart for the colour bleed. The values sit in the
+Found footage: a camcorder tape of bigfoot walking along a creek between firs, behind a fallen log. Bigfoot is drawn in
+white lines. The values sit in the
 camcorder's on-screen text, in our own capital letters. The page code (footage.cpp) moves and shows the parts named here;
 the picture holds no transforms, as the firmware's parser wants."""
 
+import math
 import re
 
 GREEN = "#5DAA5B"
@@ -103,11 +104,6 @@ def figure():
     return group("fig_w", out)
 
 
-def ghost(colour):
-    """A copy of bigfoot's head and body only, for the colour bleed: the page moves it with him."""
-    return path(mapped(TORSO, fig_pt), stroke=colour, width=1.8)
-
-
 # Our own letters, in lines: capitals and digits stand 9 high on the baseline (y 0, up negative). Each is
 # (advance, path in M L H V C z with absolute coordinates).
 DIGITS = {
@@ -183,12 +179,12 @@ def osd(text, x, baseline, colour, right=False):
 
 
 def text_parts():
-    out = '<circle id="dot" fill="%s" cx="21" cy="21" r="4.5"/>\n' % RED
-    out += osd("REC", 32, 27, LINE) + osd("OCT 20 1987", RIGHT, 186, LINE, True)
+    out = group("dot", '<circle fill="%s" cx="21" cy="21" r="4.5"/>\n' % RED)
+    out += group("rec", osd("REC", 32, 27, LINE)) + group("date", osd("OCT 20 1987", RIGHT, 186, LINE, True))
     clock = "AM 3:04:00"
     CLOCK_DIGITS = ["123456789", "012345", "0123456789", "012345", "0123456789"]
     at = RIGHT - width(clock)
-    cell, ticks = 0, ""
+    cell, ticks, fixed = 0, "", ""
     for c in clock:
         adv = GLYPHS[c][0]
         if c.isdigit():
@@ -196,9 +192,9 @@ def text_parts():
                 ticks += group("tc_%d_%s" % (cell, d), osd(d, at, 27, LINE), hidden=d != c)
             cell += 1
         elif c != " ":
-            out += osd(c, at, 27, LINE)
+            fixed += osd(c, at, 27, LINE)
         at += (adv + GAP) * SCALE
-    out += group("clock", ticks)
+    out += group("clock_text", fixed) + ticks
     names = ""
     for i in range(4):
         right, base = i & 1, BOTTOM if i >= 2 else TOP
@@ -211,11 +207,11 @@ def text_parts():
             for d in ("1" if right else "0") if c == 2 else "0123456789":
                 x = RIGHT - 5 * SCALE - c * CELL if right else start + c * CELL
                 cells += group("num_%d_%d_%s" % (i, c, d), osd(d, x, base, COLOURS[i]), hidden=True)
-        out += group("cells_%d" % i, cells)
-    out += group("names", names)
+        out += cells
+    out += names
     start = LEFT + max(width(NAMES[0][0]), width(NAMES[1][0])) + SPACE
-    out += group("modes", "".join(group("mode_%d" % k, osd(m, start, TOP, COLOURS[0]), hidden=True) for k, m in enumerate(MODES)))
-    out += group("rates", "".join(group("rate_%d" % k, osd(r, RIGHT, TOP, COLOURS[1], True), hidden=True) for k, r in enumerate(RATES)))
+    out += "".join(group("mode_%d" % k, osd(m, start, TOP, COLOURS[0]), hidden=True) for k, m in enumerate(MODES))
+    out += "".join(group("rate_%d" % k, osd(r, RIGHT, TOP, COLOURS[1], True), hidden=True) for k, r in enumerate(RATES))
     rnums = ""
     at, cell = RIGHT - width(FREE), 0
     fixed = ""
@@ -227,23 +223,165 @@ def text_parts():
         elif c != " ":
             fixed += letters(c, at, TOP) + " "
         at += (GLYPHS[c][0] + GAP) * SCALE
-    out += group("rnums", rnums)
+    out += rnums
     out += group("rate_hz", path(fixed.strip(), stroke=COLOURS[1], width=INK), hidden=True)
     return out
 
 
+RIDGE = [(80, 140), (110, 104), (128, 116), (160, 84), (186, 108), (206, 98), (240, 122), (272, 92), (300, 112), (322, 96),
+         (350, 118), (378, 90), (400, 112)]
+HILL_PARTS = [("M80,146 C120,128 160,128 200,140", (80, 146), (200, 140)), ("M200,140 C240,152 270,130 310,132", (200, 140), (310, 132)),
+              ("M310,132 C350,134 370,146 400,140", (310, 132), (400, 140))]
+
+# Firs on the hills, behind bigfoot: (x on the screen, height in px). Each is its own part, so only the ones he passes
+# are drawn again.
+TREES = [(30, 40), (96, 30), (182, 46), (318, 36), (404, 50), (452, 32)]
+
+
+def hill_y(x):
+    """Where the hills' line crosses screen x, on the screen."""
+    best = None
+    for d, a, b in HILL_PARTS:
+        v = [float(t) for t in re.findall(r"-?[\d.]+", d)]
+        p = [(v[k], v[k + 1]) for k in range(0, 8, 2)]
+        for i in range(201):
+            t = i / 200
+            px = sum(c * q[0] for c, q in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), p))
+            py = sum(c * q[1] for c, q in zip(((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3), p))
+            sx, sy = scene_pt(px, py)
+            if best is None or abs(sx - x) < best[0]:
+                best = (abs(sx - x), sy)
+    return best[1]
+
+
+def fir(x, h):
+    """A fir in three tiers, black inside so the mountains don't show through, and its trunk down into the hill."""
+    y = hill_y(x) + 1
+    tiers = [(0.68, 0.18, 0.08), (0.4, 0.27, 0.1), (0.12, 0.36, 0.0)]
+    right = [(x + w * h, y - at * h) for at, w, _ in tiers]
+    inner = [(x + w * h, y - at * h) for at, _, w in tiers[:2]]
+    pts = [(x, y - h), right[0], inner[0], right[1], inner[1], right[2]]
+    pts += [(2 * x - px, py) for px, py in reversed(pts[1:])]
+    crown = "M" + " L".join("%s,%s" % (n(px), n(py)) for px, py in pts) + "z"
+    return path(crown, "#000000", GREEN, 1.5) + path("M%s,%s V%s" % (n(x), n(y - 0.12 * h), n(y + 2)), stroke=GREEN, width=1.5, cap="butt")
+
+
+def snow(i):
+    """A snow cap on the peak RIDGE[i]: filled white down to a ragged snow line about 7 high (in the scene's units)."""
+    (ax, ay), (px, py), (bx, by) = RIDGE[i - 1], RIDGE[i], RIDGE[i + 1]
+    lx, ly = px + (ax - px) * 7 / (ay - py), py + 7
+    rx, ry = px + (bx - px) * 7 / (by - py), py + 7
+    jag = [(0.25, 2.5), (0.45, -1), (0.7, 3)]
+    line = [(lx, ly)] + [(lx + (rx - lx) * t, ly + (ry - ly) * t + dy) for t, dy in jag] + [(rx, ry)]
+    d = "M%s,%s L%s,%s L%s,%s" % (lx, ly, px, py, rx, ry) + "".join(" L%s,%s" % p for p in reversed(line[:-1]))
+    return path(mapped(d + "z", scene_pt), LINE, LINE, 1.4)
+
+
+PEAKS = [i for i in range(1, len(RIDGE) - 1) if RIDGE[i][1] < RIDGE[i - 1][1] and RIDGE[i][1] < RIDGE[i + 1][1]]
+
+
+# The moon, in five phases for tone: a dark new moon at 0 to full at 100 (each phase its own part, shown one at a time).
+MOON = (140, 30, 8)
+MOON_LIT = [0, 0.22, 0.5, 0.78, 1]
+
+
+def moon(lit):
+    """The moon's outline in grey, and its lit part: the right half circle, then back along the terminator, a half
+    ellipse that bulges right for a crescent and left for a gibbous moon."""
+    cx, cy, r = MOON
+    k = 0.5523
+    out = '<circle fill="#000000" stroke="%s" stroke-width="1" cx="%s" cy="%s" r="%s"/>\n' % (GREY, cx, cy, r)
+    if not lit:
+        return out
+    t = r * (1 - 2 * lit)
+    d = "M%s,%s C%s,%s %s,%s %s,%s C%s,%s %s,%s %s,%s" % tuple(n(v) for v in (
+        cx, cy - r, cx + r * k, cy - r, cx + r, cy - r * k, cx + r, cy, cx + r, cy + r * k, cx + r * k, cy + r, cx, cy + r))
+    d += " C%s,%s %s,%s %s,%s C%s,%s %s,%s %s,%sz" % tuple(n(v) for v in (
+        cx + t * k, cy + r, cx + t, cy + r * k, cx + t, cy, cx + t, cy - r * k, cx + t * k, cy - r, cx, cy - r))
+    return out + path(d, LINE)
+
+
+def scene():
+    """The mountains, hills, firs, ground and grass, each cut into parts a few dozen px wide. The mountains are lines only (the
+    sky behind them is black anyway); each hill is its black fill, which hides the mountains' feet, then its line."""
+    out = ""
+    for k in range(0, len(RIDGE) - 1, 3):
+        pts = RIDGE[k:k + 4]
+        caps = "".join(snow(i) for i in PEAKS if k < i <= k + 3)
+        out += group("ridge_%d" % (k // 3), caps + path(mapped("M" + " L".join("%s,%s" % p for p in pts), scene_pt), stroke=WATER, width=1.6))
+    for k, (d, a, b) in enumerate(HILL_PARTS):
+        fill = mapped(d + " L%s,160 L%s,160z" % (b[0], a[0]), scene_pt)
+        out += group("hill_%d" % k, path(fill, "#000000") + path(mapped(d, scene_pt), stroke=GREEN, width=1.8))
+    for k, (x, h) in enumerate(TREES):
+        out += group("tree_%d" % k, fir(x, h))
+    for k in range(6):
+        out += group("ground_%d" % k, path(mapped("M%s,160.5 H%s" % (60 + 60 * k, 120 + 60 * k), scene_pt), stroke=OCHRE, width=2.4, cap="butt"))
+    for k, x in enumerate((14, 71, 152, 177, 263, 346)):
+        out += group("tuft_%d" % k, path(tuft(x), stroke=GREEN, width=1.6))
+    return out
+
+
 def markup():
-    out = '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n'
-    out += path(mapped(MOUNTAINS, scene_pt), "#000000", WATER, 1.6)
-    out += path(mapped(HILLS, scene_pt), "#000000", GREEN, 1.8)
-    out += path(mapped("M60,160.5 H420", scene_pt), stroke=OCHRE, width=2.4)
-    out += path(" ".join(tuft(x) for x in (14, 71, 152, 177, 263, 346)), stroke=GREEN, width=1.6)
-    out += group("bleed_b", ghost(WATER)) + group("bleed_r", ghost(RED))
+    out = group("bg", '<path fill="#000000" d="M0,0 L480,0 L480,224 L0,224z"/>\n')
+    for k, lit in enumerate(MOON_LIT):
+        out += group("moon_%d" % k, moon(lit), hidden=k != 2)
+    out += scene()
     out += figure()
     for k in range(SPECKS):
         out += group("speck_%d" % k, '<rect fill="%s" x="0" y="0" width="2" height="1.4"/>\n' % LINE, hidden=True)
     out += group("band", path("M0,0 H130 M152,0 H300 M322,0 H480 M24,3 H200 M236,3 H430", stroke=GREY, width=1.2, cap="butt"), hidden=True)
     return out + text_parts()
+
+
+# Bigfoot's box takes in his limbs at their widest swing.
+GROW = {"fig_w": (-14, -6, 14, 4)}
+
+
+def boxes(markup):
+    """Each top-level part in the document's order with the box it covers at rest (whole px, its strokes in) and
+    whether it starts hidden."""
+    out, depth, cur = [], 0, None
+    for tag in re.finditer(r"<(/?)(g|path|circle|rect)\b([^>]*)>", markup):
+        close, kind, attrs = tag.group(1), tag.group(2), tag.group(3)
+        if kind == "g":
+            if close:
+                depth -= 1
+                continue
+            if depth == 0:
+                cur = [re.search(r'id="([^"]+)"', attrs).group(1), 1e9, 1e9, -1e9, -1e9, 'visibility="hidden"' in attrs]
+                out.append(cur)
+            depth += 1
+            continue
+        assert depth > 0, "every mark sits in a named part"
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        pad = float(a.get("stroke-width", 0)) / 2 + 1 if a.get("stroke") else 1
+        if kind == "circle":
+            cx, cy, rr = float(a["cx"]), float(a["cy"]), float(a["r"])
+            pts = [(cx - rr, cy - rr), (cx + rr, cy + rr)]
+        elif kind == "rect":
+            x, y = float(a["x"]), float(a["y"])
+            pts = [(x, y), (x + float(a["width"]), y + float(a["height"]))]
+        else:
+            assert not re.search(r"[a-y]", a["d"]), "absolute commands only"
+            pts, px, py = [], 0.0, 0.0
+            for cmd, args in re.findall(r"([MLHVCz])([^MLHVCz]*)", a["d"]):
+                v = [float(t) for t in re.findall(r"-?[\d.]+", args)]
+                if cmd == "H":
+                    for x in v: px = x; pts.append((px, py))
+                elif cmd == "V":
+                    for y in v: py = y; pts.append((px, py))
+                elif cmd != "z":
+                    for k in range(0, len(v), 2):
+                        px, py = v[k], v[k + 1]
+                        pts.append((px, py))
+        for x, y in pts:
+            cur[1], cur[2] = min(cur[1], x - pad), min(cur[2], y - pad)
+            cur[3], cur[4] = max(cur[3], x + pad), max(cur[4], y + pad)
+    rows = []
+    for name, x0, y0, x1, y1, hid in out:
+        g = GROW.get(name, (0, 0, 0, 0))
+        rows.append((name, math.floor(x0) + g[0], math.floor(y0) + g[1], math.ceil(x1) + g[2], math.ceil(y1) + g[3], hid))
+    return rows
 
 
 # The unit's own FX OFF card, copied from its lfo_popup.svg on the unit.
@@ -261,6 +399,12 @@ def main():
             + b"a %d\n" % len(after) + after + b"\nc 0 43989 7\n")
     with open("footage.svg.make", "wb") as f:
         f.write(text)
+    parts = boxes(markup()) + [("status_off", 0, 0, 480, 224, True)]
+    table = ["enum { FT_PARTS = %d };" % len(parts), "struct FtPart { const char* name; short x0, y0, x1, y1, hidden; };",
+             "static const FtPart FT_PART[FT_PARTS] = {"]
+    table += ['    {"%s", %d, %d, %d, %d, %d},' % row for row in parts]
+    with open("footage_shape.h", "w") as f:
+        f.write("\n".join(table + ["};"]) + "\n")
     print("wrote footage.svg.make: %d bytes of our markup" % (len(before) + len(after)))
     print("rate widths (Q10):", [round(width(r) * 1024) for r in RATES], "free", round(width(FREE) * 1024), "space", round(SPACE * 1024), "cell", round(CELL * 1024), "gap", round(GAP * SCALE * 1024))
 

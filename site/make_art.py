@@ -146,21 +146,17 @@ print("wrote site/public/pump.svg")
 
 vhs = open(os.path.join(root, "packs/footage/footage.svg.make")).read()
 body = vhs.split("\na ", 1)[1].split("\n", 1)[1].split("<g id=\"status_off\"", 1)[0]
-body = wrap(body, "bleed_b", "speck_0", cls="walk")
+body = wrap(body, "fig_w", "speck_0", cls="walk")
 body = re.sub(r'<g id="(?:num_|mode_|rate_|name_|speck_|band|eyes|tc_)[^"]*" visibility="hidden">.*?</g>\n', "", body, flags=re.S)
 body = re.sub(r'<g id="name_[^"]*">.*?</g>\n', "", body, flags=re.S)
-body = body.replace('<g id="bleed_b">', '<g id="bleed_b" class="jb">').replace('<g id="bleed_r">', '<g id="bleed_r" class="jr">')
 for part, cls in [("leg_n_w", "leg"), ("leg_f_w", "leg back"), ("arm_n_w", "arm back"), ("arm_f_w", "arm")]:
     body = body.replace('<g id="%s">' % part, '<g id="%s" class="%s">' % (part, cls))
-body = body.replace('<circle id="dot"', '<circle id="dot" class="blink"')
+body = body.replace('<g id="dot">', '<g id="dot" class="blink">')
 body = re.sub(r' id="[^"]*"', "", body)
 vhs_css = (".walk { animation: walk 36s linear infinite; animation-delay: -18s; } @keyframes walk { from { transform: translateX(-310px); } to { transform: translateX(310px); } }"
            " .leg, .arm { transform-box: view-box; animation: swing 1.6s ease-in-out infinite alternate; }"
            " .leg { transform-origin: 240px 140.8px; } .arm { transform-origin: 247.7px 76.8px; animation-name: reach; } .back { animation-delay: -1.6s; }"
            " @keyframes swing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } } @keyframes reach { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }"
-           " .jb { animation: jb .4s steps(1) infinite; } .jr { animation: jr .4s steps(1) infinite; }"
-           " @keyframes jb { 0% { transform: translate(-4px, 0); } 25% { transform: translate(-6px, 1px); } 50% { transform: translate(-3px, -1px); } 75% { transform: translate(-5px, 0); } }"
-           " @keyframes jr { 0% { transform: translate(4px, 0); } 25% { transform: translate(3px, -1px); } 50% { transform: translate(6px, 1px); } 75% { transform: translate(5px, 0); } }"
            " .blink { animation: blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }")
 open(os.path.join(root, "site/public/footage.svg"), "w").write(animated("0 0 480 224", body, vhs_css))
 print("wrote site/public/footage.svg")

@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <initializer_list>
 
 static vh_u32 period_of(double bpm) { return (vh_u32)(44100.0 * 60.0 / bpm / 96.0 * 262144.0); }
 static const vh_u32 PLACE = 3;
@@ -63,26 +65,48 @@ int main() {
 
     extras(100, 100, 100, 100);
     static const int RATES_TRIED[] = {0, 20, 49, 50, 60, 75, 84, 100};
+    int shortest = 0x7fffffff;
     for (int mode = 0; mode < VH_MODES; ++mode)
         for (int rate : RATES_TRIED) {
             Run run(mode, rate, 100, 100);
-            vh_u32 lo = 0xffff, hi = 0;
-            for (int b = 0; b < 700; ++b) {
+            for (int b = 0; b < 6000; ++b) {
                 int l[VH_FRAMES], r[VH_FRAMES];
                 for (int k = 0; k < VH_FRAMES; ++k) l[k] = r[k] = (int)(sin(2 * M_PI * 440 * (b * VH_FRAMES + k) / 44100.0) * 2.1e9);
                 run.block(l, r);
-                vh_u32 seen = vh_seen[PLACE] >> 16;
-                int ol = (int)(short)seen;
-                lo = ol < (int)lo ? ol : lo; hi = ol > (int)hi ? ol : hi;
+                shortest = run.s.from_l < shortest ? run.s.from_l : shortest;
+                shortest = run.s.from_r < shortest ? run.s.from_r : shortest;
             }
         }
-    puts("every mode and rate at full depth, mix, hiss, track and width: no overflow (sanitizers)");
+    printf("every mode and rate at full depth, mix, hiss, track and width: no overflow, the shortest delay %.1f samples\n", shortest / 65536.0);
+    assert(shortest >= 65536 && "the delay never reaches past the newest sample");
+
+    {
+        extras(50, 0, 50, 100);
+        Run run(VH_VHS, 20, 70, 50);
+        int l[VH_FRAMES] = {0}, r[VH_FRAMES] = {0};
+        for (int b = 0; b < 100; ++b) run.block(l, r);
+        int most = 0, was = run.s.from_l;
+        run.value[0] = VH_I;
+        for (int b = 0; b < 40; ++b) {
+            run.block(l, r);
+            int moved = abs(run.s.from_l - was);
+            most = moved > most ? moved : most;
+            was = run.s.from_l;
+        }
+        printf("vhs to I: the delay moves at most %.1f samples a block\n", most / 65536.0);
+        assert(most <= VH_GLIDE && "a mode change glides");
+    }
 
     extras(50, 0, 0, 100);
-    double d;
-    double high = sine_rms(VH_TAPE, 1000, 100, 0), low = sine_rms(VH_TAPE, 40, 100, 0);
-    printf("tape at mix 100: 1 kHz comes out at %.2f, 40 Hz at %.2f of a 0.71 input\n", high, low);
-    assert(high > 0.5 && low < 0.3 && "the wet sound leaves out the low end, and tape at mix 100 is all wet");
+    double d, worst = 0;
+    for (int mode = 0; mode < VH_MODES; ++mode)
+        for (int mix : {50, 100}) {
+            double db = 20 * log10(sine_rms(mode, 50, mix, 0) / sqrt(0.5));
+            worst = fabs(db) > fabs(worst) ? db : worst;
+        }
+    double high = sine_rms(VH_TAPE, 1000, 100, 0);
+    printf("50 Hz through every mode at mix 50 and 100: at most %+.2f dB; tape at mix 100 passes 1 kHz at %.2f of 0.71\n", worst, high);
+    assert(fabs(worst) < 1.5 && high > 0.5 && "the low end stays dry and centred at any mix");
     extras(50, 0, 0, 0);
     sine_rms(VH_I, 1000, 100, &d);
     printf("mode I at width 0: left and right differ by %.0f on average\n", d);

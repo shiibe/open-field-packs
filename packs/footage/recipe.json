@@ -1,7 +1,7 @@
 {
   "about": "footage: a chorus that sounds like a worn VHS tape, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Five modes: I, II and I+II, the classic two-delay stereo chorus; tape, a warbling wow and flutter; and vhs, a slow drifting warble, narrower and darker. Mode, rate (free or locked to the tempo), depth and mix on the knobs; with shift on its page, tone, hiss, track (a slow tracking wander) and width, which the pack keeps with the sound. The low end stays dry and centred. T3 shows bigfoot on a camcorder tape, the values in its on-screen text; red and blue copies of him bleed out with the wobble.",
   "name": "footage",
-  "version": 1,
+  "version": 2,
   "interface": 1,
   "build": "footage",
   "sources": [
@@ -32,8 +32,8 @@
         "rides": "cwo",
         "mono": false,
         "tails": false,
-        "cycles": 30500,
-        "state_bytes": 2100,
+        "cycles": 34100,
+        "state_bytes": 2104,
         "state_align": 4,
         "process": "footage_process",
         "reset": null,

@@ -385,8 +385,8 @@ print("wrote thumbs/roll.svg")
 # roll's page as the unit paints it, with a little pattern on it and the playhead going round; no numbers or names.
 PASTEL = ["#F4A3A3", "#F7BE9E", "#F3DC97", "#DDEBA2", "#AEE5BE", "#A3DED2", "#A9CFF2", "#ADBDEA", "#C3B7F0", "#DCC9F4", "#F2B8DA", "#F4C5CE"]
 DIMS = ["#5A3C3C", "#5B453A", "#595137", "#51563B", "#405446", "#3C514D", "#3E4C59", "#404556", "#484358", "#514A59", "#594450", "#59484C"]
-KW, TOP, RH, ROWS, UP = 22, 11, 8, 22, 7
-LOW = 50
+KW, TOP, RH, ROWS, UP = 22, 11, 7, 24, 7
+LOW = 48
 rows = []
 for r in range(ROWS):
     pitch = LOW + ROWS - 1 - r
@@ -395,9 +395,9 @@ for r in range(ROWS):
     lane = "#07080B" if blk else ("#0F1218" if octv & 1 else "#120F15")
     y = TOP + r * RH
     rows.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (KW, y, 480 - KW, RH, lane))
-    rows.append('<rect x="1" y="%d" width="%d" height="7" fill="%s"/>' % (y + 1, KW - 8 if blk else KW - 3, "#26292D" if blk else "#C8C9CB"))
+    rows.append('<rect x="1" y="%d" width="%d" height="6" fill="%s"/>' % (y + 1, KW - 8 if blk else KW - 3, "#26292D" if blk else "#C8C9CB"))
 grid = []
-for u in range(0, 65, 2):
+for u in range(0, 65, 2):  # the default 1/16 grid
     x = KW + u * UP
     grid.append('<rect x="%d" y="%d" width="1" height="%d" fill="%s"/>' % (x, TOP, ROWS * RH, "#555759" if u % 32 == 0 else "#26292D" if u % 8 == 0 else "#14161A"))
     if u % 32 == 0:
@@ -411,10 +411,10 @@ notes = []
 for s, ln, pitch, vel in SONG:
     r = LOW + ROWS - 1 - pitch
     x0, x1, y = KW + s * UP + 1, KW + (s + ln) * UP - 1, TOP + r * RH + 1
-    fill = max(1, round(6 * vel / 127))
+    fill = max(1, round(5 * vel / 127))
     c, d = PASTEL[pitch % 12], DIMS[pitch % 12]
-    notes.append('<g class="n" style="--c:%s;animation-delay:%.3fs"><rect x="%d" y="%d" width="%d" height="6" fill="%s"/><rect x="%d" y="%d" width="%d" height="%d" fill="var(--c)"/><rect x="%.1f" y="%.1f" width="%d" height="5" fill="none" stroke="var(--c)" stroke-width="1"/></g>'
-                 % (c, s / 64 * 4.0 - 4.0, x0, y, x1 - x0, d, x0, y + 6 - fill, x1 - x0, fill, x0 + 0.5, y + 0.5, x1 - x0 - 1))
+    notes.append('<g class="n" style="--c:%s;animation-delay:%.3fs"><rect x="%d" y="%d" width="%d" height="5" fill="%s"/><rect x="%d" y="%d" width="%d" height="%d" fill="var(--c)"/><rect x="%.1f" y="%.1f" width="%d" height="4" fill="none" stroke="var(--c)" stroke-width="1"/></g>'
+                 % (c, s / 64 * 4.0 - 4.0, x0, y, x1 - x0, d, x0, y + 5 - fill, x1 - x0, fill, x0 + 0.5, y + 0.5, x1 - x0 - 1))
 LOOP = 4.0
 roll_css = (".play { animation: play %ss linear infinite; } @keyframes play { from { transform: translateX(0); } to { transform: translateX(%dpx); } }"
             " .n rect:nth-child(2), .n rect:nth-child(3) { animation: flash %ss steps(1) infinite; animation-delay: inherit; }"

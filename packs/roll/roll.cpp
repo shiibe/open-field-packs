@@ -7,9 +7,11 @@ extern "C" const Op1fCard op1f_card_roll OP1F_NAMED("op1f_card_roll");
 
 enum { HOSTS = 2, ASK = 0, KNOBS = 4, CLICK_FIRST = 54, QUEUE = 16, SETTLE_MS = 1000, KEY_LIFT = 10, KEY_DROP = 11, KEY_SPLIT = 12, KEY_LEFT = 36, KEY_RIGHT = 37 };   // the scissors are key 12 (seen on a unit)
 enum { FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, TICK_LEVEL_5 = 32, KEY_LEVEL_5 = 32 };
-// The page: piano keys down the left, a ruler on top, 22 rows of 8 px, 64 32nds of 7 px (two bars), the knobs below.
-enum { KEYS_W = 22, TOP = 11, ROW_H = 8, ROWS = 22, UNIT_PX = 7, UNITS_SHOWN = 64, GRID_B = TOP + ROWS * ROW_H, PAGE_W = 480, PAGE_H = 224 };
-enum { PITCH_LOW = 0, PITCH_HIGH = 127 };
+// The page: piano keys down the left, a ruler on top, 24 rows of 7 px (two octaves from a C), 64 32nds of 7 px (two
+// bars), the knobs below and a strip of all eight bars at the bottom.
+enum { KEYS_W = 22, TOP = 11, ROW_H = 7, ROWS = 24, UNIT_PX = 7, UNITS_SHOWN = 64, GRID_B = TOP + ROWS * ROW_H, PAGE_W = 480, PAGE_H = 224 };
+enum { MAP_X = 8, MAP_Y = 214, MAP_H = 6, MAP_BAR = 58, SAY_MS = 1500, CHORD_MS = 60 };
+enum { PITCH_LOW = 0, PITCH_HIGH = 127, LOW_MOST = 108 };   // the view starts on a C, C8 at the highest
 // What changes a pattern, for the history: kinds from RO_JOINS up join a run of the same kind.
 enum { DID_CLICK = 1, DID_GRAB = 2, DID_KEY = 3, DID_DROP = 4, DID_LIFT = 5, DID_SPLIT = 6, DID_DOUBLE = 7, DID_LENGTH = RO_JOINS, DID_VELOCITY, DID_BARS };
 // What the red knob's click holds to move: a note, the cursor's bar, the whole pattern.
@@ -142,8 +144,9 @@ extern "C" int roll_input(const Op1fInput* e) {
 
 // ---------------------------------------------------------------- the page's state and edits (display thread)
 static struct {
-    u32 started, shift, stood, refusal_said, dirty[HOSTS], dirty_at[HOSTS], too_large_said, follow, grab_h;
-    int step, pitch, view, low, grid, len, vel, grab;
+    u32 started, shift, stood, refusal_said, dirty[HOSTS], dirty_at[HOSTS], too_large_said, follow, grab_h, ms, said_at, key_at;
+    int step, pitch, view, low, grid, len, vel, grab, lifted, key_step;
+    const char* said;
     RoClip clip;
     RoSnap before, grabbed_from;
     RoGrab held;
@@ -177,11 +180,23 @@ static void touched(u32 h, u32 ms) {
     st.dirty_at[h] = ms;
 }
 
+static int pclass(int p) { int n = p; while (n >= 12) n -= 12; return n; }
+static int black(int p) { int n = pclass(p); return n == 1 || n == 3 || n == 6 || n == 8 || n == 10; }
+
+static void say(const char* s) {
+    st.said = s;
+    st.said_at = st.ms;
+}
+
+// Keeps the cursor in view: the view moves a bar at a time, and an octave at a time so it always starts on a C.
 static void follow() {
     if (st.step < st.view) st.view = st.step & ~31;
     if (st.step >= st.view + UNITS_SHOWN) st.view = (st.step & ~31) - (UNITS_SHOWN - RO_BAR);
-    if (st.pitch < st.low) st.low = st.pitch;
-    if (st.pitch >= st.low + ROWS) st.low = st.pitch - ROWS + 1;
+    if (st.pitch < st.low) st.low = st.pitch - pclass(st.pitch);
+    if (st.pitch >= st.low + ROWS) {
+        int from = st.pitch - ROWS + 1, n = pclass(from);
+        st.low = from + (n ? 12 - n : 0);
+    }
 }
 
 // A note added past the loop's end stretches the loop, a bar at a time, to take it in.
@@ -205,7 +220,7 @@ static void pick_up(u32 h, int what) {
     int i = what == GRAB_NOTE ? ro_at(&pattern[h], st.step, st.pitch) : -1;
     if (i >= 0) ro_hold(&st.held, i);
     if (what == GRAB_BAR) ro_grab_bar(&pattern[h], &st.held, st.step >> 5);
-    if (!st.held.count) return;
+    if (!st.held.count) { say(what == GRAB_NOTE ? "no note here" : "nothing in this bar"); return; }
     ro_snap(&st.grabbed_from, &pattern[h]);
     st.grab = what;
     st.grab_h = h;
@@ -260,7 +275,7 @@ static void edit(u32 h, u32 ms) {
                 if (w) { p->note[i] = ro_pack(ro_start(w), ro_len(w), ro_pitch(w), st.vel); did(h, DID_VELOCITY, ms); }
             }
             if (layer && k == 0) { st.view = ro_pick(st.view + d * 8, 0, RO_STEPS - UNITS_SHOWN); st.follow = 0; }
-            if (layer && k == 1) { st.low = ro_pick(st.low + d * 12, PITCH_LOW, PITCH_HIGH - ROWS + 1); st.pitch = ro_pick(st.pitch, st.low, st.low + ROWS - 1); }
+            if (layer && k == 1) { st.low = ro_pick(st.low + d * 12, PITCH_LOW, LOW_MOST); st.pitch = ro_pick(st.pitch, st.low, ro_pick(st.low + ROWS - 1, 0, PITCH_HIGH)); }
             if (layer && k == 2) { st.grid = ro_pick(st.grid + d, 0, 3); st.step &= ~(GRIDS[st.grid] - 1); }
             if (layer && k == 3) { p->bars = ro_pick(p->bars + d, 1, RO_BARS_MOST); did(h, DID_BARS, ms); }
             if (!layer && k < 2) follow();
@@ -281,6 +296,7 @@ static void edit(u32 h, u32 ms) {
         int i = ro_at(p, st.step, st.pitch);
         if (i >= 0) p->note[i] = 0;
         else if (ro_put(p, st.step, st.len, st.pitch, st.vel) >= 0) reach(p, st.step);
+        else say("full: 160 notes");
         did(h, DID_CLICK, ms);
     }
     if (c[1][0]) {                                        // shift blue: the cursor to the playhead, or to the top
@@ -290,28 +306,41 @@ static void edit(u32 h, u32 ms) {
     if (c[0][1] || c[1][1]) {                             // ochre: the cursor to the next note (shift: the one before)
         int i = ro_next(p, st.step, st.pitch, c[0][1] ? 1 : -1);
         if (i >= 0) { st.step = ro_start(p->note[i]); st.pitch = ro_pitch(p->note[i]); st.follow = 0; follow(); }
+        else say("no notes");
     }
     if (c[0][2]) st.follow = !st.follow;                  // grey: the view follows the playhead
-    if (c[1][2]) { before(h); ro_double(p); did(h, DID_DOUBLE, ms); }   // shift grey: the loop twice as long
+    if (c[1][2]) {                                        // shift grey: the loop twice as long
+        before(h);
+        if (!ro_double(p)) say("8 bars at most");
+        did(h, DID_DOUBLE, ms);
+    }
     if (c[0][3]) pick_up(h, GRAB_NOTE);                   // red: the note under the cursor held to move
     if (c[1][3]) pick_up(h, GRAB_BAR);                    // shift red: the cursor's bar
     int li = lifts, la = lift_alls, dr = drops, sp = splits, jo = joins, u = undos, r = redos;
     if (li || la || dr || sp || jo || u || r || q_head != q_tail) put_down(ms);
-    if (li || la) {
+    if (li || la) {                                       // an empty bar lifts nothing, and what was lifted before stays
         lifts = lifts - li;
         lift_alls = lift_alls - la;
-        before(h);
-        if (la) ro_copy_all(p, &st.clip);
-        else ro_copy_bar(p, st.step >> 5, &st.clip);
-        ro_clear(p, la ? -1 : st.step >> 5);
-        did(h, DID_LIFT, ms);
+        int bar = la ? -1 : st.step >> 5, any = 0;
+        for (int i = 0; i < RO_NOTES; ++i) any |= p->note[i] && (bar < 0 || (ro_start(p->note[i]) >> 5) == bar);
+        if (!any) say(la ? "nothing to lift" : "nothing in this bar");
+        else {
+            before(h);
+            if (la) ro_copy_all(p, &st.clip);
+            else ro_copy_bar(p, bar, &st.clip);
+            ro_clear(p, bar);
+            st.lifted = la ? 2 : 1;
+            did(h, DID_LIFT, ms);
+        }
     }
     if (dr) {
         drops = drops - dr;
-        if (st.clip.count >= 0) {
+        if (st.clip.count < 0) say("nothing lifted");
+        else {
             before(h);
-            ro_paste_bar(p, st.step >> 5, &st.clip);
+            if (ro_paste_bar(p, st.step >> 5, &st.clip) < st.clip.count) say("full: 160 notes");
             if (!st.clip.whole) reach(p, st.step);
+            st.lifted = 0;
             did(h, DID_DROP, ms);
         }
     }
@@ -319,25 +348,35 @@ static void edit(u32 h, u32 ms) {
         splits = splits - sp;
         joins = joins - jo;
         before(h);
-        if (sp) ro_split(p, st.step, st.pitch);
-        else ro_join(p, st.step, st.pitch);
+        if (sp && !ro_split(p, st.step, st.pitch)) say(ro_at(p, st.step, st.pitch) < 0 ? "no note here" : "at the note's start");
+        if (!sp && !ro_join(p, st.step, st.pitch)) say(ro_at(p, st.step, st.pitch) < 0 ? "no note here" : "no next note");
         did(h, DID_SPLIT, ms);
     }
-    if (u) { undos = undos - u; while (u-- > 0) if (ro_undo(&history[h], p)) touched(h, ms); }
-    if (r) { redos = redos - r; while (r-- > 0) if (ro_redo(&history[h], p)) touched(h, ms); }
-    while (q_head != q_tail) {
+    if (u) { undos = undos - u; while (u-- > 0) if (ro_undo(&history[h], p)) touched(h, ms); else { say("nothing to undo"); break; } }
+    if (r) { redos = redos - r; while (r-- > 0) if (ro_redo(&history[h], p)) touched(h, ms); else { say("nothing to redo"); break; } }
+    while (q_head != q_tail) {                            // keys step along by the note's length; keys together make a chord
         u32 q = queue[q_head & (QUEUE - 1)];
         q_head = q_head + 1;
         if ((q >> 8 & 1u) != h) continue;
+        int chord = st.key_at && ms - st.key_at < (u32)CHORD_MS, at = chord ? st.key_step : st.step;
         st.pitch = (int)(q & 127u);
-        follow();
         before(h);
-        if (ro_put(p, st.step, st.len, st.pitch, (int)(q >> 16 & 127u) ? (int)(q >> 16 & 127u) : st.vel) >= 0) reach(p, st.step);
+        if (ro_put(p, at, st.len, st.pitch, (int)(q >> 16 & 127u) ? (int)(q >> 16 & 127u) : st.vel) >= 0) reach(p, at);
+        else say("full: 160 notes");
         did(h, DID_KEY, ms);
+        st.key_step = at;
+        st.key_at = ms ? ms : 1;
+        st.step = ro_pick(at + st.len, 0, RO_STEPS - GRIDS[st.grid]);
+        st.follow = 0;
+        follow();
     }
-    if (st.follow && running[h]) {                        // a page at a time, as the playhead leaves the view
+    if (st.follow && running[h]) {                        // a page at a time, as the playhead leaves the view; the cursor goes along
         int at = play_unit(h);
-        if (at < st.view || at >= st.view + UNITS_SHOWN) st.view = ro_pick(at & ~31, 0, RO_STEPS - UNITS_SHOWN);
+        if (at < st.view || at >= st.view + UNITS_SHOWN) {
+            int was = st.view;
+            st.view = ro_pick(at & ~31, 0, RO_STEPS - UNITS_SHOWN);
+            st.step = ro_pick(st.step + st.view - was, st.view, st.view + UNITS_SHOWN - GRIDS[st.grid]);
+        }
     }
 }
 
@@ -354,9 +393,6 @@ static int put_num(char* out, int at, int n) {
     out[at] = 0;
     return at;
 }
-
-static int pclass(int p) { int n = p; while (n >= 12) n -= 12; return n; }
-static int black(int p) { int n = pclass(p); return n == 1 || n == 3 || n == 6 || n == 8 || n == 10; }
 
 static int note_name(char* out, int pitch) {
     int o = 0, n = pitch;
@@ -375,10 +411,16 @@ static int place(char* out, int unit) {
     return put_num(out, at, (unit >> 1) + 1);
 }
 
+// A length as the simplest fraction of a bar (1/8, 3/16), or bars and the rest (1+1/4).
 static int length_text(char* out, int units) {
-    int at = put_num(out, 0, units >> 1);
-    if (units & 1) at = put(out, at, ".5");
-    return put(out, at, "/16");
+    int bars = units >> 5, rest = units & 31, den = 32, at = 0;
+    while (rest && !(rest & 1)) { rest >>= 1; den >>= 1; }
+    if (bars) at = put_num(out, 0, bars);
+    if (!rest) return put(out, at, bars > 1 ? " bars" : " bar");
+    if (bars) out[at++] = '+';
+    at = put_num(out, at, rest);
+    out[at++] = '/';
+    return put_num(out, at, den);
 }
 
 static void frame_box(void* c, int x, int y, int w, int h, unsigned col) {
@@ -405,11 +447,13 @@ static int sounding(u32 h, int pitch) {
 
 static void paint(void* c, u32 h) {
     RoPattern* p = &pattern[h];
-    int loop = ro_pick(p->bars, 1, RO_BARS_MOST) * RO_BAR;
+    int bars = ro_pick(p->bars, 1, RO_BARS_MOST), loop = bars * RO_BAR, playing = running[h], pos_units = play_unit(h);
+    int in_view = st.step >= st.view && st.step < st.view + UNITS_SHOWN;
     char t[16];
     op1f_paint_box(c, 0, 0, PAGE_W, PAGE_H, BLACK);
     for (int r = 0; r < ROWS; ++r) {
         int pitch = st.low + ROWS - 1 - r, y = TOP + r * ROW_H, oct = 0, n = pitch;
+        if (pitch > PITCH_HIGH) continue;
         while (n >= 12) { n -= 12; ++oct; }
         op1f_paint_box(c, KEYS_W, y, PAGE_W - KEYS_W, ROW_H, pitch == st.pitch ? HILITE : black(pitch) ? LANE_DARK : (oct & 1) ? LANE_A : LANE_B);
         if (loop < st.view + UNITS_SHOWN) {
@@ -419,18 +463,20 @@ static void paint(void* c, u32 h) {
         op1f_paint_box(c, 1, y + 1, black(pitch) ? KEYS_W - 8 : KEYS_W - 3, ROW_H - 1, sounding(h, pitch) ? PASTEL[pclass(pitch)] : black(pitch) ? BLACK_KEY : WHITE_KEY);
         if (pitch == st.pitch) op1f_paint_box(c, KEYS_W - 2, y + 1, 1, ROW_H - 1, CURSOR);
     }
-    op1f_paint_box(c, KEYS_W + (st.step - st.view) * UNIT_PX, TOP, GRIDS[st.grid] * UNIT_PX, ROWS * ROW_H, HILITE);
-    for (int u = 0; u <= UNITS_SHOWN; u += 2) {
+    if (in_view) op1f_paint_box(c, KEYS_W + (st.step - st.view) * UNIT_PX, TOP, GRIDS[st.grid] * UNIT_PX, ROWS * ROW_H, HILITE);
+    for (int u = 0; u <= UNITS_SHOWN; u += GRIDS[st.grid]) {
+        int s = st.view + u;
+        op1f_paint_box(c, KEYS_W + u * UNIT_PX, TOP, 1, ROWS * ROW_H, s % RO_BAR == 0 ? MID : s % 8 == 0 ? FAINT : FAINTER);
+    }
+    for (int u = 0; u <= UNITS_SHOWN; u += 8) {
         int s = st.view + u, x = KEYS_W + u * UNIT_PX;
-        op1f_paint_box(c, x, TOP, 1, ROWS * ROW_H, s % RO_BAR == 0 ? MID : s % 8 == 0 ? FAINT : FAINTER);
         if (s % RO_BAR == 0) { put_num(t, 0, s / RO_BAR + 1); op1f_paint_box(c, x, 0, 1, TOP - 1, CURSOR); op1f_paint_text(c, x + 2, 2, t, CURSOR, 1); }
-        else if (s % 8 == 0) op1f_paint_box(c, x, TOP - 4, 1, 3, MID);
+        else op1f_paint_box(c, x, TOP - 4, 1, 3, MID);
     }
     for (int r = 0; r < ROWS; ++r) {
         int pitch = st.low + ROWS - 1 - r;
-        if (pclass(pitch) == 0) { note_name(t, pitch); op1f_paint_text(c, 2, TOP + r * ROW_H + 1, t, MID, 1); }
+        if (pitch <= PITCH_HIGH && pclass(pitch) == 0) { note_name(t, pitch); op1f_paint_text(c, 2, TOP + r * ROW_H, t, MID, 1); }
     }
-    int playing = running[h], pos_units = play_unit(h);
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
         if (!w) continue;
@@ -452,37 +498,36 @@ static void paint(void* c, u32 h) {
             note_name(t, pitch);
             int tw = op1f_paint_text(c, -100, -100, t, col, 1);
             op1f_paint_box(c, x0, y - 1, tw + 3, ROW_H, col);
-            op1f_paint_text(c, x0 + 2, y, t, INK, 1);
+            op1f_paint_text(c, x0 + 2, y - 1, t, INK, 1);
         }
     }
-    int cx = KEYS_W + (st.step - st.view) * UNIT_PX, cy = TOP + (st.low + ROWS - 1 - st.pitch) * ROW_H;
     int under = ro_at(p, st.step, st.pitch);
     ro_u32 w = under >= 0 ? p->note[under] : 0;
-    if (st.step >= st.view && st.step < st.view + UNITS_SHOWN) {
-        int cw = (w ? ro_len(w) : st.len) * UNIT_PX;
+    if (in_view) {                                        // the note under the cursor from end to end, or the one a click adds
+        int from = w ? ro_start(w) : st.step, to = from + (w ? ro_len(w) : st.len);
+        if (from < st.view) from = st.view;
+        int cx = KEYS_W + (from - st.view) * UNIT_PX, cw = (to - from) * UNIT_PX;
         if (cx + cw > PAGE_W) cw = PAGE_W - cx;
-        frame_box(c, cx, cy, cw, ROW_H, CURSOR);
-        int at = note_name(t, st.pitch);
-        t[at++] = ' ';
-        place(t + at, st.step);
-        op1f_paint_text(c, cx + 2 > PAGE_W - 60 ? PAGE_W - 60 : cx + 2, cy - 8 < TOP ? cy + ROW_H + 1 : cy - 8, t, CURSOR, 1);
+        frame_box(c, cx, TOP + (st.low + ROWS - 1 - st.pitch) * ROW_H, cw, ROW_H, CURSOR);
     }
     if (playing) {
         int x = KEYS_W + ((player[h].pos * UNIT_PX * 5462) >> 16) - st.view * UNIT_PX;   // pos x 7 / 12, without a division
         if (x >= KEYS_W && x < PAGE_W) op1f_paint_box(c, x, TOP, 1, ROWS * ROW_H, PLAY);
     }
     if (loop > st.view && loop < st.view + UNITS_SHOWN) op1f_paint_box(c, KEYS_W + (loop - st.view) * UNIT_PX, TOP, 1, ROWS * ROW_H, KNOB[3]);
-    int right = PAGE_W;
+    int right = tag(c, PAGE_W, h ? "drum" : "synth", MID);
     if (st.follow) right = tag(c, right, "follow", PLAY);
-    if (st.grab) tag(c, right, st.grab == GRAB_NOTE ? "grab" : st.grab == GRAB_BAR ? "grab bar" : "grab all", CURSOR);
+    if (st.grab) right = tag(c, right, st.grab == GRAB_NOTE ? "grab" : st.grab == GRAB_BAR ? "grab bar" : "grab all", CURSOR);
+    if (st.lifted) right = tag(c, right, st.lifted > 1 ? "lifted all" : "lifted", CURSOR);
+    if (st.said && st.ms - st.said_at < (u32)SAY_MS) tag(c, right, st.said, FLASH);
     op1f_paint_box(c, 0, GRID_B, PAGE_W, 1, FAINT);
     static const char* const NAMES[2][KNOBS] = {{"time", "pitch", "length", "velocity"}, {"scroll", "octave", "grid", "bars"}};
     for (int k = 0; k < KNOBS; ++k) {
         int x = 8 + k * 118;
         char v[16];
         v[0] = 0;
-        op1f_paint_box(c, x, GRID_B + 8, 7, 7, KNOB[k]);
-        op1f_paint_text(c, x + 12, GRID_B + 4, NAMES[st.shift][k], LINE, 1);
+        op1f_paint_box(c, x, GRID_B + 6, 7, 7, KNOB[k]);
+        op1f_paint_text(c, x + 12, GRID_B + 6, NAMES[st.shift][k], MID, 1);
         if (!st.shift) {
             if (k == 0) place(v, st.step);
             if (k == 1) note_name(v, st.pitch);
@@ -490,12 +535,17 @@ static void paint(void* c, u32 h) {
             if (k == 3) put_num(v, 0, w ? ro_vel(w) : st.vel);
         } else {
             if (k == 0) place(v, st.view);
-            if (k == 1) put(v, note_name(v, st.low), "+");
+            if (k == 1) { int at = note_name(v, st.low); v[at++] = '-'; note_name(v + at, ro_pick(st.low + ROWS - 1, 0, PITCH_HIGH)); }
             if (k == 2) put(v, 0, GRID_NAME[st.grid]);
-            if (k == 3) put(v, put_num(v, 0, ro_pick(p->bars, 1, RO_BARS_MOST)), p->bars > 1 ? " bars" : " bar");
+            if (k == 3) put(v, put_num(v, 0, bars), bars > 1 ? " bars" : " bar");
         }
-        op1f_paint_text(c, x + 12, GRID_B + 13, v, k == 2 ? KNOB[2] : LINE, 1);
+        op1f_paint_text(c, x + 12, GRID_B + 16, v, !st.shift && k >= 2 && !w ? MID : LINE, 2);   // dim: the next note's, not one here
     }
+    for (int b = 0; b < RO_BARS_MOST; ++b) op1f_paint_box(c, MAP_X + b * MAP_BAR + 1, MAP_Y, MAP_BAR - 2, MAP_H, b < bars ? FAINT : FAINTER);
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (p->note[i]) op1f_paint_box(c, MAP_X + ((ro_start(p->note[i]) * 29) >> 4), MAP_Y + 1, 2, MAP_H - 2, PASTEL[pclass(ro_pitch(p->note[i]))]);
+    frame_box(c, MAP_X + ((st.view * 29) >> 4), MAP_Y - 2, (UNITS_SHOWN * 29) >> 4, MAP_H + 4, CURSOR);   // 8 bars in 464 px: 29/16 a 32nd
+    if (playing) op1f_paint_box(c, MAP_X + ((pos_units * 29) >> 4), MAP_Y - 2, 1, MAP_H + 4, PLAY);
 }
 
 extern "C" void roll_frame(const Op1fFrame* now) OP1F_NAMED("roll_frame");
@@ -525,6 +575,7 @@ extern "C" void roll_frame(const Op1fFrame* now) {
     }
     u32 h = shown_where & 1u, up = now->page == &op1f_card_roll && (shown_how & (u32)OP1F_SHOWN_UP);
     st.shift = now->shift ? 1u : 0u;
+    st.ms = now->ms;
     if (up) edit(h, now->ms);
     else {
         put_down(now->ms);

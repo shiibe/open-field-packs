@@ -6,8 +6,8 @@
 	"blurb": "Eight-bar piano roll sequencer.",
 	"firmware": "1.7.3",
 	"story": "Knead a melody? Roll one out.",
-	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns.",
-	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. It plays while the tape runs.",
+	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, set each one's length and velocity, and grab notes or whole bars to move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Play keys on its page to step notes in, or a chord when you play them together. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns.",
+	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. Play and stop run the tape, and roll plays along, as the unit's own sequencers do, so you can record from its page.",
 	"knobs": [
 		["time", "moves the cursor left and right.", "adds a note, or removes the one there."],
 		["pitch", "moves the cursor up and down.", "jumps to the next note."],
@@ -35,5 +35,5 @@
 		["shift+<", "undo."],
 		["shift+>", "redo."]
 	],
-	"changelog": [["v1", ["First release."]]]
+	"changelog": [["v2", ["Keys played on the page step along, and keys played together make a chord.", "Follow takes the cursor along.", "Lifting an empty bar keeps what you lifted before.", "UI/UX improvements."]], ["v1", ["First release."]]]
 }

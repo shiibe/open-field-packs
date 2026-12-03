@@ -13,6 +13,7 @@ import colorsys
 import importlib.util
 import math
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("flamingo_picture", os.path.join(HERE, "..", "flamingo", "make_picture.py"))
@@ -27,7 +28,7 @@ LN, GR, DM, PINK, GOLD, RED, WARM = "#E6E7E8", "#555759", "#A2A4A6", "#FF7AC8", 
 CANS = ["#C76F9E", "#4C7DA8", "#B0834F", "#6E9E78"]
 KNOB = ["#4C7DA8", "#B0834F", "#A2A4A6", "#E52817"]
 NAMES = [["flavour", "bloop", "sweet", "pop"], ["detune", "vibrato", "sub", "fizz"]]
-STEPS, POOLS, PANELS, FLAPS, TOSSES, TUMBLE, BUBBLES, SEGMENTS = 9, 3, 4, 4, 3, 16, 6, 20
+STEPS, POOLS, PANELS, FLAPS, TOSSES, TUMBLE, BUBBLES, SEGMENTS, FANS = 9, 3, 4, 4, 4, 16, 6, 20, 8
 VALUE_PX, NAME_PX = 21, 13.5
 DIAL = [(376 + (i % 2) * 70, 30 + (i >> 1) * 88) for i in range(4)]
 
@@ -400,13 +401,18 @@ def alley_back():
     out.append(("pipe", lambda: line([-118, 0, -3], [-118, 900, -3], DM, 2.4) + line([-124, 60, -1], [-112, 60, -1], DM, 1.2) + line([-124, 170, -1], [-112, 170, -1], DM, 1.2)))
     def ac():
         o = box3(-196, -131, 78, 124, -32, 0, 4) + path(ring3(-175, 101, -32.4, 16), stroke=LN, width=1.3) + path(ring3(-175, 101, -32.4, 4), stroke=DM, width=1)
-        for k in range(4):
-            a = k * math.pi / 2 + 0.4
-            o += line([-175 + math.cos(a) * 4, 101 + math.sin(a) * 4, -32.4], [-175 + math.cos(a) * 14, 101 + math.sin(a) * 14, -32.4], DM, 1)
         for x in range(-153, -136, 4):
             o += line([x, 86, -32.4], [x, 116, -32.4], GR, 1)
         return o + path(poly([xy(q) for q in ([-139, 78, -10], [-139, 56, -10], [-104, 50, -10], [-104, 0, -10])], False), stroke=DM, width=1.8)
     out.append(("aircon", ac))
+    # The fan's blades a quarter turn in FANS drawings (the four blades look the same a quarter turn on): sub spins them.
+    def blades(f):
+        o = ""
+        for k in range(4):
+            a = k * math.pi / 2 + 0.4 + f / FANS * math.pi / 2
+            o += line([-175 + math.cos(a) * 4, 101 + math.sin(a) * 4, -32.4], [-175 + math.cos(a) * 14, 101 + math.sin(a) * 14, -32.4], DM, 1)
+        return o
+    out += [("fan_%d" % f, lambda f=f: blades(f)) for f in range(FANS)]
     return out
 
 
@@ -501,7 +507,7 @@ def markup():
     _ink.extend([(0, 0), (480, 224)])
     o = group("bg", path("M0,0 L480,0 L480,224 L0,224z", "#000000"), pad=0, opaque=(0, 0, 480, 224))
     for name, draw in alley_back() + ground_lines(GR, DM):
-        o += group(name, draw())
+        o += group(name, draw(), hidden=name.startswith("fan_") and name != "fan_0")
     lamp = [0.54 + k * 0.185 for k in range(POOLS)]
     ring = lambda k, i: tuple(round(WARM[c] * (1 - (1 - 0.075 * lamp[k]) ** (i + 1))) for c in range(3))
     lit = lambda k: mix(LN, 0.35 + 0.35 * lamp[k], (0x55, 0x57, 0x59))
@@ -604,6 +610,14 @@ def markup():
         for layer in (0, 1):
             w = allo_width(NAMES[layer][i], NAME_PX)
             o += group("name_%d_%d" % (i, layer), path(allo(NAMES[layer][i], cx - w / 2, cy + 60, NAME_PX), DM), hidden=layer == 1)
+    # Beside flavour's number, the shape nearest its blend: a square, a saw or a bell.
+    cx, cy = DIAL[0]
+    x0, y0 = cx - 38, cy + 31
+    for k, d in enumerate(("M0,8 V0 H6 V8 H12 V0", "M0,8 L6,0 V8 L12,0 V8", "M0,8 C3,8 3.5,0 6,0 C8.5,0 9,8 12,8")):
+        _ink.extend([(x0 - 1, y0 - 1), (x0 + 13, y0 + 9)])
+        d = re.sub(r"(-?[\d.]+),(-?[\d.]+)", lambda m: "%s,%s" % (n(x0 + float(m.group(1))), n(y0 + float(m.group(2)))), d)
+        d = re.sub(r"([HV])(-?[\d.]+)", lambda m: m.group(1) + n((x0 if m.group(1) == "H" else y0) + float(m.group(2))), d)
+        o += group("name_wave_%d" % k, path(d, stroke=KNOB[0], width=1.4), hidden=k != 0)
     return o
 
 
@@ -611,8 +625,8 @@ def header():
     q = lambda v: str(round(v * 1024))
     lines = ["// Written by make_picture.py: the page's parts in the document's order with the box each covers at rest (whole px),",
              "// and the numbers the page code needs. Q10 is a 1024th of a px.", "#pragma once", ""]
-    lines.append("enum { SD_STEPS = %d, SD_POOLS = %d, SD_PANELS = %d, SD_FLAPS = %d, SD_TOSSES = %d, SD_TUMBLE = %d, SD_BUBBLES = %d, SD_SEGMENTS = %d, SD_PARTS = %d };"
-                 % (STEPS, POOLS, PANELS, FLAPS, TOSSES, TUMBLE, BUBBLES, SEGMENTS, len(BOXES)))
+    lines.append("enum { SD_STEPS = %d, SD_POOLS = %d, SD_PANELS = %d, SD_FLAPS = %d, SD_TOSSES = %d, SD_TUMBLE = %d, SD_BUBBLES = %d, SD_SEGMENTS = %d, SD_FANS = %d, SD_PARTS = %d };"
+                 % (STEPS, POOLS, PANELS, FLAPS, TOSSES, TUMBLE, BUBBLES, SEGMENTS, FANS, len(BOXES)))
     lines.append("struct SdPart { const char* name; short x0, y0, x1, y1, hidden, ox0, oy0, ox1, oy1; };")
     lines.append("static const SdPart SD_PART[SD_PARTS] = {")
     for name, x0, y0, x1, y1, hid, op in BOXES:
@@ -644,7 +658,6 @@ def header():
 
 def main():
     body = markup()
-    body += '<g id="status"><path fill="none" stroke="#E52817" stroke-width="1.3" stroke-linecap="square" d="M240,215 V200"/></g>\n'
     added = len(body.encode())
     head, tail = 371, 7
     text = ("op1f picture 2\nsize %d\nfrom tempo.svg 43996 eb050950\nc 0 0 %d\na %d\n%s\nc 0 43989 %d\n" % (head + added + tail, head, added, body, tail))

@@ -7,6 +7,9 @@ typedef unsigned int u32;
 extern "C" const Op1fCard op1f_card_soda OP1F_NAMED("op1f_card_soda");
 
 enum { VALUES = 8, ASK = 0, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52, AGAIN = 2, RECTS = 96, Q = 1024 };
+// One can in the air at a time, a new throw taking its place, and at most one throw every THROW_MS: fast playing stays light to draw.
+enum { TOSSES = 1, THROW_MS = 300 };
+static_assert((int)TOSSES <= (int)SD_TOSSES && !(TOSSES & (TOSSES - 1)), "the picture draws enough cans, and their count is a power of two");
 
 extern "C" void soda_render(const Op1fVoiceBlock* now) OP1F_NAMED("soda_render");
 extern "C" void soda_render(const Op1fVoiceBlock* now) {
@@ -35,17 +38,17 @@ static struct Part { void* node; short x0, y0, x1, y1; unsigned char on; int m[6
 static struct Rect { short x0, y0, x1, y1, life; } rects[RECTS];
 static u32 rect_count;
 
-struct Toss { u32 live, down, bounces, born; int p[3], v[3], ang, spin, aim, frame; };
+struct Toss { u32 live, down, bounces, born; int p[3], v[3], ang, spin, aim, frame, colour; };
 
 static struct {
-    u32 asked, stood, refusal_said, ready, whole, sync, tick, last_ms, struck, hit_ms, hits, off, frame, flick_ms, flick, heard, heard_ms;
-    int value[VALUES], neon, pool, tint, panel, lit, flap, shifted, newest, wave;
+    u32 asked, stood, refusal_said, ready, whole, sync, tick, last_ms, struck, hit_ms, thrown_ms, hits, notes, colour, frame, flick_ms, flick, heard, heard_ms, fan;
+    int value[VALUES], neon, pool, tint, panel, lit, flap, shifted, newest, wave, blades, shape;
     u32 beat;
-    Toss toss[SD_TOSSES];
+    Toss toss[TOSSES];
     void* document;
 } page;
 
-static int idx_neon, idx_glow, idx_pool, idx_shine, idx_price, idx_panel, idx_lit, idx_flap, idx_toss, idx_bub, idx_paw;
+static int idx_neon, idx_glow, idx_pool, idx_shine, idx_price, idx_panel, idx_lit, idx_flap, idx_toss, idx_bub, idx_paw, idx_fan, idx_shape;
 static int idx_seg[4], idx_tab[4], idx_num[4], idx_hundred[4], idx_name[4];
 
 static int same(const char* a, const char* b) {
@@ -149,13 +152,14 @@ static void find_parts() {
     idx_neon = find_of("neon", 0); idx_glow = find_of("glow", 0); idx_pool = find_of("pool", 0); idx_shine = find_of("shine", 0);
     idx_price = find_of("price", 0); idx_panel = find_of("panel", 0); idx_lit = find_of("lit", 0); idx_flap = find_of("flap", 0);
     idx_toss = find_of("toss", 0, 0); idx_bub = find_of("bub", 0); idx_shelf = find_of("shelf", 0); idx_paw = find("paw");
+    idx_fan = find_of("fan", 0); idx_shape = find_of("name_wave", 0);
     for (int i = 0; i < 4; ++i) {
         idx_seg[i] = find_of("seg", i, 0); idx_tab[i] = find_of("tab", i); idx_num[i] = find_of("num", i, 0, 0);
         idx_hundred[i] = find_of("num", i, 100); idx_name[i] = find_of("name", i, 0);
     }
     if (!op1f_parts_1) op1f_log(2, "../src/main/soda.cpp", 1, "soda: the base cannot redraw parts of a page");
-    for (int k = 0; k < SD_TOSSES; ++k) page.toss[k].frame = -1;
-    page.neon = 2; page.pool = 1; page.tint = SD_STEPS + 2; page.panel = 1; page.lit = -1; page.flap = 0; page.shifted = 0;
+    for (int k = 0; k < TOSSES; ++k) page.toss[k].frame = -1;
+    page.neon = 2; page.pool = 1; page.tint = SD_STEPS + 2; page.panel = 1; page.lit = -1; page.flap = 0; page.shifted = 0; page.blades = 0; page.shape = 0;
     for (int i = 0; i < VALUES; ++i) page.value[i] = -1;
 }
 
@@ -197,12 +201,14 @@ static int project(const int* p, int* x, int* y) {
     return Z;
 }
 
-// A can thrown out of the drawer: each slot keeps one colour, and its sixteen drawings tumble it end over end.
+// A can thrown out of the drawer, each in the next of the drawn colours, its sixteen drawings tumbling it end over end.
 static void throw_can(int bloop) {
-    u32 slot = page.hits - udiv(page.hits, (u32)SD_TOSSES) * (u32)SD_TOSSES;
+    u32 slot = page.hits & (u32)(TOSSES - 1);
     Toss* t = &page.toss[slot];
-    if (t->frame >= 0) show(idx_toss + (int)slot * SD_TUMBLE + t->frame, 0);
+    if (t->frame >= 0) show(idx_toss + t->colour * SD_TUMBLE + t->frame, 0);
     t->frame = -1;
+    t->colour = (int)page.colour;
+    page.colour = page.colour + 1u < (u32)SD_TOSSES ? page.colour + 1u : 0u;
     t->live = 1;
     t->down = 0;
     t->bounces = 0;
@@ -218,9 +224,9 @@ static void throw_can(int bloop) {
 
 static void step_cans(u32 gone, int bloop) {
     int e = 1147 + bloop * 16;
-    for (int k = 0; k < SD_TOSSES; ++k) {
+    for (int k = 0; k < TOSSES; ++k) {
         Toss* t = &page.toss[k];
-        int base = idx_toss + k * SD_TUMBLE;
+        int base = idx_toss + t->colour * SD_TUMBLE;
         if (!t->live) continue;
         if (!t->down) {
             t->v[1] -= (760 * 16 * (int)gone * 1049) >> 20;
@@ -285,7 +291,7 @@ static void sync_all() {
         if (part[i].node) op1f_show(part[i].node, part[i].on);
 }
 
-static void paint(const Op1fFrame* now, u32 where, u32 how) {
+static void paint(const Op1fFrame* now, u32 where) {
     if (page.sync) { page.sync = 0; sync_all(); }
     int v[VALUES];
     for (u32 i = 0; i < (u32)VALUES; ++i)
@@ -298,17 +304,16 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
 
     u32 struck = sd_struck;
     if (struck != page.struck) {
-        u32 n = struck - page.struck;
         page.struck = struck;
-        if (n > 4u) n = 4u;
-        for (u32 k = 0; k < n; ++k) throw_can(v[SD_BLOOP]);
+        if (page.hits == 0 || ms - page.thrown_ms >= (u32)THROW_MS) { throw_can(v[SD_BLOOP]); page.thrown_ms = ms; }
         page.hit_ms = ms;
+        ++page.notes;
     }
     u32 since = ms - page.hit_ms;
     // Held notes count only while voices are still being rendered: a sound changed under held keys leaves their marks.
     if (sd_heard != page.heard) { page.heard = sd_heard; page.heard_ms = ms; }
     u32 held = ms - page.heard_ms < 100u ? sd_held : 0u;
-    if (page.hits == 0) since = 100000u;
+    if (page.notes == 0) since = 100000u;
 
     int neon = ((v[SD_FLAVOUR] * (SD_STEPS - 1) + 50) * 655) >> 16;
     if (neon != page.neon) {
@@ -318,7 +323,7 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     }
     if (ms - page.flick_ms > 70u) {
         page.flick_ms = ms;
-        page.flick = v[SD_VIBRATO] > 20 && held && rnd(1024) < (v[SD_VIBRATO] - 20) * 3;
+        page.flick = v[SD_VIBRATO] > 0 && held && rnd(1024) < 8 + v[SD_VIBRATO] * 3;
     }
     show(idx_glow + neon, !page.flick);
 
@@ -326,11 +331,13 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     if (pool != page.pool) { show(idx_shine + page.pool, 0); show(idx_shine + pool, 1); page.pool = pool; }
     int tint = pool * SD_STEPS + neon;
     if (tint != page.tint) { show(idx_pool + page.tint, 0); show(idx_pool + tint, 1); page.tint = tint; }
-    int panel = pool + (since < 150u && v[SD_POP] > 30 ? 1 : 0) - (page.flick ? 1 : 0);
+    // The panel lights after each note as pop opens the filter: at once and briefly for a pluck, late and long for a swell.
+    int lights = since >= (u32)v[SD_POP] * 2u && since < 120u + (u32)v[SD_POP] * 5u;
+    int panel = pool + lights - (page.flick ? 1 : 0);
     panel = panel < 0 ? 0 : panel >= SD_PANELS ? SD_PANELS - 1 : panel;
     if (panel != page.panel) { show(idx_panel + page.panel, 0); show(idx_panel + panel, 1); page.panel = panel; }
 
-    int lit = since < 300u ? (int)((page.hits + 3u) & 3u) : -1;
+    int lit = since < 300u ? (int)((page.notes + 3u) & 3u) : -1;
     if (lit != page.lit) { if (page.lit >= 0) show(idx_lit + page.lit, 0); if (lit >= 0) show(idx_lit + lit, 1); page.lit = lit; }
     int flap = since < 320u ? (3 * SD_SIN64[((since * 6554u) >> 16) & 63u] + 512) >> 10 : 0;
     flap = flap < 0 ? 0 : flap >= SD_FLAPS ? SD_FLAPS - 1 : flap;
@@ -348,7 +355,7 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     }
     step_cans(gone, v[SD_BLOOP]);
     Toss* top = &page.toss[page.newest];
-    int bubbles = top->live && page.last_ms - top->born < 2200u ? v[SD_FIZZ] >> 4 : 0;
+    int bubbles = top->live && page.last_ms - top->born < 2200u && v[SD_FIZZ] ? 1 + (((v[SD_FIZZ] * 5 + 50) * 655) >> 16) : 0;
     for (int b = 0; b < SD_BUBBLES; ++b) {
         show(idx_bub + b, b < bubbles);
         if (b >= bubbles) continue;
@@ -366,16 +373,27 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
     if (beat_ms < 100u) beat_ms = 100u;
     page.beat = (page.beat + udiv(gone << 12, beat_ms)) & 0xfffu;
     int awake = held || since < 1500u ? 1024 : 0;
-    page.wave += awake > page.wave ? (int)gone * 4 : -(int)gone * 2;
+    page.wave += awake > page.wave ? (int)gone * 4 : awake < page.wave ? -(int)gone * 2 : 0;
     page.wave = page.wave < 0 ? 0 : page.wave > 1024 ? 1024 : page.wave;
     int deg = ((((SD_SIN64[(page.beat >> 6) & 63u] * page.wave) >> 10) * (10 + ((v[SD_BLOOP] * 358) >> 10))) >> 10);
     int r = (deg * 1144) >> 6;
     if (page.frame & 1u) turn(idx_paw, cosq(r), sinq(r), Q, SD_PAW_X, SD_PAW_Y, SD_PAW_X, SD_PAW_Y);
 
+    // The air conditioner's fan turns while the sound plays, as fast as sub makes it.
+    page.fan += ((u32)gone * (u32)v[SD_SUB] * (u32)page.wave) >> 12;
+    int blades = (int)((page.fan >> 10) & (u32)(SD_FANS - 1));
+    if (blades != page.blades) { show(idx_fan + page.blades, 0); show(idx_fan + blades, 1); page.blades = blades; }
+
     int layer = now->shift ? 1 : 0;
     if (layer != page.shifted) {
         for (int i = 0; i < 4; ++i) { show(idx_name[i] + page.shifted, 0); show(idx_name[i] + layer, 1); page.value[i] = -1; }
         page.shifted = layer;
+    }
+    int shape = layer ? -1 : v[SD_FLAVOUR] < 25 ? 0 : v[SD_FLAVOUR] <= 75 ? 1 : 2;
+    if (shape != page.shape) {
+        if (page.shape >= 0) show(idx_shape + page.shape, 0);
+        if (shape >= 0) show(idx_shape + shape, 1);
+        page.shape = shape;
     }
     for (int i = 0; i < 4; ++i) {
         int val = v[layer * 4 + i];
@@ -402,12 +420,6 @@ static void paint(const Op1fFrame* now, u32 where, u32 how) {
         }
     }
 
-    u32 off = (how & (u32)OP1F_SHOWN_OFF) != 0;
-    if (off != page.off) {
-        op1f_text_set(page.document, "status", off ? "switched off" : "", 0, OP1F_CENTRE);
-        page.off = off;
-        page.whole = AGAIN;
-    }
 }
 
 // Joins overlapping rectangles, then the closest pairs until they fit the base's limit.
@@ -446,9 +458,9 @@ static int gather(Rect* out) {
 // covers the whole rectangle (the black ground, the light on the ground, the machine, the lit panel, a lid): what lies
 // under it cannot show. 0 when they do not fit.
 static int redraw() {
-    Rect out[RECTS];
+    static Rect out[RECTS];
+    static void* names[SD_PARTS];
     int n = gather(out), total = 0;
-    void* names[SD_PARTS];
     for (int r = 0; r < n; ++r) {
         u32 count = 0;
         int from = 0;
@@ -484,7 +496,6 @@ extern "C" void soda_frame(const Op1fFrame* now) {
         page.document = op1f_picture(&op1f_card_soda, "soda.svg");
         if (page.document) {
             find_parts();
-            op1f_text_set(page.document, "status", "", 0, OP1F_CENTRE);
             page.ready = 1;
             page.whole = AGAIN;
             page.sync = 1;
@@ -505,7 +516,7 @@ extern "C" void soda_frame(const Op1fFrame* now) {
         rect_count = 0;
         return;
     }
-    if (!(++page.tick & 1u) || page.whole) paint(now, where, how);
+    if (!(++page.tick & 1u) || page.whole) paint(now, where);
     if (page.whole) {
         --page.whole;
         rect_count = 0;

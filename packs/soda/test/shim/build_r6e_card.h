@@ -2,10 +2,9 @@
 // Host-only stand-in for open-field's card header: only what soda.cpp uses.
 
 #define OP1F_NAMED(x)
-enum { OP1F_SHOWN_UP = 1, OP1F_SHOWN_OFF = 2 };
+enum { OP1F_SHOWN_UP = 1 };
 enum { OP1F_VOICE_BEGINS = 1, OP1F_VOICE_ENDS = 2, OP1F_VOICE_FRESH = 4 };
 enum { OP1F_REDRAWS_MOST = 8, OP1F_REDRAW_PARTS_MOST = 160 };
-enum { OP1F_LEFT = 0, OP1F_CENTRE = 1, OP1F_RIGHT = 2 };
 struct Op1fCard { int unused; };
 struct Op1fFrame { unsigned bytes, frame, ms, mode, screen, shift, popup; const Op1fCard* page; unsigned disk; void* canvas; };
 struct Op1fVoiceBlock { unsigned bytes, slot, voice, frames, rate; int* out; const int* values;
@@ -17,7 +16,6 @@ extern "C" void* op1f_picture(const Op1fCard* card, const char* name);
 extern "C" void* op1f_node(void* document, const char* name);
 extern "C" void op1f_move(void* part, const int* matrix);
 extern "C" void op1f_show(void* part, int on);
-extern "C" int op1f_text_set(void* document, const char* part, const char* text, int width, unsigned align);
 extern "C" int op1f_page_parts(const Op1fCard* card);
 extern "C" int op1f_page_redraw(const Op1fCard* card, int x, int y, int w, int h, void* const* parts, unsigned count);
 extern "C" const unsigned op1f_parts_1;

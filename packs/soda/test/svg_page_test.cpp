@@ -16,7 +16,6 @@ static std::string svg;
 static std::map<std::string, int> ids, order;
 static std::map<void*, std::string> names;
 static std::map<std::string, int> on;
-static std::map<std::string, std::string> texts;
 static int knobs[8] = {20, 45, 55, 30, 25, 35, 30, 25};
 static int missing, asked, rects_this, parts_this, worst_rects, worst_parts, frames_whole, frames_held;
 static std::set<std::string> named_this;
@@ -34,11 +33,6 @@ extern "C" void* op1f_node(void*, const char* name) {
 static std::map<std::string, std::vector<int>> mats;
 extern "C" void op1f_move(void* p, const int* m) { assert(p); mats[names[p]] = std::vector<int>(m, m + 9); }
 extern "C" void op1f_show(void* p, int v) { assert(p); on[names[p]] = v; }
-extern "C" int op1f_text_set(void*, const char* part, const char* text, int, unsigned) {
-    assert(ids.count(part) && "text placeholder exists");
-    texts[part] = text;
-    return 1;
-}
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
 extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
@@ -174,10 +168,15 @@ int main() {
     printf("a note: the can rose to %d cm, left at (%d, %d) px after %u ms; button lit %d, flap opened %d\n",
            max_y / 16, x / 1024, y / 1024, ms - 1500, lit_button, flap_open);
     assert(seen_can && tumbled && rolled_out && lit_button && flap_open && "a note throws a can that tumbles and rolls away");
-    for (unsigned end = ms + 1000; ms < end; ms += 16) { sd_heard = sd_heard + 1u; frame(ms); }
-    assert(page.wave == 1024 && "the cat waves while a held note sounds");
+    unsigned fan_from = page.fan;
+    for (unsigned end = ms + 1000; ms < end; ms += 16) { sd_heard = sd_heard + 1u; frame(ms); assert(page.wave == 1024 || ms < end - 700); }
+    assert(page.wave == 1024 && "the cat waves while a held note sounds, and its swing holds");
+    assert(page.fan - fan_from > 4096u && "the fan turns while the sound plays");
     for (unsigned end = ms + 1000; ms < end; ms += 16) frame(ms);
     assert(page.wave == 0 && "a held mark left by a sound no longer rendered does not keep the cat waving");
+    fan_from = page.fan;
+    for (unsigned end = ms + 500; ms < end; ms += 16) frame(ms);
+    assert(page.fan == fan_from && "the fan rests once the sound stops");
     sd_held = 0;
     puts("the cat waves while held notes sound, and stops when they are no longer rendered");
     assert(y > 200 * 1024 && x < 470 * 1024 && "it leaves by the bottom, not under the lids");
@@ -195,10 +194,23 @@ int main() {
         cost_now = 0;
         by_part.clear();
         unsigned t0 = ms;
+        unsigned hits0 = page.hits, notes0 = page.notes;
+        std::set<int> colours;
         for (; ms < t0 + 3000; ms += 16) {
             if ((ms - t0) % 144 == 0) sd_struck = sd_struck + 1u;
             frame(ms);
+            int shown = 0;
+            for (int k = 0; k < SD_TOSSES; ++k)
+                for (int f = 0; f < SD_TUMBLE; ++f) {
+                    int on_ = visible("toss_" + std::to_string(k) + "_" + std::to_string(f));
+                    shown += on_;
+                    if (on_) colours.insert(k);
+                }
+            assert(shown <= 1 && "one can at most, one drawing");
         }
+        printf("fast playing: %u notes threw %u cans\n", page.notes - notes0, page.hits - hits0);
+        assert(colours.size() == SD_TOSSES && "each throw takes the next colour");
+        assert(page.hits - hits0 <= (3000 + THROW_MS - 1) / THROW_MS && page.notes - notes0 >= 20 && "fast notes throw a can only every THROW_MS");
         printf("fast playing (a note every 144 ms for 3 s): %ld KB of markup drawn a second\n", cost_now / 3 / 1024);
         if (getenv("TOP")) {
             std::vector<std::pair<long, std::string>> v;
@@ -212,15 +224,17 @@ int main() {
     frame(ms += 16); frame(ms += 16);
     assert(visible("num_0_100") && !visible("num_0_1_0") && visible("seg_0_19") && "100 shows as 100 with every segment");
     assert(visible("neon_8") && !visible("neon_2") && visible("pool_17") && !visible("pool_11") && visible("price_8") && "flavour moves the neon to its last colour");
+    assert(visible("name_wave_2") && !visible("name_wave_0") && "flavour 100 shows the bell");
+    knobs[0] = 50;
+    frame(ms += 16); frame(ms += 16);
+    assert(visible("name_wave_1") && !visible("name_wave_2") && "flavour 50 shows the saw");
     knobs[0] = 7;
     frame(ms += 16); frame(ms += 16);
     assert(visible("num_0_1_7") && !visible("num_0_0_0") && !visible("num_0_100") && "7 shows one digit");
     frame(ms += 16, 1); frame(ms += 16, 1);
     assert(visible("name_0_1") && !visible("name_0_0") && visible("num_0_0_2") && visible("num_0_1_5") && "shift shows detune at 25");
+    assert(!visible("name_wave_0") && !visible("name_wave_1") && !visible("name_wave_2") && "flavour's shape leaves with its name");
     frame(ms += 16, 0); frame(ms += 16, 0);
 
-    soda_shown(0, OP1F_SHOWN_UP | OP1F_SHOWN_OFF);
-    frame(ms += 16); frame(ms += 16);
-    assert(texts["status"] == "switched off");
     puts("soda page: all checks passed");
 }

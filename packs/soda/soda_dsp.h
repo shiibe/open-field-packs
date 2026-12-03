@@ -240,28 +240,33 @@ static void sd_render(sd_u32 voice, const int* value, sd_u32 step, sd_u32 events
         sd_held = sd_held & ~(1u << voice);
     }
     if (events & (sd_u32)SD_BEGINS) {
+        // A voice struck again while it still sounds keeps its phases, filters and level, so it does not click.
+        sd_u32 fresh = !v->sounding;
         v->sounding = 1;
         v->age = 0;
+        v->vib = 0;
         sd_held = sd_held | (1u << voice);
         sd_struck = sd_struck + 1u;
-        v->seed += 0x9e3779b9u * (voice + 1u) + step;
-        for (int j = 0; j < 2; ++j) {
-            v->sq[2 * j] = sd_rand(&v->seed);
-            v->sq[2 * j + 1] = v->sq[2 * j] + 0x80000000u;
-            v->saw[j] = sd_rand(&v->seed);
+        if (fresh) {
+            v->seed += 0x9e3779b9u * (voice + 1u) + step;
+            for (int j = 0; j < 2; ++j) {
+                v->sq[2 * j] = sd_rand(&v->seed);
+                v->sq[2 * j + 1] = v->sq[2 * j] + 0x80000000u;
+                v->saw[j] = sd_rand(&v->seed);
+            }
+            v->car = v->mod = v->sub = 0;
+            for (int j = 0; j < 3; ++j) v->w[j] = target[j];
+            v->amp = 0;
+            v->noise_lp = 0;
+            for (int j = 0; j < 4; ++j) v->soft[j] = v->svf[j] = 0;
+            v->last[0] = v->last[1] = 0;
         }
-        v->car = v->mod = v->sub = v->vib = 0;
-        for (int j = 0; j < 3; ++j) v->w[j] = target[j];
         int hard = sd_pick((int)((sd_u32)velocity >> 24), 0, 127), lift = 516 + hard * 4;   // Q10: the hardest as the sounds were made, the softest half
         int top = (((base * (2560 - pop * 22)) >> 10) * lift) >> 10;
         v->cut = (top < 16000 ? top : 16000) << 5;
-        v->amp = 0;
         v->bell = 32768;
         v->bloop = ((bloop * 12 * lift) >> 10) * 256;
         v->fizz = (fizz * 115 * lift) >> 10;
-        v->noise_lp = 0;
-        for (int j = 0; j < 4; ++j) v->soft[j] = v->svf[j] = 0;
-        v->last[0] = v->last[1] = 0;
     }
     if (events & (sd_u32)SD_ENDS) sd_held = sd_held & ~(1u << voice);
     if (!v->sounding) {

@@ -20,5 +20,5 @@
 		["sub", "adds a deep note an octave below."],
 		["fizz", "a short hiss at the start of each note."]
 	],
-	"changelog": [["v1", ["First release."]]]
+	"changelog": [["v2", ["Notes played again while they ring no longer click.", "UI/UX improvements."]], ["v1", ["First release."]]]
 }

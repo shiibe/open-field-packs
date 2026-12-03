@@ -179,6 +179,18 @@ int main() {
         assert(after < before * 0.6 && "a held note follows flavour from square to bell");
     }
 
+    // a voice struck again while it rings goes on from where it was
+    for (int flavour = 0; flavour <= 100; flavour += 50) {
+        int v[8] = {flavour, 45, 55, 30, 25, 35, 30, 0};
+        sd_render(4, v, step_of(220), SD_FRESH | SD_BEGINS, out);
+        for (int b = 0; b < 300; ++b) sd_render(4, v, step_of(220), 0, out);
+        int last = out[2 * SD_FRAMES - 2];
+        sd_render(4, v, step_of(220), SD_BEGINS, out);
+        double jump = fabs((out[0] - (double)last) / 2147483648.0);
+        printf("flavour %d struck again while it rings: a step of %.3f\n", flavour, jump);
+        assert(jump < 0.08 && "no click when a ringing voice is struck again");
+    }
+
     double chord[4] = {261.63, 329.63, 392.0, 493.88};
     render("ramune_pluck.wav", (int[8]){15, 55, 60, 18, 20, 10, 25, 35}, chord, 4, 2.0);
     render("future_bass_chord.wav", (int[8]){45, 20, 50, 55, 60, 25, 35, 15}, chord, 4, 2.5);

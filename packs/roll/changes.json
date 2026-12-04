@@ -1,0 +1,31 @@
+{
+  "changes": [
+    {
+      "version": 3,
+      "items": [
+        "Record live: keys played on the page while the tape runs land at the playhead.",
+        "Record without the tape: the metronome key counts in a bar, then roll loops and records.",
+        "A click on the count-in and while recording without the tape, turned on and off with shift + metronome.",
+        "Lengths step onto the grid, one step at a time.",
+        "Choose several notes to change, move or lift together.",
+        "Length and velocity only change chosen notes.",
+        "Zoom out to 4 or 8 bars."
+      ]
+    },
+    {
+      "version": 2,
+      "items": [
+        "Keys played on the page step along, and keys played together make a chord.",
+        "Follow takes the cursor along.",
+        "Lifting an empty bar keeps what you lifted before.",
+        "UI/UX improvements."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

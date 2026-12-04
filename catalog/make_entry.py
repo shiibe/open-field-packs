@@ -1,6 +1,8 @@
 """Writes catalog/<pack>.json, the Open Field catalog entry, from the committed pack and thumbnail.
 Commit and push first, then from the repository root: python3 -I catalog/make_entry.py hypersaw
---draft fills a placeholder commit so the entry can be checked before the repository is public."""
+--draft fills a placeholder commit so the entry can be checked before the repository is public.
+--changes writes every pack's packs/<pack>/changes.json, the install page's "what's new", from the site's changelogs;
+the page reads it from the default branch, so commit and push it, with no new entry needed."""
 import hashlib
 import json
 import os
@@ -63,7 +65,27 @@ def header(path):
     return json.loads(out[out.index("{"):out.rindex("}") + 1])
 
 
+def changes_path(name):
+    return "packs/%s/changes.json" % name
+
+
+def write_changes(name):
+    log = json.load(open(os.path.join(ROOT, "site", "src", "content", "packs", "%s.json" % name)))["changelog"]
+    notes = [{"version": int(v.lstrip("v")), "items": items} for v, items in log]
+    assert 1 <= len(notes) <= 30 and len({n["version"] for n in notes}) == len(notes)
+    for n in notes:
+        assert 1 <= len(n["items"]) <= 8 and all(1 <= len(i) <= 160 and i.isascii() and i.strip() for i in n["items"]), n
+    with open(os.path.join(ROOT, changes_path(name)), "w") as f:
+        json.dump({"changes": notes}, f, indent=2)
+        f.write("\n")
+
+
 def main():
+    if "--changes" in sys.argv:
+        for name in FACTS:
+            write_changes(name)
+            print("wrote " + changes_path(name))
+        return
     args = [a for a in sys.argv[1:] if a != "--draft"]
     draft = "--draft" in sys.argv
     name = args[0] if args else "hypersaw"
@@ -103,6 +125,7 @@ def main():
         "level": card["level"],
         "folders": [{"name": f["name"], "place": f["place"]} for f in card.get("folders", [])],
         "picture": {"path": thumb, **committed(thumb, draft)},
+        "changes": {"path": changes_path(name)},
     }
     assert len(entry["description"]) <= 140 and entry["description"].isascii()
     out = os.path.join(ROOT, "catalog", "%s.json" % name)

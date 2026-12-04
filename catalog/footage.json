@@ -21,5 +21,8 @@
     "path": "thumbs/footage.png",
     "sha256": "9dc0562a14d357a5f23db813d1a1a924750d6de6977294cf808b859acb461214",
     "bytes": 3308
+  },
+  "changes": {
+    "path": "packs/footage/changes.json"
   }
 }

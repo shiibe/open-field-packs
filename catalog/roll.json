@@ -21,5 +21,8 @@
     "path": "thumbs/roll.png",
     "sha256": "2d9a848802463fad12e192e67794b048b7a18ba3d93a292e95db119db48c600c",
     "bytes": 8148
+  },
+  "changes": {
+    "path": "packs/roll/changes.json"
   }
 }

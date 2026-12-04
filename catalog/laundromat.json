@@ -21,5 +21,8 @@
     "path": "thumbs/laundromat.png",
     "sha256": "7fc720533c838e3824ae1a76d23a7eb3378437e6e7f4b3a00292660fd4e822bf",
     "bytes": 9792
+  },
+  "changes": {
+    "path": "packs/laundromat/changes.json"
   }
 }

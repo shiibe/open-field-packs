@@ -21,5 +21,8 @@
     "path": "thumbs/hypersaw.png",
     "sha256": "b3ff2a50e573299609f8969ab91884cec518e5f78fe84d0dc2064529ea75f06e",
     "bytes": 4128
+  },
+  "changes": {
+    "path": "packs/hypersaw/changes.json"
   }
 }

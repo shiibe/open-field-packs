@@ -1,0 +1,21 @@
+{
+  "changes": [
+    {
+      "version": 2,
+      "items": [
+        "T3 screen UI improvements and performance fixes.",
+        "Low end stays at full level at any mix.",
+        "Mix 100 gives the deepest flanging.",
+        "Synced sweeps stay locked to the bar.",
+        "Fix a thump left behind in sing mode after loud notes.",
+        "Fix a burst of old audio when switching to dunk."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

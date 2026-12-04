@@ -1,0 +1,20 @@
+{
+  "changes": [
+    {
+      "version": 2,
+      "items": [
+        "T3 screen UI improvements and performance fixes.",
+        "Fix stuck pixels along the top of the T3 screen.",
+        "Fix clicks in modes I and II at high track.",
+        "Low end stays at full level at any mix.",
+        "Mode changes glide instead of zipping."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

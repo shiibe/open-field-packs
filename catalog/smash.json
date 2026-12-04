@@ -21,5 +21,8 @@
     "path": "thumbs/smash.png",
     "sha256": "9fad8d2916f3c5987f9b76c1fac7e192140777e323a74c8334cee25bf01858c4",
     "bytes": 4213
+  },
+  "changes": {
+    "path": "packs/smash/changes.json"
   }
 }

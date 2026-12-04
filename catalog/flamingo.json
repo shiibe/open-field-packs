@@ -21,5 +21,8 @@
     "path": "thumbs/flamingo.png",
     "sha256": "7a20829cf46134db9f0f0c03f0e11cd50e63d35bba226d0d2b2d4c04abb4c9bb",
     "bytes": 4272
+  },
+  "changes": {
+    "path": "packs/flamingo/changes.json"
   }
 }

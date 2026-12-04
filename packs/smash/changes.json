@@ -1,0 +1,22 @@
+{
+  "changes": [
+    {
+      "version": 2,
+      "items": [
+        "Fix parts of the T3 screen that could flicker after the page came up.",
+        "Fix stuck pixels along the top of the T3 screen.",
+        "Mix no longer thins out the mids below 100.",
+        "Quiet tails fade out smoothly instead of dropping off.",
+        "Highs stay at full level.",
+        "Very loud parts are pushed down by the right amount.",
+        "Silence after a sound is fully silent."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

@@ -21,5 +21,8 @@
     "path": "thumbs/pump.png",
     "sha256": "09276e66d5fe05efc131b0df50cafde91ee749722b55aa99daf5c4ddc016136f",
     "bytes": 3041
+  },
+  "changes": {
+    "path": "packs/pump/changes.json"
   }
 }

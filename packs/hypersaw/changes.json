@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "version": 2,
+      "items": [
+        "Use partial redraws on the T1 screen for better performance.",
+        "Fix parts of the T1 screen that could flicker after the page came up.",
+        "UI artwork adjustments."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

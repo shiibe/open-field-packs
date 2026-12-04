@@ -1,0 +1,17 @@
+{
+  "changes": [
+    {
+      "version": 2,
+      "items": [
+        "Notes played again while they ring no longer click.",
+        "UI/UX improvements."
+      ]
+    },
+    {
+      "version": 1,
+      "items": [
+        "First release."
+      ]
+    }
+  ]
+}

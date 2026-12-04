@@ -21,5 +21,8 @@
     "path": "thumbs/soda.png",
     "sha256": "8292c3412817797060ae8eeee0a7bbf43d69c84ecfd0780c6159329ac8568b01",
     "bytes": 6258
+  },
+  "changes": {
+    "path": "packs/soda/changes.json"
   }
 }

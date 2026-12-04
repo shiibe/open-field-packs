@@ -4,21 +4,21 @@ Free synths and effects for the OP-1 field, built on [Open Field](https://github
 
 My goal is to create stock-adjacent expansion packs that feel like they could have shipped with the stock firmware, and explore creative sounds and effects for the OP-1 field.
 
-| Pack | Version | Page | What it is |
+| Pack | Version | Page | Description |
 | --- | --- | --- | --- |
-| [hypersaw](packs/hypersaw/README.md) | v2 | <img src="site/public/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *Seven blades. This ain't your regular chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets. |
-| [flamingo](packs/flamingo/README.md) | v2 | <img src="site/public/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *Pink, poised and a little out of phase.*<br>Flanger that struts, dunks and sings. |
-| [footage](packs/footage/README.md) | v2 | <img src="site/public/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *October 20th 1987, 3:04 a.m. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape. |
-| [laundromat](packs/laundromat/README.md) | v2 | <img src="site/public/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb. |
-| [pump](packs/pump/README.md) | v2 | <img src="site/public/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *The basement floods on every kick. Good thing there's a pump.*<br>Tempo-synced volume pump. |
-| [roll](packs/roll/README.md) | v3 | <img src="site/public/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer. |
-| [smash](packs/smash/README.md) | v2 | <img src="site/public/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts. |
-| [soda](packs/soda/README.md) | v2 | <img src="site/public/soda.svg" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell. |
+| [hypersaw](packs/hypersaw/README.md) | v2 | <img src="site/public/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *Seven blades. This ain't your regular chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/hypersaw.pack) |
+| [flamingo](packs/flamingo/README.md) | v2 | <img src="site/public/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *Pink, poised and a little out of phase.*<br>Flanger that struts, dunks and sings.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/flamingo.pack) |
+| [footage](packs/footage/README.md) | v2 | <img src="site/public/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *October 20th 1987, 3:04 a.m. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/footage.pack) |
+| [laundromat](packs/laundromat/README.md) | v2 | <img src="site/public/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/laundromat.pack) |
+| [pump](packs/pump/README.md) | v2 | <img src="site/public/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *The basement floods on every kick. Good thing there's a pump.*<br>Tempo-synced volume pump.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/pump.pack) |
+| [roll](packs/roll/README.md) | v3 | <img src="site/public/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/roll.pack) |
+| [smash](packs/smash/README.md) | v2 | <img src="site/public/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/smash.pack) |
+| [soda](packs/soda/README.md) | v2 | <img src="site/public/soda.svg" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/soda.pack) |
 
 ## Install
 
 1. Check the catalog on the [Open Field install page](https://lap0573.github.io/open-field/) first. If the pack is listed there, install it from there and you're done.
-2. Otherwise, download the pack from [the packs site](https://op1.shibe.moe/).
+2. Otherwise, download the pack from its link in the table above.
 3. Open the [Open Field install page](https://lap0573.github.io/open-field/) and plug your OP-1 field in with USB. Click **connect**.
 4. Click **+**, pick the file you downloaded and send it.
 5. Press **T1** on your OP-1 field to say yes.

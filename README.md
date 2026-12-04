@@ -8,24 +8,24 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 
 | Pack | Version | Page | Description |
 | --- | --- | --- | --- |
-| [hypersaw](packs/hypersaw/README.md) | v2 | <img src="site/public/t1.svg" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *Seven blades. This ain't your regular chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/hypersaw.pack) |
-| [soda](packs/soda/README.md) | v2 | <img src="site/public/soda.svg" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/soda.pack) |
+| [hypersaw](packs/hypersaw/README.md) | v2 | <img src="packs/hypersaw/page.png" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *Seven blades. This ain't your regular chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/hypersaw.pack) |
+| [soda](packs/soda/README.md) | v2 | <img src="packs/soda/page.png" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/soda.pack) |
 
 ## Effects
 
 | Pack | Version | Page | Description |
 | --- | --- | --- | --- |
-| [flamingo](packs/flamingo/README.md) | v2 | <img src="site/public/flamingo.svg" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *Pink, poised and a little out of phase.*<br>Flanger that struts, dunks and sings.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/flamingo.pack) |
-| [footage](packs/footage/README.md) | v2 | <img src="site/public/footage.svg" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *October 20th 1987, 3:04 a.m. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/footage.pack) |
-| [laundromat](packs/laundromat/README.md) | v2 | <img src="site/public/laundromat.svg" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/laundromat.pack) |
-| [pump](packs/pump/README.md) | v2 | <img src="site/public/pump.svg" width="240" alt="The pump T3 page: a sump pump in its pit"> | *The basement floods on every kick. Good thing there's a pump.*<br>Tempo-synced volume pump.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/pump.pack) |
-| [smash](packs/smash/README.md) | v2 | <img src="site/public/smash.svg" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/smash.pack) |
+| [flamingo](packs/flamingo/README.md) | v2 | <img src="packs/flamingo/page.png" width="240" alt="The flamingo T3 page: a flamingo on one leg in a pond, its neck waving"> | *Pink, poised and a little out of phase.*<br>Flanger that struts, dunks and sings.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/flamingo.pack) |
+| [footage](packs/footage/README.md) | v2 | <img src="packs/footage/page.png" width="240" alt="The footage T3 page: bigfoot walking below the mountains on a camcorder tape"> | *October 20th 1987, 3:04 a.m. Nobody knows who filmed it.*<br>Chorus that sounds like a worn VHS tape.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/footage.pack) |
+| [laundromat](packs/laundromat/README.md) | v2 | <img src="packs/laundromat/page.png" width="240" alt="The laundromat T3 page: eight washers in a row with sleepy faces"> | *Wash, rinse, repeat. And repeat. And repeat.*<br>Delay that washes out into reverb.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/laundromat.pack) |
+| [pump](packs/pump/README.md) | v2 | <img src="packs/pump/page.png" width="240" alt="The pump T3 page: a sump pump in its pit"> | *The basement floods on every kick. Good thing there's a pump.*<br>Tempo-synced volume pump.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/pump.pack) |
+| [smash](packs/smash/README.md) | v2 | <img src="packs/smash/page.png" width="240" alt="The smash T3 page: a burger on a diner's flat-top under the cook's spatula, with four stove dials below"> | *One burger, smashed flat and stacked high. Order up!*<br>Three-band compressor that squashes and lifts.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/smash.pack) |
 
 ## Sequencers
 
 | Pack | Version | Page | Description |
 | --- | --- | --- | --- |
-| [roll](packs/roll/README.md) | v3 | <img src="site/public/roll.svg" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with a playhead"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/roll.pack) |
+| [roll](packs/roll/README.md) | v3 | <img src="packs/roll/page.png" width="240" alt="The roll sequencer page: a piano roll grid of pastel notes with the cursor and the knobs' values"> | *Knead a melody? Roll one out.*<br>Eight-bar piano roll sequencer.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/roll.pack) |
 
 ## Install
 

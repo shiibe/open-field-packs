@@ -194,17 +194,23 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	);
 	let pull = 0;
 	let wait = 0;
+	let last = 0;
 	rail.addEventListener(
 		'wheel',
 		e => {
 			e.preventDefault();
 			const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-			if (performance.now() < wait) return;
-			pull += d;
-			if (Math.abs(pull) < 30) return;
+			const now = performance.now();
+			// a wheel's notch comes after a pause, so it steps at once; a trackpad's stream adds up to a step
+			const fresh = now - last > 150;
+			last = now;
+			if (now < wait) return;
+			if (fresh) pull = 0;
+			pull += e.deltaMode ? d * 40 : d;
+			if (!pull || (!fresh && Math.abs(pull) < 30)) return;
 			go(active + Math.sign(pull));
 			pull = 0;
-			wait = performance.now() + 260;
+			wait = now + 260;
 		},
 		{ passive: false },
 	);

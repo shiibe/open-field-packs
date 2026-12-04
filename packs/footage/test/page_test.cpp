@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_footage = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -172,7 +173,8 @@ static int names_shown(int layer) { int n = 0; for (int i = 0; i < 4; ++i) n += 
 static double angle_of(const char* part) { const std::array<int, 9>& m = mats[part]; return atan2(m[1], m[0]); }
 static std::string counter() { std::string out; for (int c = 0; c < 5; ++c) for (int d = 0; d < 10; ++d) if (shown_now["tc_" + std::to_string(c) + "_" + std::to_string(d)]) out += std::to_string(d); return out; }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../footage.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -188,6 +190,11 @@ int main() {
     assert(shown_now.count("status_off") && !shown_now["status_off"] && "the off card is hidden from the first frame");
     printf("spine: %s\n", spine().c_str());
     assert(spine() == "VHS 0.25 HZ 70 50" && names_shown(0) == 4 && names_shown(1) == 0);
+    if (argc > 1) {
+        page.walk = 0x7c000000u;
+        play(1, 1 << 28);
+        return shot(argv[1], shown_now, mats), 0;
+    }
 
     shift_held = 1;
     play(1, 1 << 28);

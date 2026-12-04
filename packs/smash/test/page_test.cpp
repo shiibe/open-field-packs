@@ -8,6 +8,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_smash = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -151,7 +152,8 @@ static std::string drums() { return drum(0) + " " + drum(1) + " " + drum(2) + " 
 static int pose(const char* layer) { int on = -1, count = 0; for (int k = 0; k < SM_POSES; ++k) if (shown_now[std::string(layer) + std::to_string(k)]) { on = k; ++count; } assert(count <= 1 && "one pose a part"); return on; }
 static int names_shown(int layer) { int n = 0; for (int i = 0; i < 4; ++i) n += shown_now["name_" + std::to_string(i) + "_" + std::to_string(layer)]; return n; }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../smash.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -203,6 +205,7 @@ int main() {
     for (int i = 0; i < 20; ++i) play(1, -300);
     printf("drums: %s\n", drums().c_str());
     assert(drums() == "70 70 21 157" && names_shown(0) == 4 && names_shown(1) == 0 && "downward, upward, attack in ms and release in ms");
+    if (argc > 1) return shot(argv[1], shown_now, mats), 0;
     printf("the downward pointer turns to %.0f degrees\n", atan2(mats["ptr_0"][1], mats["ptr_0"][0]) * 180 / M_PI);
     assert(mats["ptr_0"][6] == SM_DIAL_X[0] && mats["ptr_0"][7] == SM_DIAL_Y && "each pointer turns on its dial's middle");
 

@@ -2,7 +2,8 @@
 Commit and push first, then from the repository root: python3 -I catalog/make_entry.py hypersaw
 --draft fills a placeholder commit so the entry can be checked before the repository is public.
 --changes writes every pack's packs/<pack>/changes.json, the install page's "what's new", from the site's changelogs;
-the page reads it from the default branch, so commit and push it, with no new entry needed."""
+the page reads it from the default branch, so commit and push it, with no new entry needed.
+--manual writes every pack's packs/<pack>/manual.md the same way from the site's manual; site/make_shots.py renders its page.png."""
 import hashlib
 import json
 import os
@@ -80,7 +81,37 @@ def write_changes(name):
         f.write("\n")
 
 
+def manual_path(name):
+    return "packs/%s/manual.md" % name
+
+
+def write_manual(name):
+    d = json.load(open(os.path.join(ROOT, "site", "src", "content", "packs", "%s.json" % name)))
+    bold = lambda s: re.sub(r"</?b>", "**", s)
+    knobs = lambda rows: ["- `%s` **%s**: %s%s" % (k, r[0], r[1], " Click: " + r[2] if len(r) > 2 else "")
+                          for k, r in zip(("blue", "ochre", "grey", "orange"), rows)]
+    where = re.search(r"press <b>(T\d)</b>", d["where"])
+    track = where.group(1) if where else "T1" if d["kind"] == "synth" else "T3"
+    lines = ["# " + name, "", d["lede"], "", "![The %s page on the unit](page.png)" % name, "", "## Where to find it", ""]
+    if d["kind"] != "sequencer":
+        lines += [("`shift` + `%s`" if "<b>shift</b>" in d["where"] else "`%s`") % track, ""]
+    lines += [bold(d["where"]), "", "## Knobs", "", *knobs(d["knobs"])]
+    if "shift" in d:
+        lines += ["", "## With shift", "", "hold `shift`", "", *knobs(d["shift"])]
+    if "keys" in d:
+        lines += ["", "## Keys", ""] + ["- %s: %s" % (" + ".join("`%s`" % w for w in k.split("+")), t) for k, t in d["keys"]]
+    text = "\n".join(lines) + "\n"
+    assert len(text.encode()) <= 65536 and "<" not in text.replace("`<`", "")
+    with open(os.path.join(ROOT, manual_path(name)), "w") as f:
+        f.write(text)
+
+
 def main():
+    if "--manual" in sys.argv:
+        for name in FACTS:
+            write_manual(name)
+            print("wrote " + manual_path(name))
+        return
     if "--changes" in sys.argv:
         for name in FACTS:
             write_changes(name)
@@ -126,6 +157,7 @@ def main():
         "folders": [{"name": f["name"], "place": f["place"]} for f in card.get("folders", [])],
         "picture": {"path": thumb, **committed(thumb, draft)},
         "changes": {"path": changes_path(name)},
+        "manual": {"path": manual_path(name)},
     }
     assert len(entry["description"]) <= 140 and entry["description"].isascii()
     out = os.path.join(ROOT, "catalog", "%s.json" % name)

@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_flamingo = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -171,7 +172,8 @@ static std::string cell(int i) {
 static std::string corners() { return cell(0) + " " + cell(1) + " " + cell(2) + " " + cell(3); }
 static int names_shown(int layer) { int n = 0; for (int i = 0; i < 4; ++i) n += shown_now["name_" + std::to_string(i) + "_" + std::to_string(layer)]; return n; }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../flamingo.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -187,6 +189,12 @@ int main() {
     assert(shown_now.count("status_off") && !shown_now["status_off"] && "the off card is hidden from the first frame");
     printf("corners: %s\n", corners().c_str());
     assert(corners() == "STRUT 0.25 HZ 70 +50" && names_shown(0) == 4 && names_shown(1) == 0);
+    if (argc > 1) {
+        kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[40,80,60,30]";
+        flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);
+        frames(8);
+        return shot(argv[1], shown_now, mats), 0;
+    }
     printf("depth's digits shift %.2f px to centre; color's sign sits %.2f px left of the edge\n", -mats["digits_2"][6] / 1024.0, -mats["sign_plus"][6] / 1024.0);
     assert(mats["digits_2"][6] == -((2 * 8786 - 2130) >> 1) && mats["sign_plus"][6] == -(2 * 8786 - 2130 + 2130) && "the row is justified");
 

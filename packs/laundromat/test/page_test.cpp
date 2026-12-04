@@ -9,6 +9,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_laundromat = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -132,7 +133,8 @@ static std::string dials() {
     return out;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../laundromat.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -148,6 +150,7 @@ int main() {
     assert(missing == 0 && "every part the page uses is in the picture");
     printf("dials: %s\n", dials().c_str());
     assert(dials() == "r2 55 60 60" && "cycle 66 is 1/8, then suds, soak and rinse");
+    if (argc > 1) return shot(argv[1], shown_now, mats), 0;
 
     shift_held = 1;
     frame(1, 0);

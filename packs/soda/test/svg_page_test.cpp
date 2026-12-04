@@ -8,6 +8,7 @@
 #include <vector>
 #include <cstdlib>
 #include <algorithm>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_soda = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -109,7 +110,8 @@ static void frame(unsigned ms, unsigned shift = 0) {
     assert(rects_this <= OP1F_REDRAWS_MOST && parts_this <= OP1F_REDRAW_PARTS_MOST);
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../soda.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -128,6 +130,7 @@ int main() {
     unsigned ms = 0;
     for (; ms < 500; ms += 16) frame(ms);
     assert(missing == 0 && "every part the page names is in the picture");
+    if (argc > 1) return shot(argv[1], on, mats), 0;
     printf("start: %d frames drawn whole, %d held\n", frames_whole, frames_held);
 
     int quiet = 0;

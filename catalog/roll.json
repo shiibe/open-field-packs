@@ -24,5 +24,8 @@
   },
   "changes": {
     "path": "packs/roll/changes.json"
+  },
+  "manual": {
+    "path": "packs/roll/manual.md"
   }
 }

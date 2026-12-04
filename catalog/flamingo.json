@@ -24,5 +24,8 @@
   },
   "changes": {
     "path": "packs/flamingo/changes.json"
+  },
+  "manual": {
+    "path": "packs/flamingo/manual.md"
   }
 }

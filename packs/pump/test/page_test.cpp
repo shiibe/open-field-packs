@@ -6,6 +6,7 @@
 #include <map>
 #include <vector>
 #include <string>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_pump = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -150,7 +151,8 @@ static int shown_count(const char* stem) {
 
 static double dy_of(const char* part) { return mats[part][7] / 1024.0; }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../pump.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -167,6 +169,7 @@ int main() {
     assert(shown_value(0) == "70" && shown_value(1) == "1/4" && shown_value(2) == "55" && shown_value(3) == "0");
     assert(shown_count("num0_") == 2 && shown_count("rate_") == 1 && shown_count("num3_") == 1 && "only the digits of each value show");
     assert(!shown_now["status_off"] && texts.empty() && "no text is set: the page draws its own letters");
+    if (argc > 1) return shot(argv[1], shown_now, mats), 0;
     knobs[0] = 100, knobs[3] = 100, knobs[2] = 5;
     play(1, 1 << 28);
     printf("then: %s %s %s\n", shown_value(0).c_str(), shown_value(2).c_str(), shown_value(3).c_str());

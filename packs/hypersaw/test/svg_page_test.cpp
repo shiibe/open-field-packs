@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../shot.h"
 
 extern "C" const Op1fCard op1f_card_hypersaw = {0};
 extern "C" const unsigned op1f_parts_1 = 1;
@@ -152,7 +153,8 @@ static void frame(unsigned shift = 0) {
     }
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) shot_knobs(argv + 2, knobs, sizeof knobs / sizeof *knobs);
     FILE* f = fopen("../hypersaw.svg.make", "rb");
     static char buf[1 << 20];
     size_t got = fread(buf, 1, sizeof buf, f);
@@ -167,6 +169,7 @@ int main() {
     int idle_switches = chain_switches;
     sparks_on = 0;
     while (ms < 2000) frame();
+    if (argc > 1) return shot(argv[1], shown, mats, texts), 0;
     printf("idle: %d chain steps, %d sparks shown\n", chain_switches - idle_switches, sparks_on);
     assert(chain_switches == idle_switches && sparks_on == 0 && "nothing runs while no note sounds");
     int before = chain_switches, frames = 0;

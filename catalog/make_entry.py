@@ -12,23 +12,31 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACTS = {
     "hypersaw": {
         "categories": ["synths"],
-        "description": "Supersaw engine: up to seven detuned saws per voice, stereo spread, sub, noise, an octave stack and a lowpass.",
+        "description": "A supersaw synth with up to seven detuned saws per voice, plus a sub, noise, an octave stack and a lowpass filter.",
     },
     "pump": {
         "categories": ["effects"],
-        "description": "Tempo-synced volume pump: depth, rate from 1 bar to 1/16, curve and swing. On synths, drums or the master.",
+        "description": "A volume pump that ducks your sound in time with the tempo, like sidechaining to a kick, from once a bar to every 1/16.",
     },
     "flamingo": {
         "categories": ["effects"],
-        "description": "Flanger: a classic jet sweep, through-zero tape flanging, or a comb tuned to a note. Free speed or tempo sync.",
+        "description": "A flanger that sweeps like a jet, swoops through zero or rings on a note, free or in time with the tempo.",
     },
     "footage": {
         "categories": ["effects"],
-        "description": "Chorus like a worn VHS tape: classic stereo modes, tape and vhs warble, tempo sync, tone, hiss and width.",
+        "description": "A chorus that sounds like a worn VHS tape, from a clean stereo chorus to a slow, wobbly warble.",
     },
     "smash": {
         "categories": ["effects"],
-        "description": "A compressor that works on the lows, mids and highs separately, pushing loud parts down and pulling quiet parts up.",
+        "description": "A multiband compressor that pushes loud parts down and pulls quiet parts up in the lows, mids and highs.",
+    },
+    "roll": {
+        "categories": ["sequencing"],
+        "description": "An eight-bar piano roll sequencer for the synth and the drum.",
+    },
+    "soda": {
+        "categories": ["synths"],
+        "description": "A cute synth that goes from a soft square to a saw to a glassy bell, with 12 presets.",
     },
     "laundromat": {
         "categories": ["effects"],

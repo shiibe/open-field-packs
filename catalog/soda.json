@@ -1,0 +1,25 @@
+{
+  "id": "soda",
+  "author": "shiibe",
+  "status": "listed",
+  "categories": [
+    "synths"
+  ],
+  "description": "A cute synth that goes from a soft square to a saw to a glassy bell, with 12 presets.",
+  "repository": "https://github.com/shiibe/open-field-packs",
+  "commit": "9871af593cbaad5746bcbfd868164913db287fd3",
+  "path": "site/public/packs/soda.pack",
+  "sha256": "9e3d5119dde30ff970f12ef3c74f9c43a2428e6bdd459c2370fc16985e7efdac",
+  "bytes": 420719,
+  "version": 2,
+  "firmware": "1.7.3",
+  "places": 0,
+  "needs": [],
+  "level": 10,
+  "folders": [],
+  "picture": {
+    "path": "thumbs/soda.png",
+    "sha256": "8292c3412817797060ae8eeee0a7bbf43d69c84ecfd0780c6159329ac8568b01",
+    "bytes": 6258
+  }
+}

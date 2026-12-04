@@ -70,9 +70,20 @@ def changes_path(name):
     return "packs/%s/changes.json" % name
 
 
+def released(name):
+    """Each version's day: the date of the first commit whose recipe has it."""
+    days, recipe = {}, "packs/%s/recipe.json" % name
+    for line in git("log", "--reverse", "--format=%h %ad", "--date=short", "--", recipe).decode().split("\n"):
+        if line:
+            commit, day = line.split()
+            days.setdefault(json.loads(git("show", "%s:%s" % (commit, recipe)))["version"], day)
+    return days
+
+
 def write_changes(name):
     log = json.load(open(os.path.join(ROOT, "site", "src", "content", "packs", "%s.json" % name)))["changelog"]
-    notes = [{"version": int(v.lstrip("v")), "items": items} for v, items in log]
+    days = released(name)
+    notes = [{"version": int(v.lstrip("v")), "date": days[int(v.lstrip("v"))], "items": items} for v, items in log]
     assert 1 <= len(notes) <= 30 and len({n["version"] for n in notes}) == len(notes)
     for n in notes:
         assert 1 <= len(n["items"]) <= 8 and all(1 <= len(i) <= 160 and i.isascii() and i.strip() for i in n["items"]), n

@@ -2,6 +2,7 @@
   "changes": [
     {
       "version": 2,
+      "date": "2026-12-03",
       "items": [
         "T3 screen UI improvements and performance fixes.",
         "Low end stays at full level at any mix.",
@@ -13,6 +14,7 @@
     },
     {
       "version": 1,
+      "date": "2026-12-01",
       "items": [
         "First release."
       ]

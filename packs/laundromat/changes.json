@@ -2,6 +2,7 @@
   "changes": [
     {
       "version": 2,
+      "date": "2026-12-03",
       "items": [
         "Click the orange knob to spin.",
         "Tumble, under shift, bounces the echoes between left and right.",
@@ -15,6 +16,7 @@
     },
     {
       "version": 1,
+      "date": "2026-12-01",
       "items": [
         "First release."
       ]

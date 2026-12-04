@@ -2,6 +2,7 @@
   "changes": [
     {
       "version": 3,
+      "date": "2026-12-03",
       "items": [
         "Record live: keys played on the page while the tape runs land at the playhead.",
         "Record without the tape: the metronome key counts in a bar, then roll loops and records.",
@@ -14,6 +15,7 @@
     },
     {
       "version": 2,
+      "date": "2026-12-03",
       "items": [
         "Keys played on the page step along, and keys played together make a chord.",
         "Follow takes the cursor along.",
@@ -23,6 +25,7 @@
     },
     {
       "version": 1,
+      "date": "2026-12-01",
       "items": [
         "First release."
       ]

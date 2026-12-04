@@ -2,6 +2,7 @@
   "changes": [
     {
       "version": 2,
+      "date": "2026-12-03",
       "items": [
         "Notes played again while they ring no longer click.",
         "UI/UX improvements."
@@ -9,6 +10,7 @@
     },
     {
       "version": 1,
+      "date": "2026-12-02",
       "items": [
         "First release."
       ]

@@ -193,6 +193,24 @@ int main() {
         memset((void*)&g, 0, sizeof g);
         assert(ro_grab_bar(&q, &g, -1) == ro_count(&q));
         puts("held notes move together, stop at the edges and settle");
+        static RoClip clip;
+        ro_let_all_go(&g);
+        for (int i = 0; i < RO_NOTES; ++i) q.note[i] = 0;
+        int x = ro_put(&q, 10, 2, 60, 90), y = ro_put(&q, 14, 4, 67, 70);
+        ro_put(&q, 12, 2, 64, 80);
+        ro_hold(&g, x); ro_hold(&g, y);
+        assert(ro_lift_held(&q, &g, &clip) == 2 && ro_count(&q) == 1 && g.count == 0 && clip.loose);
+        int last = 0;
+        assert(ro_paste_at(&q, 100, &clip, &last) == 2 && last == 104 && ro_at(&q, 100, 60) >= 0 && ro_at(&q, 104, 67) >= 0 && ro_count(&q) == 3);
+        assert(ro_paste_at(&q, RO_STEPS - 2, &clip, &last) == 1 && "notes past bar 8 are left out");
+        q.note[x] = 0;
+        ro_hold(&g, x);
+        ro_let_gone_go(&q, &g);
+        assert(g.count == 0 && "an emptied slot is let go");
+        puts("chosen notes lift into a loose clip and drop at the cursor");
+        assert(ro_snap_len(3, 1, 2) == 4 && ro_snap_len(3, -1, 2) == 2 && ro_snap_len(4, 1, 2) == 6 && ro_snap_len(2, -1, 2) == 2 && ro_snap_len(1, -1, 1) == 1);
+        assert(ro_snap_len(5, 1, 4) == 8 && ro_snap_len(5, -1, 4) == 4 && ro_snap_len(RO_STEPS, 1, 8) == RO_STEPS);
+        puts("lengths step onto the grid");
     }
     {
         static RoPattern q;

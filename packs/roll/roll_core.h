@@ -230,12 +230,13 @@ static inline int ro_redo(RoHistory* h, RoPattern* p) {
     return 1;
 }
 
-// Copy and paste a bar: the notes that start in it, their starts kept within the bar.
-struct RoClip { ro_u32 note[RO_NOTES]; int count, whole; };
+// Copy and paste a bar: the notes that start in it, their starts kept within the bar. A loose clip holds chosen
+// notes, their starts counted from the first one's.
+struct RoClip { ro_u32 note[RO_NOTES]; int count, whole, loose; };
 
 static inline void ro_copy_bar(const RoPattern* p, int bar, RoClip* clip) {
     clip->count = 0;
-    clip->whole = 0;
+    clip->whole = clip->loose = 0;
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
         if (w && (ro_start(w) >> 5) == bar) clip->note[clip->count++] = ro_pack(ro_start(w) & 31, ro_len(w), ro_pitch(w), ro_vel(w));
@@ -258,6 +259,7 @@ static inline int ro_paste_bar(RoPattern* p, int bar, const RoClip* clip) {
 static inline void ro_copy_all(const RoPattern* p, RoClip* clip) {
     clip->count = 0;
     clip->whole = 1;
+    clip->loose = 0;
     for (int i = 0; i < RO_NOTES; ++i)
         if (p->note[i]) clip->note[clip->count++] = p->note[i];
 }
@@ -314,7 +316,7 @@ static inline int ro_next(const RoPattern* p, int step, int pitch, int dir) {
     return best >= 0 ? best : round;
 }
 
-// Notes held to move together, by slot: one note, a bar's, or the whole pattern's.
+// Notes chosen to change or move together, by slot.
 struct RoGrab { ro_u32 held[(RO_NOTES + 31) >> 5]; int count; };
 
 static inline int ro_held(const RoGrab* g, int i) { return (int)(g->held[i >> 5] >> (i & 31) & 1u); }
@@ -323,6 +325,56 @@ static inline void ro_hold(RoGrab* g, int i) {
     if (ro_held(g, i)) return;
     g->held[i >> 5] |= 1u << (i & 31);
     ++g->count;
+}
+
+static inline void ro_let_go(RoGrab* g, int i) {
+    if (!ro_held(g, i)) return;
+    g->held[i >> 5] &= ~(1u << (i & 31));
+    --g->count;
+}
+
+static inline void ro_let_all_go(RoGrab* g) {
+    for (int k = 0; k < (RO_NOTES + 31) >> 5; ++k) g->held[k] = 0;
+    g->count = 0;
+}
+
+// Lets go of the slots whose notes went, so a note put there later isn't held.
+static inline void ro_let_gone_go(const RoPattern* p, RoGrab* g) {
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (!p->note[i]) ro_let_go(g, i);
+}
+
+// The held notes into a loose clip and out of the pattern. Answers how many.
+static inline int ro_lift_held(RoPattern* p, RoGrab* g, RoClip* clip) {
+    int first = RO_STEPS;
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (p->note[i] && ro_held(g, i) && ro_start(p->note[i]) < first) first = ro_start(p->note[i]);
+    clip->count = 0;
+    clip->whole = 0;
+    clip->loose = 1;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || !ro_held(g, i)) continue;
+        clip->note[clip->count++] = ro_pack(ro_start(w) - first, ro_len(w), ro_pitch(w), ro_vel(w));
+        p->note[i] = 0;
+    }
+    ro_let_all_go(g);
+    return clip->count;
+}
+
+// A loose clip dropped with its first note at `step`, over nothing; notes past the eighth bar are left out. Answers
+// the notes put and, through `last`, the latest start.
+static inline int ro_paste_at(RoPattern* p, int step, const RoClip* clip, int* last) {
+    int put = 0;
+    *last = step;
+    for (int k = 0; k < clip->count; ++k) {
+        ro_u32 w = clip->note[k];
+        int s = step + ro_start(w);
+        if (s >= RO_STEPS || ro_put(p, s, ro_len(w), ro_pitch(w), ro_vel(w)) < 0) continue;
+        ++put;
+        if (s > *last) *last = s;
+    }
+    return put;
 }
 
 // Holds the notes that start in a bar, or (bar -1) every note. Answers how many are held.
@@ -361,6 +413,25 @@ static inline int ro_reshape(RoPattern* p, const RoGrab* g, int lengths, int vel
         ro_u32 w = p->note[i];
         if (!w || !ro_held(g, i)) continue;
         ro_u32 v = ro_pack(ro_start(w), ro_pick(ro_len(w) + lengths, 1, RO_STEPS), ro_pitch(w), ro_pick(ro_vel(w) + velocities, 1, 127));
+        changed |= v != w;
+        p->note[i] = v;
+    }
+    return changed;
+}
+
+// A length moved `d` steps of the grid `unit` (a power of two), onto the grid: one off it goes to the grid's next step.
+static inline int ro_snap_len(int len, int d, int unit) {
+    int on = d > 0 ? len & ~(unit - 1) : (len + unit - 1) & ~(unit - 1);
+    return ro_pick(on + d * unit, unit, RO_STEPS);
+}
+
+// The held notes' lengths moved `d` steps of the grid, each onto it. Answers 0 when none changed.
+static inline int ro_relength(RoPattern* p, const RoGrab* g, int d, int unit) {
+    int changed = 0;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || !ro_held(g, i)) continue;
+        ro_u32 v = ro_pack(ro_start(w), ro_snap_len(ro_len(w), d, unit), ro_pitch(w), ro_vel(w));
         changed |= v != w;
         p->note[i] = v;
     }

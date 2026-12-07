@@ -27,7 +27,7 @@ int main() {
     char text[RO_TEXT];
     int len = ro_write(&a, text, sizeof text);
     printf("a full pattern (%d notes) is %d characters of tape text\n", ro_count(&a), len);
-    assert(len < RO_TEXT - 1 && len < 1000 && "two patterns fit the tape's 4 KiB with room for other packs");
+    assert(len < RO_TEXT - 1 && len < 1024 && "two patterns, with played timing, fit the tape's 4 KiB with room for other packs");
     assert(ro_read(&b, text, len) == RO_NOTES && b.bars == 3);
     for (int i = 0; i < RO_NOTES; ++i) assert(a.note[i] == b.note[i]);
     assert(ro_read(&b, "{\"other\":1}", 11) == 0 && b.bars == 2 && "unknown text is an empty two-bar pattern");
@@ -238,6 +238,43 @@ int main() {
         assert(ro_double(&q) && q.bars == 8 && ro_at(&q, 192, 60) >= 0 && ro_count(&q) == 5);
         assert(!ro_double(&q) && "eight bars is the most");
         puts("the loop doubles, up to eight bars");
+    }
+    {
+        static RoPattern f, g;
+        memset((void*)&f, 0, sizeof f);
+        f.bars = 1;
+        int a = ro_put(&f, 4, 2, 60, 100, -5), b = ro_put(&f, 2, 2, 62, 100, 7);
+        assert(ro_when(&f, f.note[a], f.off[a]) == 48 && "loose 0: on the grid");
+        f.loose = 8;
+        assert(ro_when(&f, f.note[a], f.off[a]) == 43 && ro_when(&f, f.note[b], f.off[b]) == 31 && "loose 8: as played");
+        f.loose = 4;
+        assert(ro_when(&f, f.note[b], f.off[b]) == 27 && "half way");
+        f.loose = 0; f.swing = 12;
+        assert(ro_when(&f, f.note[b], f.off[b]) == 36 && ro_when(&f, f.note[a], f.off[a]) == 48 && "1/16 swing waits the off-beat sixteenth only");
+        f.swing_grid = 1;
+        assert(ro_when(&f, f.note[a], f.off[a]) == 72 && ro_when(&f, f.note[b], f.off[b]) == 24 && "1/8 swing, twice as far, on the off-beat eighth");
+        f.loose = 6;
+        char t[RO_TEXT];
+        int n = ro_write(&f, t, sizeof t);
+        assert(ro_read(&g, t, n) == 2 && g.loose == 6 && g.swing == 12 && g.swing_grid == 1);
+        for (int i = 0; i < 2; ++i) assert(g.off[i] == f.off[ro_at(&f, ro_start(g.note[i]), ro_pitch(g.note[i]))]);
+        const char* v1 = "{\"v\":1,\"bars\":2,\"n\":\"AAAAA\"}";
+        assert(ro_read(&g, v1, (int)strlen(v1)) == 1 && g.off[0] == 0 && g.loose == 0 && g.swing == 0 && "version 1 still reads, on the grid");
+        RoHistory hist = {};
+        RoSnap was;
+        ro_snap(&was, &f);
+        assert(ro_snap_feel(&f) && f.off[a] == 0);
+        ro_remember(&hist, &was, &f, 1, 0);
+        ro_undo(&hist, &f);
+        assert(f.off[a] == -5 && f.off[b] == 7 && "undo brings the played timing back");
+        f.loose = 8;
+        RoPlayer r = {};
+        events.clear();
+        for (now = 0; now < 384; ++now) ro_pulse(&r, &f, record, 0);
+        int on60 = -1;
+        for (auto& e : events) if (e.on && e.pitch == 60) on60 = e.pulse;
+        assert(on60 == 72 + 0 - 5 + 0 && "the player plays a note as played, swung");
+        puts("played timing: loose to tight, swing, kept in the text, undone, played");
     }
     puts("roll: all checks passed");
 }

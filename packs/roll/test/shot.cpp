@@ -29,8 +29,13 @@ extern "C" int op1f_value_get(const Op1fCard*, unsigned, unsigned, const char*, 
 extern "C" int op1f_value_set(const Op1fCard*, unsigned, unsigned, const char*, const char*) { return 0; }
 extern "C" int op1f_note_on(const Op1fCard*, unsigned, unsigned, unsigned) { return 1; }
 extern "C" void op1f_note_off(const Op1fCard*, unsigned, unsigned) {}
-
 static unsigned ms = 1000;
+extern "C" unsigned op1f_ms() { return ms; }
+extern "C" int op1f_list(const Op1fCard*, unsigned, char*, unsigned) { return 0; }
+extern "C" int op1f_read(const Op1fCard*, unsigned, const char*, void*, unsigned) { return -1; }
+extern "C" int op1f_write(const Op1fCard*, unsigned, const char*, const void*, unsigned) { return -1; }
+extern "C" int op1f_remove(const Op1fCard*, unsigned, const char*) { return -1; }
+
 static void frame() {
     Op1fFrame f = {40, 0, ms += 16, 0, 0, 0, 0, &op1f_card_roll, 0, (void*)1};
     roll_frame(&f);

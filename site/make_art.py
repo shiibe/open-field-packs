@@ -387,15 +387,19 @@ PASTEL = ["#F4A3A3", "#F7BE9E", "#F3DC97", "#DDEBA2", "#AEE5BE", "#A3DED2", "#A9
 DIMS = ["#5A3C3C", "#5B453A", "#595137", "#51563B", "#405446", "#3C514D", "#3E4C59", "#404556", "#484358", "#514A59", "#594450", "#59484C"]
 KW, TOP, RH, ROWS, UP = 22, 11, 7, 24, 7
 LOW = 48
+CUR_STEP, CUR_PITCH, HILITE, CURSOR = 16, 67, "#1B222C", "#A9CFF2"
 rows = []
 for r in range(ROWS):
     pitch = LOW + ROWS - 1 - r
     pc, octv = pitch % 12, pitch // 12
     blk = pc in (1, 3, 6, 8, 10)
-    lane = "#07080B" if blk else ("#0F1218" if octv & 1 else "#120F15")
+    lane = HILITE if pitch == CUR_PITCH else "#07080B" if blk else ("#0F1218" if octv & 1 else "#120F15")
     y = TOP + r * RH
     rows.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (KW, y, 480 - KW, RH, lane))
     rows.append('<rect x="1" y="%d" width="%d" height="6" fill="%s"/>' % (y + 1, KW - 8 if blk else KW - 3, "#26292D" if blk else "#C8C9CB"))
+    if pitch == CUR_PITCH:
+        rows.append('<rect x="%d" y="%d" width="1" height="6" fill="%s"/>' % (KW - 2, y + 1, CURSOR))
+rows.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (KW + CUR_STEP * UP, TOP, 2 * UP, ROWS * RH, HILITE))
 grid = []
 for u in range(0, 65, 2):  # the default 1/16 grid
     x = KW + u * UP
@@ -417,14 +421,44 @@ for s, ln, pitch, vel in SONG:
                  % (c, s / 64 * 4.0 - 4.0, x0, y, x1 - x0, d, x0, y + 5 - fill, x1 - x0, fill, x0 + 0.5, y + 0.5, x1 - x0 - 1))
 LOOP = 4.0
 roll_css = (".play { animation: play %ss linear infinite; } @keyframes play { from { transform: translateX(0); } to { transform: translateX(%dpx); } }"
+            " .map { animation: map %ss linear infinite; } @keyframes map { from { transform: translateX(0); } to { transform: translateX(%dpx); } }"
             " .n rect:nth-child(2), .n rect:nth-child(3) { animation: flash %ss steps(1) infinite; animation-delay: inherit; }"
             " .n { animation-delay: inherit; } @keyframes flash { 0%% { fill: #FFF8EE; stroke: #FFF8EE; } 6%% { fill: var(--c); stroke: var(--c); } }"
-            % (LOOP, 64 * UP, LOOP))
+            % (LOOP, 64 * UP, LOOP, 64 * 29 >> 4, LOOP))
 body = "".join(rows) + "".join(grid) + "".join(notes)
 body += '<rect x="%d" y="%d" width="%d" height="%d" fill="none" stroke="#A9CFF2" stroke-width="1"/>' % (KW + 16 * UP, TOP + (LOW + ROWS - 1 - 67) * RH, 8 * UP, RH)
 body += '<g class="play"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E"/></g>' % (KW, TOP, ROWS * RH)
 body += '<rect x="0" y="%d" width="480" height="1" fill="#26292D"/>' % (TOP + ROWS * RH)
-open(os.path.join(root, "site/public/roll.svg"), "w").write(animated("0 -17 480 224", body, roll_css))
+MAP_X, MAP_Y, MAP_H, MAP_BAR = 8, 214, 6, 58  # the 8-bar strip under the knobs' words: 29/16 px a 32nd
+for b in range(8):
+    body += '<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>' % (MAP_X + b * MAP_BAR + 1, MAP_Y, MAP_BAR - 2, MAP_H, "#26292D" if b < 2 else "#14161A")
+for s, ln, pitch, vel in SONG:
+    body += '<rect x="%d" y="%d" width="2" height="%d" fill="%s"/>' % (MAP_X + (s * 29 >> 4), MAP_Y + 1, MAP_H - 2, PASTEL[pitch % 12])
+body += '<rect x="%.1f" y="%.1f" width="%d" height="%d" fill="none" stroke="%s" stroke-width="1"/>' % (MAP_X + 0.5, MAP_Y - 1.5, (64 * 29 >> 4) - 1, MAP_H + 3, CURSOR)
+body += '<g class="map"><rect x="%d" y="%d" width="1" height="%d" fill="#F7BE9E"/></g>' % (MAP_X, MAP_Y - 2, MAP_H + 4)
+# The knobs' words and values, in the base's own font, as the page shows them with the cursor where it stands: roll's art is
+# the one that keeps them.
+_font = open(os.path.join(root, "open-field/module/build_r6b_paint.cpp")).read()
+_font = _font[_font.index("static const u8 FONT[GLYPHS]"):]
+GLYPHS = [[int(v, 16) for v in row.split(",")] for row in re.findall(r"^\s*\{ (0x[^}]*) \},", _font[:_font.index("\n};")], re.M)]
+
+
+def pixel_text(x, y, text, colour, scale=1):
+    d = []
+    for n, ch in enumerate(text):
+        rows = GLYPHS[ord(ch) - 0x20]
+        for r, bits in enumerate(rows):
+            for b in range(5):
+                if bits & (0x10 >> b):
+                    d.append("M%d %dh%dv%dh-%dz" % (x + (n * 6 + b) * scale, y + r * scale, scale, scale, scale))
+    return '<path d="%s" fill="%s"/>' % ("".join(d), colour)
+
+
+for k, (name, value) in enumerate((("time", "1.3.1"), ("pitch", "G4"), ("length", "4/16"), ("velocity", "100"))):
+    x = 8 + k * 118
+    body += '<rect x="%d" y="185" width="7" height="7" fill="%s"/>' % (x, ("#3C6087", "#8A653C", "#A2A4A6", "#E52817")[k])
+    body += pixel_text(x + 12, 185, name, "#555759") + pixel_text(x + 12, 195, value, "#E6E7E8", 2)
+open(os.path.join(root, "site/public/roll.svg"), "w").write(animated("0 0 480 224", body, roll_css))
 print("wrote site/public/roll.svg")
 # soda: the alley and the machine without the lids on the right, played: every 0.9 s a note lights a button, opens the
 # drawer and throws a can out, which tumbles end over end through the page's drawings, bounces and rolls toward us out

@@ -21,6 +21,8 @@ const packs = defineCollection({
 		knobs: z.array(knob).length(4),
 		shift: z.array(knob).length(4).optional(),
 		keys: z.array(pair).optional(),
+		guide: z.array(z.union([z.tuple([z.string(), z.array(z.string())]), z.tuple([z.string(), z.array(z.string()), z.string()])])).optional(),
+		notes: z.array(z.string()).optional(),
 		changelog: z.array(z.tuple([z.string(), z.array(z.string())])),
 	}),
 });

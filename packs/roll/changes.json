@@ -1,6 +1,20 @@
 {
   "changes": [
     {
+      "version": 4,
+      "date": "2026-12-07",
+      "items": [
+        "Record with REC instead of the metronome key. While the tape runs, REC turns recording on and off.",
+        "Shift + a key steps a note in, and a key alone just plays. Notes from a MIDI keyboard step in and record too.",
+        "T1 chooses notes, and holding it while turning moves them. T2 undoes, shift + T2 redoes.",
+        "Notes keep how you played them. Quantize and swing are on T3.",
+        "A file screen on T4: load, save, overwrite and delete .mid files, and print one take.",
+        "PLAY and STOP play roll on its own when the tape is stopped.",
+        "Red click evens out velocity. With shift, it varies it.",
+        "Steadier timing when the unit is busy, and no double notes when recording."
+      ]
+    },
+    {
       "version": 3,
       "date": "2026-12-03",
       "items": [

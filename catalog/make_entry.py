@@ -111,6 +111,12 @@ def write_manual(name):
         lines += ["", "## With shift", "", "hold `shift`", "", *knobs(d["shift"])]
     if "keys" in d:
         lines += ["", "## Keys", ""] + ["- %s: %s" % (" + ".join("`%s`" % w for w in k.split("+")), t) for k, t in d["keys"]]
+    for g in d.get("guide", []):
+        lines += ["", "## " + g[0], ""] + ["%d. %s" % (i + 1, s) for i, s in enumerate(g[1])]
+        if len(g) > 2:
+            lines += ["", "> " + g[2]]
+    if "notes" in d:
+        lines += ["", "## Good to know", ""] + ["- " + bold(n) for n in d["notes"]]
     text = "\n".join(lines) + "\n"
     assert len(text.encode()) <= 65536 and "<" not in text.replace("`<`", "")
     with open(os.path.join(ROOT, manual_path(name)), "w") as f:
@@ -165,7 +171,7 @@ def main():
         "places": head["entries"],
         "needs": [],
         "level": card["level"],
-        "folders": [{"name": f["name"], "place": f["place"]} for f in card.get("folders", [])],
+        "folders": [{"name": f.get("name", name), "place": f.get("place", name)} for f in card.get("folders", [])],
         "picture": {"path": thumb, **committed(thumb, draft)},
         "changes": {"path": changes_path(name)},
         "manual": {"path": manual_path(name)},

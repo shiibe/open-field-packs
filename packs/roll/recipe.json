@@ -1,7 +1,7 @@
 {
-  "about": "roll: a piano roll sequencer in the unit's list of sequencers, for the synth and the drum. On its page, a grid of notes two bars wide (zoom out to 4 or 8): the blue knob moves the cursor in time and a click there adds or removes a note, the second knob moves it in pitch, the third sets the length and the red the velocity of the chosen notes, or of the next note added. A click on the red chooses the note under the cursor (shift: the bar, again every note), on a chosen note picks the chosen notes up to move in time and pitch, and on empty space lets them go. With the tape stopped, a key played on the page drops that note at the cursor and steps on (keys played together make a chord); while the tape runs, keys record at the playhead, snapped to the grid, as long as they're held. The metronome key counts in a bar and records round the loop on the unit's own clock without the tape (again, or stop, to stop), with a click on the beats that shift and the metronome key turn on or off. A click on the second knob jumps to the next note (shift: the one before), on the third makes the view follow the playhead (shift: doubles the loop), and shift with a click on the first takes the cursor to the playhead. With shift, the knobs scroll, zoom, set the grid from 1/32 to 1/4 and the loop from 1 to 8 bars. It plays while the tape (or MIDI clock) runs, and keeps each instrument's pattern in the tape.",
+  "about": "roll: a piano roll sequencer in the unit's list of sequencers, for the synth and the drum. On its page, a grid of notes two bars wide (zoom out to 4 or 8): the blue knob moves the cursor in time and a click there adds or removes a note, the second knob moves it in pitch, the third sets the length and the red the velocity of the chosen notes, or of the next note added. Shift + a key steps a note in at the cursor. T1 chooses notes (shift: the bar, again every note) and, held, the blue and second knobs move them; T2 undoes (shift: redoes). REC records: while the tape runs it turns recording on or off, and with the tape stopped it counts in a bar and records round the loop on the unit's own clock, with a click that shift + REC turns on or off. T3 sets the feel: quantize, swing and its grid, and snap. T4 imports and exports .mid files in its folder, and prints one take. A red click evens out the chosen notes' velocities (shift: varies them). With shift, the knobs scroll, zoom, set the grid from 1/32 to 1/4 and the loop from 1 to 8 bars; shift + the arrows move the cursor a bar. Hold help for the controls. It plays while the tape (or MIDI clock) runs, and keeps each instrument's pattern in the tape.",
   "name": "roll",
-  "version": 3,
+  "version": 4,
   "interface": 1,
   "build": "roll",
   "sources": [
@@ -18,7 +18,9 @@
     "pick": null,
     "pictures": false,
     "input": "roll_input",
-    "folders": [],
+    "folders": [
+      {}
+    ],
     "asks": [
       {
         "kind": "sequencer",

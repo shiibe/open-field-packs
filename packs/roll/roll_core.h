@@ -15,9 +15,15 @@ static inline int ro_len(ro_u32 w) { return (int)((w >> 14) & 255u) + 1; }
 static inline int ro_pitch(ro_u32 w) { return (int)((w >> 7) & 127u); }
 static inline int ro_vel(ro_u32 w) { return (int)(w & 127u) + 1; }
 
+// Each note's played timing: pulses from its step, -32 to 31. How the pattern plays it: `loose` 0 (on the grid) to 8
+// (as played), in eighths; `swing` 0 to 12, the pulses each second 1/16 waits (twice that for 1/8); `swing_grid` 0 1/16,
+// 1 1/8.
+enum { RO_OFF_LOW = -32, RO_OFF_HIGH = 31, RO_LOOSE_MOST = 8, RO_SWING_MOST = 12 };
 struct RoPattern {
     volatile ro_u32 note[RO_NOTES];
     volatile int bars;
+    volatile signed char off[RO_NOTES];
+    volatile int loose, swing, swing_grid;
 };
 
 static inline int ro_pick(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
@@ -32,13 +38,14 @@ static inline int ro_at(const RoPattern* p, int step, int pitch) {
 }
 
 // Puts a note in a free slot (one already starting there on that pitch is replaced); -1 when the pattern is full.
-static inline int ro_put(RoPattern* p, int start, int len, int pitch, int vel) {
+static inline int ro_put(RoPattern* p, int start, int len, int pitch, int vel, int off = 0) {
     int free = -1;
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
         if (w && ro_start(w) == start && ro_pitch(w) == pitch) { free = i; break; }
         if (!w && free < 0) free = i;
     }
+    if (free >= 0) p->off[free] = (signed char)ro_pick(off, RO_OFF_LOW, RO_OFF_HIGH);
     if (free >= 0) p->note[free] = ro_pack(ro_pick(start, 0, RO_STEPS - 1), ro_pick(len, 1, RO_STEPS), ro_pick(pitch, 0, 127), ro_pick(vel, 1, 127));
     return free;
 }
@@ -49,7 +56,9 @@ static inline int ro_count(const RoPattern* p) {
     return n;
 }
 
-// The pattern as text kept in the tape: {"v":1,"bars":B,"n":"..."} with five characters a note (30 bits, URL-safe base64).
+// The pattern as text kept in the tape: {"v":2,"bars":B,"feel":"LSG","n":"...","o":"..."}: five characters a note (30
+// bits, URL-safe base64), then one a note for its played timing (+32), in the same order; feel is loose, swing and the
+// swing's grid, a character each. Version 1 had no feel and no timing. A roll before version 4 reads bars and notes.
 static const char RO_ABC[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 static inline int ro_digit(char c) {
@@ -62,27 +71,58 @@ static inline int ro_digit(char c) {
 }
 
 static inline int ro_write(const RoPattern* p, char* out, int room) {
-    static const char head[] = "{\"v\":1,\"bars\":";
+    static const char head[] = "{\"v\":2,\"bars\":";
     int at = 0;
     for (int i = 0; head[i] && at < room - 1; ++i) out[at++] = head[i];
     int bars = ro_pick(p->bars, 1, RO_BARS_MOST);
     if (at < room - 1) out[at++] = (char)('0' + bars);
+    static const char feel[] = ",\"feel\":\"";
+    for (int i = 0; feel[i] && at < room - 1; ++i) out[at++] = feel[i];
+    if (at + 4 < room) {
+        out[at++] = RO_ABC[ro_pick(p->loose, 0, RO_LOOSE_MOST)];
+        out[at++] = RO_ABC[ro_pick(p->swing, 0, RO_SWING_MOST)];
+        out[at++] = RO_ABC[p->swing_grid ? 1 : 0];
+        out[at++] = '"';
+    }
     static const char mid[] = ",\"n\":\"";
     for (int i = 0; mid[i] && at < room - 1; ++i) out[at++] = mid[i];
+    int kept = 0;
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
-        if (!w || at + 7 > room) continue;
+        if (!w || at + 5 + kept + 1 + 9 > room) continue;   // its five, every kept note's timing, the ends
         for (int k = 4; k >= 0; --k) out[at++] = RO_ABC[(w >> (6 * k)) & 63u];
+        ++kept;
     }
+    static const char offs[] = "\",\"o\":\"";
+    for (int i = 0; offs[i] && at < room - 1; ++i) out[at++] = offs[i];
+    for (int i = 0, n = 0; i < RO_NOTES && n < kept; ++i)
+        if (p->note[i]) { out[at++] = RO_ABC[ro_pick(p->off[i] - RO_OFF_LOW, 0, 63)]; ++n; }
     if (at < room - 2) { out[at++] = '"'; out[at++] = '}'; }
     out[at < room ? at : room - 1] = 0;
     return at;
 }
 
 // Reads what ro_write wrote; anything else leaves an empty two-bar pattern. Answers the notes read.
+static inline int ro_find(const char* text, int len, const char* key) {   // just past "key":
+    for (int at = 0; at < len; ++at) {
+        int k = 0;
+        while (key[k] && at + k < len && text[at + k] == key[k]) ++k;
+        if (!key[k]) return at + k;
+    }
+    return -1;
+}
+
 static inline int ro_read(RoPattern* p, const char* text, int len) {
-    for (int i = 0; i < RO_NOTES; ++i) p->note[i] = 0;
+    for (int i = 0; i < RO_NOTES; ++i) { p->note[i] = 0; p->off[i] = 0; }
     p->bars = 2;
+    p->loose = p->swing = p->swing_grid = 0;
+    int f = ro_find(text, len, "\"feel\":\"");
+    if (f >= 0 && f + 3 <= len) {
+        int l = ro_digit(text[f]), w = ro_digit(text[f + 1]), g = ro_digit(text[f + 2]);
+        if (l >= 0 && l <= RO_LOOSE_MOST) p->loose = l;
+        if (w >= 0 && w <= RO_SWING_MOST) p->swing = w;
+        p->swing_grid = g == 1;
+    }
     int at = 0, got = 0;
     for (; at + 7 < len; ++at)
         if (text[at] == '"' && text[at + 1] == 'b' && text[at + 2] == 'a' && text[at + 3] == 'r' && text[at + 4] == 's' && text[at + 5] == '"' && text[at + 6] == ':') {
@@ -104,6 +144,12 @@ static inline int ro_read(RoPattern* p, const char* text, int len) {
         p->note[got++] = 0x80000000u | w;
         at += 5;
     }
+    int o = ro_find(text, len, "\"o\":\"");
+    for (int i = 0; o >= 0 && i < got && o + i < len; ++i) {
+        int d = ro_digit(text[o + i]);
+        if (d < 0) break;
+        p->off[i] = (signed char)(d + RO_OFF_LOW);
+    }
     return got;
 }
 
@@ -115,10 +161,23 @@ struct RoPlayer {
 
 typedef void (*ro_note_fn)(void* ctx, int on, int pitch, int vel);
 
-static inline void ro_stop(RoPlayer* r, ro_note_fn emit, void* ctx) {
+// Ends what sounds, keeping the place.
+static inline void ro_hush(RoPlayer* r, ro_note_fn emit, void* ctx) {
     for (int k = 0; k < RO_SOUNDING; ++k)
         if (r->left[k] > 0) { emit(ctx, 0, r->pitch[k], 0); r->left[k] = 0; }
+}
+
+static inline void ro_stop(RoPlayer* r, ro_note_fn emit, void* ctx) {
+    ro_hush(r, emit, ctx);
     r->pos = 0;
+}
+
+// The pulse a note plays at: its step, its played timing as loose as the pattern says, and the swing.
+static inline int ro_when(const RoPattern* p, ro_u32 w, int off) {
+    int s = ro_start(w), half = p->swing_grid ? 4 : 2;
+    int at = s * RO_UNIT + off * ro_pick(p->loose, 0, RO_LOOSE_MOST) / 8;
+    if ((s & (half * 2 - 1)) == half) at += ro_pick(p->swing, 0, RO_SWING_MOST) << (p->swing_grid ? 1 : 0);
+    return at;
 }
 
 // One clock pulse: ends what is due, starts what begins at this pulse, then moves on, round the loop.
@@ -136,33 +195,38 @@ static inline void ro_skip(RoPlayer* r, const RoPattern* p) {
     ++r->pos;
 }
 
-static inline void ro_pulse(RoPlayer* r, const RoPattern* p, ro_note_fn emit, void* ctx) {
+// A slot marked in `once` (if given) is passed over the next time it comes round, and the mark goes: a note just
+// recorded ahead of the playhead, already heard as it was played.
+static inline void ro_pulse(RoPlayer* r, const RoPattern* p, ro_note_fn emit, void* ctx, volatile unsigned char* once = 0) {
     ro_wrap(r, p);
     for (int k = 0; k < RO_SOUNDING; ++k)
         if (r->left[k] > 0 && --r->left[k] == 0) emit(ctx, 0, r->pitch[k], 0);
-    int units = 0, rest = r->pos;
-    while (rest >= RO_UNIT) { rest -= RO_UNIT; ++units; }
-    if (!rest)
-        for (int i = 0; i < RO_NOTES; ++i) {
-            ro_u32 w = p->note[i];
-            if (!w || ro_start(w) != units) continue;
-            int pitch = ro_pitch(w), free = -1;
-            for (int k = 0; k < RO_SOUNDING; ++k) {
-                if (r->left[k] > 0 && r->pitch[k] == pitch) { emit(ctx, 0, pitch, 0); r->left[k] = 0; }
-                if (r->left[k] <= 0 && free < 0) free = k;
-            }
-            if (free < 0) continue;
-            emit(ctx, 1, pitch, ro_vel(w));
-            r->pitch[free] = pitch;
-            r->left[free] = ro_len(w) * RO_UNIT - (RO_UNIT >> 2);
+    int loop = ro_loop(p), steps = ro_pick(p->bars, 1, RO_BARS_MOST) * RO_BAR;
+    for (int i = 0; i < RO_NOTES; ++i) {
+        ro_u32 w = p->note[i];
+        if (!w || ro_start(w) >= steps) continue;
+        int at = ro_when(p, w, p->off[i]);
+        if (at < 0) at += loop;
+        else if (at >= loop) at -= loop;
+        if (at != r->pos) continue;
+        if (once && once[i]) { once[i] = 0; continue; }
+        int pitch = ro_pitch(w), free = -1;
+        for (int k = 0; k < RO_SOUNDING; ++k) {
+            if (r->left[k] > 0 && r->pitch[k] == pitch) { emit(ctx, 0, pitch, 0); r->left[k] = 0; }
+            if (r->left[k] <= 0 && free < 0) free = k;
         }
+        if (free < 0) continue;
+        emit(ctx, 1, pitch, ro_vel(w));
+        r->pitch[free] = pitch;
+        r->left[free] = ro_len(w) * RO_UNIT - (RO_UNIT >> 2);
+    }
     ++r->pos;
 }
 
 // Undo and redo: whole patterns kept before each change, a few deep. A change of the same kind made within a second of
 // the last (a knob turned on) joins it, so a turn undoes in one go; a change that changed nothing is not kept.
-enum { RO_HISTORY = 12, RO_JOIN_MS = 1000, RO_JOINS = 10 };
-struct RoSnap { ro_u32 note[RO_NOTES]; int bars; };
+enum { RO_HISTORY = 12, RO_JOIN_MS = 1000, RO_JOINS = 16 };
+struct RoSnap { ro_u32 note[RO_NOTES]; int bars; signed char off[RO_NOTES]; int loose, swing, swing_grid; };
 struct RoHistory {
     RoSnap undo[RO_HISTORY], redo[RO_HISTORY], now;
     int nu, nr, kind;
@@ -170,25 +234,28 @@ struct RoHistory {
 };
 
 static inline void ro_snap(RoSnap* s, const RoPattern* p) {
-    for (int i = 0; i < RO_NOTES; ++i) s->note[i] = p->note[i];
+    for (int i = 0; i < RO_NOTES; ++i) { s->note[i] = p->note[i]; s->off[i] = p->off[i]; }
     s->bars = p->bars;
+    s->loose = p->loose; s->swing = p->swing; s->swing_grid = p->swing_grid;
 }
 
 static inline void ro_restore(RoPattern* p, const RoSnap* s) {
-    for (int i = 0; i < RO_NOTES; ++i) p->note[i] = s->note[i];
+    for (int i = 0; i < RO_NOTES; ++i) { p->off[i] = s->off[i]; p->note[i] = s->note[i]; }
     p->bars = s->bars;
+    p->loose = s->loose; p->swing = s->swing; p->swing_grid = s->swing_grid;
 }
 
 static inline int ro_same(const RoSnap* s, const RoPattern* p) {
-    if (s->bars != p->bars) return 0;
+    if (s->bars != p->bars || s->loose != p->loose || s->swing != p->swing || s->swing_grid != p->swing_grid) return 0;
     for (int i = 0; i < RO_NOTES; ++i)
-        if (s->note[i] != p->note[i]) return 0;
+        if (s->note[i] != p->note[i] || (s->note[i] && s->off[i] != p->off[i])) return 0;
     return 1;
 }
 
 static inline void ro_keep(RoSnap* to, const RoSnap* from) {
-    for (int i = 0; i < RO_NOTES; ++i) to->note[i] = from->note[i];
+    for (int i = 0; i < RO_NOTES; ++i) { to->note[i] = from->note[i]; to->off[i] = from->off[i]; }
     to->bars = from->bars;
+    to->loose = from->loose; to->swing = from->swing; to->swing_grid = from->swing_grid;
 }
 
 static inline void ro_push(RoSnap* stack, int* n, const RoSnap* s) {
@@ -232,14 +299,14 @@ static inline int ro_redo(RoHistory* h, RoPattern* p) {
 
 // Copy and paste a bar: the notes that start in it, their starts kept within the bar. A loose clip holds chosen
 // notes, their starts counted from the first one's.
-struct RoClip { ro_u32 note[RO_NOTES]; int count, whole, loose; };
+struct RoClip { ro_u32 note[RO_NOTES]; signed char off[RO_NOTES]; int count, whole, loose; };
 
 static inline void ro_copy_bar(const RoPattern* p, int bar, RoClip* clip) {
     clip->count = 0;
     clip->whole = clip->loose = 0;
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
-        if (w && (ro_start(w) >> 5) == bar) clip->note[clip->count++] = ro_pack(ro_start(w) & 31, ro_len(w), ro_pitch(w), ro_vel(w));
+        if (w && (ro_start(w) >> 5) == bar) { clip->off[clip->count] = p->off[i]; clip->note[clip->count++] = ro_pack(ro_start(w) & 31, ro_len(w), ro_pitch(w), ro_vel(w)); }
     }
 }
 
@@ -250,7 +317,7 @@ static inline int ro_paste_bar(RoPattern* p, int bar, const RoClip* clip) {
     int put = 0, at = clip->whole ? 0 : bar * RO_BAR;
     for (int k = 0; k < clip->count; ++k) {
         ro_u32 w = clip->note[k];
-        if (ro_put(p, at + ro_start(w), ro_len(w), ro_pitch(w), ro_vel(w)) >= 0) ++put;
+        if (ro_put(p, at + ro_start(w), ro_len(w), ro_pitch(w), ro_vel(w), clip->off[k]) >= 0) ++put;
     }
     return put;
 }
@@ -261,7 +328,7 @@ static inline void ro_copy_all(const RoPattern* p, RoClip* clip) {
     clip->whole = 1;
     clip->loose = 0;
     for (int i = 0; i < RO_NOTES; ++i)
-        if (p->note[i]) clip->note[clip->count++] = p->note[i];
+        if (p->note[i]) { clip->off[clip->count] = p->off[i]; clip->note[clip->count++] = p->note[i]; }
 }
 
 // Splits the note under (step, pitch) in two at `step`; answers 0 when no note runs across it.
@@ -355,6 +422,7 @@ static inline int ro_lift_held(RoPattern* p, RoGrab* g, RoClip* clip) {
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
         if (!w || !ro_held(g, i)) continue;
+        clip->off[clip->count] = p->off[i];
         clip->note[clip->count++] = ro_pack(ro_start(w) - first, ro_len(w), ro_pitch(w), ro_vel(w));
         p->note[i] = 0;
     }
@@ -370,7 +438,7 @@ static inline int ro_paste_at(RoPattern* p, int step, const RoClip* clip, int* l
     for (int k = 0; k < clip->count; ++k) {
         ro_u32 w = clip->note[k];
         int s = step + ro_start(w);
-        if (s >= RO_STEPS || ro_put(p, s, ro_len(w), ro_pitch(w), ro_vel(w)) < 0) continue;
+        if (s >= RO_STEPS || ro_put(p, s, ro_len(w), ro_pitch(w), ro_vel(w), clip->off[k]) < 0) continue;
         ++put;
         if (s > *last) *last = s;
     }
@@ -462,8 +530,16 @@ static inline int ro_double(RoPattern* p) {
         if (p->note[i] && ro_start(p->note[i]) >= from && ro_start(p->note[i]) < from + span) p->note[i] = 0;
     for (int i = 0; i < RO_NOTES; ++i) {
         ro_u32 w = p->note[i];
-        if (w && ro_start(w) < span) ro_put(p, ro_start(w) + from, ro_len(w), ro_pitch(w), ro_vel(w));
+        if (w && ro_start(w) < span) ro_put(p, ro_start(w) + from, ro_len(w), ro_pitch(w), ro_vel(w), p->off[i]);
     }
     p->bars = to;
     return 1;
+}
+
+// Every note onto its step for good: the played timing goes. Answers 0 when there was none.
+static inline int ro_snap_feel(RoPattern* p) {
+    int changed = 0;
+    for (int i = 0; i < RO_NOTES; ++i)
+        if (p->note[i] && p->off[i]) { p->off[i] = 0; changed = 1; }
+    return changed;
 }

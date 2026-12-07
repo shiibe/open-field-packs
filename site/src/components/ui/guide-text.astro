@@ -1,0 +1,26 @@
+---
+import KeyCap from '@/components/ui/key-cap.astro';
+
+const { text } = Astro.props;
+
+type Props = { text: string };
+
+// A guide's text: `blue` and the other knobs as a dot in their colour, any other `word` as its key cap. manual.md says blue
+// for the catalog's knob dot; the site draws that knob black.
+const DOT: Record<string, string> = { blue: '#1C1D1F', ochre: '#D9CBAE', grey: '#A2A4A6', orange: '#F0642A' };
+const WORD: Record<string, string> = { blue: 'black' };
+const parts = text.split('`');
+---
+
+{parts.map((part, i) =>
+	i % 2 === 0 ? (
+		part
+	) : DOT[part] ? (
+		<>
+			<span class="inline-block size-2.5 rounded-full border border-ink align-[-1px]" style={`background:${DOT[part]}`}></span>{' '}
+			<b>{WORD[part] ?? part}</b>
+		</>
+	) : (
+		<KeyCap label={part} big={/^T\d$/.test(part)} small />
+	),
+)}

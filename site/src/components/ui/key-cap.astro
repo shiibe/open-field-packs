@@ -1,7 +1,7 @@
 ---
-const { label, big = false } = Astro.props;
+const { label, big = false, small = false } = Astro.props;
 
-type Props = { label: string; big?: boolean };
+type Props = { label: string; big?: boolean; small?: boolean };
 
 const ICONS: Record<string, string> = {
 	lift: 'M23.55,28 V17 M19.8,20.8 L23.55,17 L27.3,20.8 M18.5,30.5 H28.6',
@@ -11,6 +11,10 @@ const ICONS: Record<string, string> = {
 	'>': 'M18,23.55 H29 M25.2,19.8 L29,23.55 L25.2,27.3',
 	metronome: 'M21.7,16.6 H25.4 L29.2,30.4 H17.9 Z M23.55,27.2 L27.4,18.9',
 };
+const SOLID: Record<string, string> = {
+	play: 'M20.4,18 L29,23.55 L20.4,29.1 Z',
+	stop: 'M19.3,19.3 H27.8 V27.8 H19.3 Z',
+};
 const SEQ = [
 	[17.9, 24.6],
 	[21.7, 20.8],
@@ -18,9 +22,10 @@ const SEQ = [
 	[29.3, 24.6],
 ];
 const icon = ICONS[label];
+const solid = SOLID[label];
 ---
 
-<svg width="44" height="44" viewBox="0 0 47.1 47.1" role="img" aria-label={label} class="flex-none">
+<svg width={small ? 28 : 44} height={small ? 28 : 44} viewBox="0 0 47.1 47.1" role="img" aria-label={label} class:list={['flex-none', small && 'mx-0.5 inline-block align-middle']}>
 	<rect
 		x="0.5"
 		y="0.5"
@@ -48,6 +53,10 @@ const icon = ICONS[label];
 			stroke-linecap="round"
 			stroke-linejoin="round"
 		></path>
+	) : solid ? (
+		<path d={solid} fill="#1c1d1f" stroke="#1c1d1f" stroke-width="0.6" stroke-linejoin="round"></path>
+	) : label === 'rec' ? (
+		<circle cx="23.55" cy="23.55" r="5" fill="var(--color-heart)"></circle>
 	) : label === 'seq' ? (
 		SEQ.map(([cx, cy]) => <circle cx={cx} cy={cy} r="1.15" fill="#1c1d1f"></circle>)
 	) : (

@@ -6,36 +6,115 @@
 	"blurb": "Eight-bar piano roll sequencer.",
 	"firmware": "1.7.3",
 	"story": "Knead a melody? Roll one out.",
-	"lede": "A piano roll for your synth or drum: move a cursor around a grid, drop notes in, and choose notes or whole bars to change, move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Play keys on its page to step notes in, or a chord when you play them together, or record them live: while the tape runs, or after a bar counted in with the metronome key, without moving the tape. Lift, drop and the scissors work like they do on the tape, and shift with the arrows undoes and redoes. Each tape keeps its own patterns.",
-	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. Play and stop run the tape, and roll plays along, as the unit's own sequencers do, so you can record from its page.",
+	"lede": "A piano roll for your synth or drum: move a cursor around a grid, step notes in with shift and the keys, and choose notes or whole bars to change, move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Record live with REC, while the tape runs or after a bar counted in without it. Loosen the quantize to keep how you played, add swing, and bring patterns in and out as .mid files. Each tape keeps its own patterns.",
+	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. Play and stop on its page play roll on its own, so you can try a pattern without the tape. To record roll to tape, run the tape from the tape screen: roll plays along there.",
 	"knobs": [
-		["time", "moves the cursor left and right.", "adds a note, or removes the one there."],
-		["pitch", "moves the cursor up and down.", "jumps to the next note."],
-		["length", "how long the chosen notes are, or the next note.", "makes the view follow the playhead."],
+		[
+			"time",
+			"moves the cursor left and right.",
+			"adds a note, or removes the one there."
+		],
+		[
+			"pitch",
+			"moves the cursor up and down.",
+			"jumps to the next note."
+		],
+		[
+			"length",
+			"how long the next note is. Hold T1 for the chosen notes.",
+			"makes the view follow the playhead."
+		],
 		[
 			"velocity",
-			"how hard the chosen notes play, or the next note.",
-			"chooses the note. Click a chosen note to pick them up: time and pitch move them, and any click puts them down. Click empty space to let go."
+			"how hard the next note plays. Hold T1 for the chosen notes.",
+			"gives the chosen notes the velocity of the one at the cursor."
 		]
 	],
 	"shift": [
-		["scroll", "moves the view left and right.", "jumps to the playhead."],
-		["zoom", "shows 2, 4 or 8 bars.", "jumps to the note before."],
-		["grid", "how far the cursor steps, from 1/32 to 1/4.", "doubles the loop."],
+		[
+			"scroll",
+			"moves the view left and right.",
+			"jumps to the playhead."
+		],
+		[
+			"zoom",
+			"shows 2, 4 or 8 bars.",
+			"jumps to the note before."
+		],
+		[
+			"grid",
+			"how far the cursor steps, from 1/32 to 1/4.",
+			"doubles the loop."
+		],
 		[
 			"bars",
 			"how long the loop is, 1 to 8 bars.",
-			"chooses the bar, twice for the whole pattern."
+			"spreads the chosen notes' velocities a little."
 		]
 	],
 	"keys": [
-		["lift", "lifts the chosen notes out, or the bar. With shift, the whole pattern."],
-		["drop", "drops them at the cursor. Lift and drop right back to copy."],
-		["split", "splits the note at the cursor. With shift, joins it to the next one."],
-		["shift+<", "undo."],
-		["shift+>", "redo."],
-		["metronome", "counts in a bar, then records the keys you play, round the loop, without the tape. Again, or stop, to stop."],
-		["shift+metronome", "turns the click on or off."]
+		[
+			"shift+keys",
+			"steps the note in at the cursor. Keys played together make a chord."
+		],
+		[
+			"play",
+			"plays the loop on its own, from the top, when the tape is stopped. While the tape runs, it controls the tape as usual."
+		],
+		[
+			"stop",
+			"stops roll playing on its own. While the tape runs, it controls the tape as usual."
+		],
+		[
+			"rec",
+			"with the tape stopped, counts in a bar, then plays the loop and records the keys you play. While anything plays, turns recording on or off."
+		],
+		[
+			"shift+rec",
+			"turns the click on or off."
+		],
+		[
+			"T1",
+			"chooses the note at the cursor, or lets it go. With shift, the bar, then every note. Hold it to grab them: time and pitch move them, length and velocity change them."
+		],
+		[
+			"T2",
+			"undo. With shift, redo."
+		],
+		[
+			"T3",
+			"feel: the knobs set quantize, swing, and swing on 1/16 or 1/8, and a velocity click snaps every note to the grid. Again to leave."
+		],
+		[
+			"T4",
+			"the file screen: time picks load, save, delete or print, pitch picks the file, and a pitch click does it. Loading goes straight back to the roll. Save can write a new file or overwrite one. Overwrite and delete ask first. Again to leave."
+		],
+		[
+			"lift",
+			"lifts the chosen notes out, or the bar. With shift, the whole pattern."
+		],
+		[
+			"drop",
+			"drops them at the cursor. Lift and drop right back to copy."
+		],
+		[
+			"split",
+			"splits the note at the cursor. With shift, joins it to the next one."
+		],
+		[
+			"shift+<",
+			"moves the cursor a bar back."
+		],
+		[
+			"shift+>",
+			"moves the cursor a bar on."
+		],
+		[
+			"help",
+			"hold it for a list of the controls."
+		]
 	],
-	"changelog": [["v3", ["Record live: keys played on the page while the tape runs land at the playhead.", "Record without the tape: the metronome key counts in a bar, then roll loops and records.", "A click on the count-in and while recording without the tape, turned on and off with shift + metronome.", "Lengths step onto the grid, one step at a time.", "Choose several notes to change, move or lift together.", "Length and velocity only change chosen notes.", "Zoom out to 4 or 8 bars."]], ["v2", ["Keys played on the page step along, and keys played together make a chord.", "Follow takes the cursor along.", "Lifting an empty bar keeps what you lifted before.", "UI/UX improvements."]], ["v1", ["First release."]]]
+	"guide": [["Add and remove notes", ["Turn `blue` and `ochre` to move the cursor to a step and a pitch.", "Click `blue` to add a note there. Click it on a note to remove it.", "Or hold `shift` and play a key: the note goes in at the cursor and the cursor steps on. Keys played together make a chord."], "`grey` and `orange` set the length and velocity of the next note you add."], ["Choose notes", ["Put the cursor on a note and press `T1`. The note is outlined and the top right says how many are chosen.", "Move to another note and press `T1` again to add it.", "Or press `shift` + `T1` to choose every note in the cursor's bar. Press it again to choose every note."]], ["Clear a selection", ["Press `T1` on a chosen note to let just that one go.", "Press `T1` on an empty spot to let them all go."]], ["Move and change chosen notes", ["Hold `T1` down.", "Turn `blue` to move them in time and `ochre` to move them in pitch. Hold `shift` too to move them an octave. The top right says grab.", "Turn `grey` to change their length and `orange` their velocity.", "Let go of `T1`. They stay chosen."], "The whole grab is one undo: press `T2` to put them back."], ["Velocity", ["Choose notes with `T1`.", "Click `orange` to give them all the velocity of the note at the cursor.", "Or hold `shift` and click `orange` to spread their velocities a little."]], ["Copy and paste", ["Choose notes with `T1`, or choose none to take the cursor's whole bar.", "Press `lift`. They're cut out and the top right says lifted.", "Move the cursor and press `drop`. Chosen notes land with the first one on the cursor's step, at their own pitches. A bar replaces the bar the cursor is in."], "To copy, press `drop` right after `lift` to put them back, then move and `drop` again. `shift` + `lift` takes the whole pattern."], ["Split and join", ["Put the cursor inside a note and press `split` to cut it in two there.", "Press `shift` + `split` to join a note to the next one."]], ["Loop length", ["Hold `shift` and turn `orange` to set the loop from 1 to 8 bars.", "Or hold `shift` and click `grey` to double the loop, notes and all."]], ["Play without the tape", ["With the tape stopped, press `play`. Roll plays the loop from the top on its own.", "Press `stop` to stop it."], "While the tape runs, `play` and `stop` control the tape as usual, and roll plays along."], ["Record", ["With the tape stopped, press `rec`. Roll counts in a bar, then loops and records what you play.", "Play keys. Notes land at the playhead, onto the grid.", "Press `rec` again to stop recording, or `stop` to stop playing too."], "While the tape runs, `rec` turns recording on or off. `shift` + `rec` turns the click on or off. Each take is one undo."], ["Quantize and swing", ["Press `T3`. The knobs show quantize, swing and the swing's grid.", "Turn `blue` for how close notes sit to the grid, `ochre` for swing, and `grey` for swing on 1/16 or 1/8.", "Click `orange` to snap every note onto the grid for good.", "Press `T3` again to go back to the roll."]], ["Save, load and delete files", ["Press `T4` to open the file screen.", "Turn `blue` to pick a tab: load, save, delete or print.", "Turn `ochre` to pick a file. The right side shows what's in it.", "Click `ochre` to do it. Loading takes you back to the roll. Overwrite and delete ask first: turn `ochre` to yes and click it.", "Press `T4` to leave."], "The files are in the roll folder in disk mode, so you can copy .mid files to and from a computer. A load is one undo."], ["Record roll to tape", ["Go to the tape screen and record as usual. Roll plays along while the tape runs.", "For exactly one pass: press `T4`, turn `blue` to print, turn `ochre` to on and click it. The next time the tape starts, roll plays the loop once, then goes quiet."]], ["Undo", ["Press `T2` to undo. Press `shift` + `T2` to redo."]]],
+	"notes": ["The loop always starts from its first step when the tape starts, wherever the tape is.", "A .mid file loads its first 8 bars and at most 160 notes. The rest is left out, and the file screen says so.", "Files over 8 KB don't load.", "Files can't be saved or deleted while disk mode is open."],
+	"changelog": [["v4", ["Record with REC instead of the metronome key. While the tape runs, REC turns recording on and off.", "Shift + a key steps a note in, and a key alone just plays. Notes from a MIDI keyboard step in and record too.", "T1 chooses notes, and holding it while turning moves them. T2 undoes, shift + T2 redoes.", "Notes keep how you played them. Quantize and swing are on T3.", "A file screen on T4: load, save, overwrite and delete .mid files, and print one take.", "PLAY and STOP play roll on its own when the tape is stopped.", "Red click evens out velocity. With shift, it varies it.", "Steadier timing when the unit is busy, and no double notes when recording."]], ["v3", ["Record live: keys played on the page while the tape runs land at the playhead.", "Record without the tape: the metronome key counts in a bar, then roll loops and records.", "A click on the count-in and while recording without the tape, turned on and off with shift + metronome.", "Lengths step onto the grid, one step at a time.", "Choose several notes to change, move or lift together.", "Length and velocity only change chosen notes.", "Zoom out to 4 or 8 bars."]], ["v2", ["Keys played on the page step along, and keys played together make a chord.", "Follow takes the cursor along.", "Lifting an empty bar keeps what you lifted before.", "UI/UX improvements."]], ["v1", ["First release."]]]
 }

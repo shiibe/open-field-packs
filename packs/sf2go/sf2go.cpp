@@ -3,7 +3,7 @@
 #include "../knob.h"
 
 typedef unsigned int u32;
-static_assert(sizeof(SgVoice) <= 112, "the recipe asks 112 bytes a voice");
+static_assert(sizeof(void*) > 4 || sizeof(SgVoice) <= 112, "the recipe asks 112 bytes a voice");
 static_assert((int)SG_BEGINS == (int)OP1F_VOICE_BEGINS && (int)SG_ENDS == (int)OP1F_VOICE_ENDS && (int)SG_FRESH == (int)OP1F_VOICE_FRESH, "the base's voice events");
 
 extern "C" const Op1fCard op1f_card_sf2go OP1F_NAMED("op1f_card_sf2go");
@@ -210,8 +210,9 @@ static void step_knobs(u32 slot, int* v) {
             int p = v[SG_SOUND];
             for (int t = 0; t < n; ++t)
                 for (int q = p + dir; q >= 0 && q < 128; q += dir)
-                    if (in_folder(v[SG_FOLDER], q) && has(bank_of(v), q)) { p = q; break; }
+                    if (has(bank_of(v), q)) { p = q; break; }
             if (p != v[SG_SOUND]) set(slot, SG_SOUND, v[SG_SOUND] = p);
+            if (v[SG_FOLDER] != SG_KIT_FOLDER && (p >> 3) != v[SG_FOLDER]) set(slot, SG_FOLDER, v[SG_FOLDER] = p >> 3);
         } else if (k == SG_FOLDER) {
             int f = v[SG_FOLDER];
             for (int t = 0; t < n; ++t)

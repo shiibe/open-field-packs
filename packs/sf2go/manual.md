@@ -13,7 +13,7 @@ It's a synth engine: pick a synth, press **T1** and choose **sf2go**.
 ## Knobs
 
 - `blue` **sound**: the instrument. Runs through every sound in the bank.
-- `ochre` **folder**: jumps a family at a time, like piano, organ or bass, then the kits.
+- `ochre` **bank**: picks a bank from the Banks window. Kits are last.
 - `grey` **tone**: dull at the bottom, as bright as the file at the top.
 - `orange` **release**: shortens or stretches the file's own release.
 
@@ -22,7 +22,7 @@ It's a synth engine: pick a synth, press **T1** and choose **sf2go**.
 hold `shift`
 
 - `blue` **disk**: picks an SF2 file from the folder. It loads when you let go of shift.
-- `ochre` **bank**: variations of the sound, where the file has them.
+- `ochre` **gain**: turns the sound up or down, up to 12 dB, since SF2 files vary a lot in loudness.
 - `grey` **bits**: crunches it down, from an old 32 kHz sampler to 8-bit and lower.
 - `orange` **copy**: adds a second copy a little out of tune, for a wider sound.
 

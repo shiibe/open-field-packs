@@ -14,8 +14,8 @@
 			"the instrument. Runs through every sound in the bank."
 		],
 		[
-			"folder",
-			"jumps a family at a time, like piano, organ or bass, then the kits."
+			"bank",
+			"picks a bank from the Banks window. Kits are last."
 		],
 		[
 			"tone",
@@ -32,8 +32,8 @@
 			"picks an SF2 file from the folder. It loads when you let go of shift."
 		],
 		[
-			"bank",
-			"variations of the sound, where the file has them."
+			"gain",
+			"turns the sound up or down, up to 12 dB, since SF2 files vary a lot in loudness."
 		],
 		[
 			"bits",

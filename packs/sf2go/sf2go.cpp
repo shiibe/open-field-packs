@@ -69,7 +69,7 @@ static void pick_presets() {
         int w[VALUES] = {0};
         u32 p = (u32)SG_NONE;
         if (io.loaded && op1f_param_get(&op1f_card_sf2go, ASK, s, SG_SOUND, &w[SG_SOUND]) == 0 &&
-            op1f_param_get(&op1f_card_sf2go, ASK, s, SG_FOLDER, &w[SG_FOLDER]) == 0 && op1f_param_get(&op1f_card_sf2go, ASK, s, SG_BANK, &w[SG_BANK]) == 0)
+            op1f_param_get(&op1f_card_sf2go, ASK, s, SG_BANK, &w[SG_BANK]) == 0)
             p = sg_pick(&font, w);
         slot_preset[s] = p;
     }
@@ -178,64 +178,69 @@ static const char* default_disk() {
 // ---------------------------------------------------------------- knobs
 static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-static u32 bank_of(const int* v) { return v[SG_FOLDER] == SG_KIT_FOLDER ? (u32)SG_KITS : (u32)clamp(v[SG_BANK], 0, 16383); }
+// The font's own bank slot for a bank number, or -1: a sound list shows only what that bank really has.
+static int bank_at(int bank) {
+    if (!io.loaded) return -1;
+    for (u32 b = 0; b < font.banks; ++b)
+        if ((font.bank[b] > (sg_u16)SG_KITS ? SG_KITS : (int)font.bank[b]) == bank) return (int)b;
+    return -1;
+}
 
-static int has(u32 bank, int program) { return io.loaded && program >= 0 && program < 128 && sg_preset_of(&font, bank, (u32)program) != SG_NONE; }
+static int has(int bank, int program) {
+    int b = bank_at(bank);
+    return b >= 0 && program >= 0 && program < 128 && font.lookup[b][program] != (sg_u16)SG_NONE;
+}
 
-static int in_folder(int folder, int program) { return folder == SG_KIT_FOLDER || (program >> 3) == folder; }
+static int bank_size(int b) {
+    int n = 0;
+    for (int q = 0; q < 128; ++q) n += font.lookup[b][q] != (sg_u16)SG_NONE;
+    return n;
+}
 
-static int folder_has(const int* v, int folder) {
-    u32 bank = folder == SG_KIT_FOLDER ? (u32)SG_KITS : (u32)clamp(v[SG_BANK], 0, 16383);
-    for (int p = 0; p < 128; ++p)
-        if (in_folder(folder, p) && has(bank, p)) return 1;
-    return 0;
+// The font's banks in order, kits last: the next one past `from` going `dir`, or `from` at the end.
+static int next_bank(int from, int dir) {
+    int best = from;
+    for (u32 b = 0; b < font.banks; ++b) {
+        int n = font.bank[b] > (sg_u16)SG_KITS ? SG_KITS : (int)font.bank[b];
+        if (dir > 0 ? n > from && (best == from || n < best) : n < from && (best == from || n > best)) best = n;
+    }
+    return best;
 }
 
 static void set(u32 slot, int i, int value) { op1f_param_set(&op1f_card_sf2go, ASK, slot, (u32)i, value); }
 
-enum { W_SOUNDS, W_FOLDERS, W_DISKS, W_MIXER };
+enum { W_SOUNDS, W_BANKS, W_DISKS, W_MIXER };
 static int active_win = W_SOUNDS;
 
 static void step_knobs(u32 slot, int* v) {
     for (int k = 0; k < VALUES; ++k) {
         int ticks = knob_ticks[k];
         // the lists move one row every two detents
-        if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks = ticks >= 0 ? (ticks >> 1) << 1 : -(((-ticks) >> 1) << 1);
+        if (k == SG_SOUND || k == SG_BANK || k == SG_DISK) ticks = ticks >= 0 ? (ticks >> 1) << 1 : -(((-ticks) >> 1) << 1);
         if (!ticks) continue;
         knob_ticks[k] = knob_ticks[k] - ticks;
-        active_win = k == SG_SOUND ? W_SOUNDS : k == SG_DISK ? W_DISKS : k == SG_FOLDER || k == SG_BANK ? W_FOLDERS : W_MIXER;
-        if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks >>= 1;
+        active_win = k == SG_SOUND ? W_SOUNDS : k == SG_DISK ? W_DISKS : k == SG_BANK ? W_BANKS : W_MIXER;
+        if (k == SG_SOUND || k == SG_BANK || k == SG_DISK) ticks >>= 1;
         int dir = ticks > 0 ? 1 : -1, n = ticks > 0 ? ticks : -ticks;
         if (k == SG_SOUND) {
             int p = v[SG_SOUND];
             for (int t = 0; t < n; ++t)
                 for (int q = p + dir; q >= 0 && q < 128; q += dir)
-                    if (has(bank_of(v), q)) { p = q; break; }
+                    if (has(v[SG_BANK], q)) { p = q; break; }
             if (p != v[SG_SOUND]) set(slot, SG_SOUND, v[SG_SOUND] = p);
-            if (v[SG_FOLDER] != SG_KIT_FOLDER && (p >> 3) != v[SG_FOLDER]) set(slot, SG_FOLDER, v[SG_FOLDER] = p >> 3);
-        } else if (k == SG_FOLDER) {
-            int f = v[SG_FOLDER];
-            for (int t = 0; t < n; ++t)
-                for (int q = f + dir; q >= 0 && q < SG_FOLDERS; q += dir)
-                    if (folder_has(v, q)) { f = q; break; }
-            if (f != v[SG_FOLDER]) {
-                set(slot, SG_FOLDER, v[SG_FOLDER] = f);
+        } else if (k == SG_BANK) {
+            if (!io.loaded) continue;
+            int b = v[SG_BANK];
+            for (int t = 0; t < n; ++t) b = next_bank(b, dir);
+            if (b == v[SG_BANK]) continue;
+            set(slot, SG_BANK, v[SG_BANK] = b);
+            if (!has(b, v[SG_SOUND]))
                 for (int q = 0; q < 128; ++q)
-                    if (in_folder(f, q) && has(bank_of(v), q)) { set(slot, SG_SOUND, v[SG_SOUND] = q); break; }
-            }
+                    if (has(b, q)) { set(slot, SG_SOUND, v[SG_SOUND] = q); break; }
         } else if (k == SG_DISK) {
             int p = clamp((int)io.pick + ticks, 0, io.disks ? (int)io.disks - 1 : 0);
             io.pick = (u32)p;
             set(slot, SG_DISK, p);
-        } else if (k == SG_BANK) {
-            if (!io.loaded) continue;
-            int at = -1;
-            for (u32 b = 0; b < font.banks; ++b)
-                if ((int)font.bank[b] == v[SG_BANK]) at = (int)b;
-            for (int t = 0; t < n; ++t)
-                for (int b = at + dir; b >= 0 && b < (int)font.banks; b += dir)
-                    if (font.bank[b] < (sg_u16)SG_KITS) { at = b; break; }
-            if (at >= 0 && (int)font.bank[at] != v[SG_BANK]) set(slot, SG_BANK, v[SG_BANK] = font.bank[at]);
         } else {
             set(slot, k, v[k] = clamp(v[k] + ticks, 0, 100));
         }
@@ -311,10 +316,18 @@ static void clip(char* out, const char* s, u32 most) {
     out[n] = 0;
 }
 
-static const char* const SHORT[SG_FOLDERS] = {"piano", "chrom", "organ", "guitar", "bass", "strings", "ensemble", "brass",
-    "reed", "pipe", "lead", "pad", "synth fx", "ethnic", "perc", "sfx", "kits"};
-static const char* const TITLE[SG_FOLDERS] = {"Piano", "Chromatic", "Organ", "Guitar", "Bass", "Strings", "Ensemble",
-    "Brass", "Reed", "Pipe", "Lead", "Pad", "Synth fx", "Ethnic", "Percussive", "Sound fx", "Kits"};
+static void bank_name(char* out, int bank) {
+    if (bank >= SG_KITS) { copy(out, "Kits", 5); return; }
+    copy(out, "Bank ", 6);
+    number(out + 5, bank);
+}
+
+static void scrollbar(int x, int y, int h, int rows, int top, int total) {
+    if (total <= rows) return;
+    box(x, y, 7, h, SURF1);
+    int th = clamp(over(h * rows, total), 8, h), ty = y + over((h - th) * top, total - rows);
+    box(x, ty, 7, th, OVER2); box(x + 1, ty + 1, 5, th - 2, LAV);
+}
 
 static const char* const GORILLA[16] = {"....kkkkkkkk....", "...kppppppppk...", "..kppppppppppk..", ".kkpffffffffpkk.",
     "kdkfwwffffwwfkdk", "kdkfwkffffwkfkdk", ".kkpffffffffpkk.", "..kpffkkkkffpk..", "..kppffffffppk..", "..kppppppppppk..",
@@ -365,7 +378,7 @@ static void gorilla(int gx, int gy, int on, u32 ms) {
     op1f_paint_block(cv, gx, gy, 32, 32, gorilla_px[blink], 32, KEY);
 }
 
-static void slider(int x, int y, const char* name, int v, u32 colour, int dim) {
+static void slider(int x, int y, const char* name, int v, u32 colour, int dim, int decibels = 0) {
     enum { W = 156, LW = 46 };
     u32 ink = dim ? OVER0 : TEXT;
     text(x, y, name, ink);
@@ -373,8 +386,15 @@ static void slider(int x, int y, const char* name, int v, u32 colour, int dim) {
     box(x + LW + 1, y + 2, ((W - LW - 28) * v * 655) >> 16, 3, dim ? SURF2 : colour);
     int at = x + LW - 2 + (((W - LW - 32) * v * 655) >> 16);
     if (dim) box(at + 1, y - 1, 6, 8, SURF2); else bevel(at, y - 3, 8, 12, SURF0);
-    char n[4];
-    number(n, v);
+    char n[8];
+    if (decibels) {
+        int d = v - 50, a = over((d < 0 ? -d : d) * 12 + 25, 50);
+        n[0] = a ? (d < 0 ? '-' : '+') : ' ';
+        number(n + 1, a);
+        u32 e = 0;
+        while (n[e]) ++e;
+        copy(n + e, " dB", 4);
+    } else number(n, v);
     text(x + W - width(n), y, n, ink);
 }
 
@@ -407,24 +427,32 @@ static void paint(const Op1fFrame* now, const int* v) {
     }
     u32 on = sounding;
     for (int i = 5; i >= 0; --i) { right -= 6; box(right, 5, 4, 5, (on >> i) & 1u ? MAUVE : SURF1); }
-    right -= 10;
-    copy(line, "Bank ", 8);
-    number(line + 5, clamp(bank_of(v) == (u32)SG_KITS ? 128 : v[SG_BANK], 0, 999));
-    text(right - width(line), 4, line, SUB0);
 
-    int fsel = clamp(v[SG_FOLDER], 0, SG_FOLDERS - 1);
-    auto folders = [&]() {
-    win(10, 22, 118, 170, "Folders", active_win == W_FOLDERS);
+    int bsel = clamp(v[SG_BANK], 0, SG_KITS);
+    auto banks = [&]() {
+    win(10, 22, 118, 170, "Banks", active_win == W_BANKS);
     bevel(15, 41, 108, 146, BASE, 0);
-    int shown[SG_FOLDERS], count = 0, at = 0;
-    for (int f = 0; f < SG_FOLDERS; ++f)
-        if (!io.loaded || folder_has(v, f)) { if (f == fsel) at = count; shown[count++] = f; }
+    int order[SG_BANKS], count = 0, at = 0;
+    if (io.loaded)
+        for (int b = -1; count < (int)font.banks;) {
+            int n = next_bank(b, 1);
+            if (n == b) break;
+            if (n == bsel) at = count;
+            order[count++] = b = n;
+        }
     int top = clamp(at - 5, 0, count > 11 ? count - 11 : 0);
     for (int j = 0; j < 11 && top + j < count; ++j) {
-        int f = shown[top + j], y = 44 + j * 13, sel = f == fsel;
+        int b = order[top + j], y = 44 + j * 13, sel = b == bsel;
+        u32 ink = sel ? CRUST : TEXT;
         if (sel) box(16, y - 2, 106, 13, PEACH);
-        box(19, y, 5, 2, mix(YELLOW, CRUST, 64)); box(19, y + 2, 11, 7, YELLOW); box(19, y + 2, 11, 1, mix(YELLOW, TEXT, 128));
-        text(34, y + 2, SHORT[f], sel ? CRUST : TEXT);
+        box(19, y, 9, 9, ink);
+        if (b >= SG_KITS) { box(20, y + 1, 7, 7, sel ? PEACH : YELLOW); box(22, y + 3, 3, 3, ink); }
+        else { box(20, y + 1, 7, 7, sel ? PEACH : SURF1); for (int k = 0; k < 3; ++k) box(21 + 2 * k, y + 2, 1, 5, ink); }
+        char n[12];
+        bank_name(n, b);
+        text(32, y + 1, n, ink);
+        number(n, bank_size(bank_at(b)));
+        text(118 - width(n), y + 1, n, sel ? CRUST : SUB0);
     }
     for (int k = 0; k < 3; ++k) {
         if (top > 0) box(116 - k, 43 + k, 2 * k + 1, 1, SUB0);
@@ -452,12 +480,23 @@ static void paint(const Op1fFrame* now, const int* v) {
             }
     };
     auto sounds = [&]() {
-            char title[24];
-            copy(title, TITLE[fsel], sizeof title);
+            int list[128], n = 0, cur = 0;
+            if (io.loaded)
+                for (int q = 0; q < 128; ++q)
+                    if (has(bsel, q)) { if (q == v[SG_SOUND]) cur = n; list[n++] = q; }
+            char title[28];
+            bank_name(title, bsel);
+            if (io.loaded) {
+                u32 e = 0;
+                while (title[e]) ++e;
+                copy(title + e, " - ", 4);
+                number(title + e + 3, n);
+                while (title[e]) ++e;
+                copy(title + e, n == 1 ? " sound" : " sounds", 8);
+            }
             win(116, 36, 250, 156, title, active_win == W_SOUNDS);
             bevel(121, 55, 240, 132, BASE, 0);
-            u32 bank = bank_of(v);
-            u32 p = io.loaded ? sg_preset_of(&font, bank, (u32)clamp(v[SG_SOUND], 0, 127)) : (u32)SG_NONE;
+            u32 p = has(bsel, v[SG_SOUND]) ? sg_preset_of(&font, (u32)bsel, (u32)v[SG_SOUND]) : (u32)SG_NONE;
             char num[4], name[20];
             if (p != (u32)SG_NONE) {
                 three(num, v[SG_SOUND] + 1);
@@ -476,32 +515,30 @@ static void paint(const Op1fFrame* now, const int* v) {
                 text(127, 62, "Nothing here", SUB0);
             }
             box(123, 77, 236, 1, SURF0);
-            int list[128], n = 0, cur = 0;
-            if (io.loaded)
-                for (int q = 0; q < 128; ++q)
-                    if (in_folder(fsel, q) && has(bank, q)) { if (q == v[SG_SOUND]) cur = n; list[n++] = q; }
-            int ltop = clamp(cur - 4, 0, n > 8 ? n - 8 : 0);
+            int ltop = clamp(cur - 4, 0, n > 8 ? n - 8 : 0), lw = n > 8 ? 227 : 236;
             for (int r = 0; r < 8 && ltop + r < n; ++r) {
                 int q = list[ltop + r], y = 80 + r * 13, sel = q == v[SG_SOUND];
-                if (sel) box(123, y, 236, 13, BLUE);
+                if (sel) box(123, y, lw, 13, BLUE);
                 three(num, q + 1);
                 text(127, y + 3, num, sel ? CRUST : SUB0);
-                clip(name, font.preset[sg_preset_of(&font, bank, (u32)q)].name, 19);
+                clip(name, font.preset[sg_preset_of(&font, (u32)bsel, (u32)q)].name, n > 8 ? 17 : 19);
                 text(151, y + 3, name, sel ? CRUST : TEXT);
             }
+            scrollbar(352, 80, 104, 8, ltop, n);
     };
     auto mixer = [&]() {
-    win(300, 138, 170, 76, "Mixer", active_win == W_MIXER);
-    slider(308, 158, "Tone", v[SG_TONE], OVER2, shift);
-    slider(308, 172, "Release", v[SG_RELEASE], RED, shift);
+    win(300, 124, 170, 90, "Mixer", active_win == W_MIXER);
+    slider(308, 144, "Tone", v[SG_TONE], OVER2, shift);
+    slider(308, 158, "Release", v[SG_RELEASE], RED, shift);
+    slider(308, 172, "Gain", v[SG_GAIN], PEACH, !shift, 1);
     slider(308, 186, "Bits", v[SG_BITS], OVER2, !shift);
     slider(308, 200, "Copy", v[SG_COPY], RED, !shift);
     };
-    if (active_win != W_FOLDERS) folders();
+    if (active_win != W_BANKS) banks();
     if (active_win != W_DISKS) disks();
     if (active_win != W_SOUNDS) sounds();
     if (active_win != W_MIXER) mixer();
-    if (active_win == W_FOLDERS) folders();
+    if (active_win == W_BANKS) banks();
     else if (active_win == W_DISKS) disks();
     else if (active_win == W_SOUNDS) sounds();
     else mixer();

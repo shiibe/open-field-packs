@@ -55,7 +55,7 @@ extern "C" int op1f_read(const Op1fCard*, unsigned, const char* name, void* buf,
 }
 extern "C" int op1f_value_get(const Op1fCard*, unsigned, unsigned, const char*, char*, unsigned) { return OP1F_NO_FILE; }
 extern "C" int op1f_value_set(const Op1fCard*, unsigned, unsigned, const char*, const char*) { return 0; }
-static int vals[8] = {4, 0, 72, 50, 0, 0, 25, 40};
+static int vals[8] = {4, 0, 72, 50, 0, 50, 25, 40};
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = vals[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { vals[i] = v; return 0; }
 

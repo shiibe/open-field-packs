@@ -74,11 +74,10 @@ int main(int argc, char** argv) {
         if (!ok) continue;
         sg_font = f;
         sg_number = 1;
-        int values[8] = {0, 0, 100, 50, 0, 0, 0, 0};
+        int values[8] = {0, 0, 100, 50, 0, 50, 0, 0};
         int worst = 0;
         for (int prog : {0, 24, 40, 56, 73, 80}) {
             values[SG_SOUND] = prog;
-            values[SG_FOLDER] = prog >> 3;
             for (int note : {48, 60, 72}) {
                 double c = pitch_of(values, note);
                 if (getenv("SG_PITCH")) printf("    prog %d note %d: %+.1f cents\n", prog, note, c);
@@ -89,14 +88,25 @@ int main(int argc, char** argv) {
 
         std::vector<int16_t> wav;
         for (int prog : {0, 4, 16, 24, 29, 33, 40, 48, 56, 61, 65, 73, 80, 81, 88, 104}) {
-            values[SG_SOUND] = prog; values[SG_FOLDER] = prog >> 3;
+            values[SG_SOUND] = prog;
             for (int note : {48, 55, 60, 64, 67, 72}) play(wav, values, note, 0.35, 0.3);
         }
-        values[SG_SOUND] = 0; values[SG_FOLDER] = SG_KIT_FOLDER;
+        values[SG_SOUND] = 0; values[SG_BANK] = SG_KITS;
         for (int bar = 0; bar < 2; ++bar)
             for (int note : {36, 42, 38, 42, 36, 36, 38, 46}) play(wav, values, note, 0.25, 0.2);
-        values[SG_SOUND] = 80; values[SG_FOLDER] = 10; values[SG_BITS] = 60; values[SG_COPY] = 80; values[SG_TONE] = 60;
+        values[SG_SOUND] = 80; values[SG_BANK] = 0; values[SG_BITS] = 60; values[SG_COPY] = 80; values[SG_TONE] = 60;
         for (int note : {60, 64, 67, 72}) play(wav, values, note, 0.4, 0.35);
+        int loud[3];
+        for (int k = 0; k < 3; ++k) {
+            std::vector<int16_t> one;
+            values[SG_SOUND] = 0; values[SG_BITS] = 0; values[SG_COPY] = 0; values[SG_TONE] = 100; values[SG_GAIN] = k * 50;
+            play(one, values, 60, 0.2, 0.2);
+            loud[k] = 0;
+            for (int16_t s : one) loud[k] = abs(s) > loud[k] ? abs(s) : loud[k];
+        }
+        values[SG_GAIN] = 50;
+        printf("  gain 0/50/100 peaks: %d %d %d\n", loud[0], loud[1], loud[2]);
+        if (!(loud[0] * 3 < loud[1] && loud[1] < loud[2])) { printf("  gain does not scale\n"); return 1; }
         char name[256];
         snprintf(name, sizeof name, "demo_%d.wav", i);
         write_wav(name, wav);

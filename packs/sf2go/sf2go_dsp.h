@@ -2,8 +2,7 @@
 #include "sf2go_font.h"
 
 enum { SG_FRAMES = 128, SG_BEGINS = 1, SG_ENDS = 2, SG_FRESH = 4 };
-enum { SG_SOUND = 0, SG_FOLDER = 1, SG_TONE = 2, SG_RELEASE = 3, SG_DISK = 4, SG_BANK = 5, SG_BITS = 6, SG_COPY = 7 };
-enum { SG_FOLDERS = 17, SG_KIT_FOLDER = 16 };
+enum { SG_SOUND = 0, SG_BANK = 1, SG_TONE = 2, SG_RELEASE = 3, SG_DISK = 4, SG_GAIN = 5, SG_BITS = 6, SG_COPY = 7 };
 enum { E_DELAY, E_ATTACK, E_HOLD, E_DECAY, E_SUSTAIN, E_RELEASE, E_OFF };
 
 // The font the voices play and its number: the frame thread sets sg_font to 0, waits a block, loads, then sets it
@@ -40,7 +39,7 @@ static inline sg_u32 sg_inc(const SgZone* z, sg_u32 step) {
 // The preset a slot's values name: the frame thread works it out from the values as set, so an LFO or MIDI moving
 // the values never changes the instrument under a note.
 static inline sg_u32 sg_pick(const SgFont* f, const int* values) {
-    sg_u32 bank = values[SG_FOLDER] == SG_KIT_FOLDER ? (sg_u32)SG_KITS : (sg_u32)(values[SG_BANK] < 0 ? 0 : values[SG_BANK]);
+    sg_u32 bank = (sg_u32)(values[SG_BANK] < 0 ? 0 : values[SG_BANK] > SG_KITS ? SG_KITS : values[SG_BANK]);
     return sg_preset_of(f, bank, (sg_u32)(values[SG_SOUND] < 0 ? 0 : values[SG_SOUND]));
 }
 
@@ -139,6 +138,9 @@ static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u3
     int tone = values[SG_TONE] < 0 ? 0 : values[SG_TONE] > 100 ? 100 : values[SG_TONE];
     int bits = values[SG_BITS] < 0 ? 0 : values[SG_BITS] > 100 ? 100 : values[SG_BITS];
     int copy = values[SG_COPY] < 0 ? 0 : values[SG_COPY] > 100 ? 100 : values[SG_COPY];
+    int trim = values[SG_GAIN] < 0 ? 0 : values[SG_GAIN] > 100 ? 100 : values[SG_GAIN];
+    SgValue tv = sg_cents((trim - 50) * 48);
+    int level = (int)sg_int(SgValue{tv.m, tv.e + 12}, 16384u);
     sg_u32 from = v->gain, to = sg_envelope(v, values[SG_RELEASE]);
     v->gain = to;
     int ramp = ((int)to - (int)from) >> 7, g = (int)from;
@@ -169,8 +171,8 @@ static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u3
             r += (x * (int)z->gr) >> 15;
         }
         g += ramp;
-        l = ((l >> 1) * g) >> 14;
-        r = ((r >> 1) * g) >> 14;
+        l = ((((l >> 1) * g) >> 14) * level) >> 12;
+        r = ((((r >> 1) * g) >> 14) * level) >> 12;
         v->low[0] += ((l - v->low[0]) * a) >> 15;
         v->low[1] += ((r - v->low[1]) * a) >> 15;
         l = v->low[0]; r = v->low[1];

@@ -1,7 +1,7 @@
 #pragma once
 #include "sf2go_font.h"
 
-enum { SG_FRAMES = 128, SG_FRESH = 1, SG_BEGINS = 2, SG_ENDS = 4 };
+enum { SG_FRAMES = 128, SG_BEGINS = 1, SG_ENDS = 2, SG_FRESH = 4 };
 enum { SG_SOUND = 0, SG_FOLDER = 1, SG_TONE = 2, SG_RELEASE = 3, SG_DISK = 4, SG_BANK = 5, SG_BITS = 6, SG_COPY = 7 };
 enum { SG_FOLDERS = 17, SG_KIT_FOLDER = 16 };
 enum { E_DELAY, E_ATTACK, E_HOLD, E_DECAY, E_SUSTAIN, E_RELEASE, E_OFF };

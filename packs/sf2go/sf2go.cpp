@@ -4,6 +4,7 @@
 
 typedef unsigned int u32;
 static_assert(sizeof(SgVoice) <= 112, "the recipe asks 112 bytes a voice");
+static_assert((int)SG_BEGINS == (int)OP1F_VOICE_BEGINS && (int)SG_ENDS == (int)OP1F_VOICE_ENDS && (int)SG_FRESH == (int)OP1F_VOICE_FRESH, "the base's voice events");
 
 extern "C" const Op1fCard op1f_card_sf2go OP1F_NAMED("op1f_card_sf2go");
 extern "C" const unsigned op1f_memory_2 OP1F_NAMED("op1f_memory_2");

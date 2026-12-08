@@ -501,8 +501,23 @@ static void paint(const Op1fFrame* now, const int* v) {
             if (p != (u32)SG_NONE) {
                 three(num, v[SG_SOUND] + 1);
                 text(123, 43, num, MAUVE, 2);
-                clip(name, font.preset[p].name, 13);
-                text(167, 43, name, TEXT, 2);
+                static u32 shown_p = (u32)SG_NONE, since;
+                if (p != shown_p) { shown_p = p; since = ms; }
+                clip(name, font.preset[p].name, 19);
+                int room = 162, most = 0;
+                while (name[most] && width(name + most, 2) > room) ++most;
+                int at = 0;
+                if (most) {
+                    int span = 3000 + most * 250, t = (int)(ms - since);
+                    t -= over(t, span) * span;
+                    at = t < 1500 ? 0 : t >= 1500 + most * 250 ? most : over(t - 1500, 250);
+                }
+                char part[20];
+                copy(part, name + at, 20);
+                u32 e = 0;
+                while (part[e]) ++e;
+                while (e && width(part, 2) > room) part[--e] = 0;
+                text(167, 43, part, TEXT, 2);
             } else if (io.phase) {
                 text(123, 45, "Reading...", SUB0);
             } else if (io.failed) {

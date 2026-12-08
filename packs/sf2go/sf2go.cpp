@@ -379,12 +379,12 @@ static void gorilla(int gx, int gy, int on, u32 ms) {
 }
 
 static void slider(int x, int y, const char* name, int v, u32 colour, int dim, int decibels = 0) {
-    enum { W = 156, LW = 46 };
+    enum { W = 123, LW = 48 };
     u32 ink = dim ? OVER0 : TEXT;
     text(x, y, name, ink);
-    bevel(x + LW, y + 1, W - LW - 26, 5, SURF1, 0);
-    box(x + LW + 1, y + 2, ((W - LW - 28) * v * 655) >> 16, 3, dim ? SURF2 : colour);
-    int at = x + LW - 2 + (((W - LW - 32) * v * 655) >> 16);
+    bevel(x + LW, y + 1, W - LW - 40, 5, SURF1, 0);
+    box(x + LW + 1, y + 2, ((W - LW - 42) * v * 655) >> 16, 3, dim ? SURF2 : colour);
+    int at = x + LW - 2 + (((W - LW - 46) * v * 655) >> 16);
     if (dim) box(at + 1, y - 1, 6, 8, SURF2); else bevel(at, y - 3, 8, 12, SURF0);
     char n[8];
     if (decibels) {
@@ -430,8 +430,8 @@ static void paint(const Op1fFrame* now, const int* v) {
 
     int bsel = clamp(v[SG_BANK], 0, SG_KITS);
     auto banks = [&]() {
-    win(10, 22, 118, 170, "Banks", active_win == W_BANKS);
-    bevel(15, 41, 108, 146, BASE, 0);
+    win(4, 19, 104, 140, "Banks", active_win == W_BANKS);
+    bevel(9, 38, 94, 116, BASE, 0);
     int order[SG_BANKS], count = 0, at = 0;
     if (io.loaded)
         for (int b = -1; count < (int)font.banks;) {
@@ -440,43 +440,43 @@ static void paint(const Op1fFrame* now, const int* v) {
             if (n == bsel) at = count;
             order[count++] = b = n;
         }
-    int top = clamp(at - 5, 0, count > 11 ? count - 11 : 0);
-    for (int j = 0; j < 11 && top + j < count; ++j) {
-        int b = order[top + j], y = 44 + j * 13, sel = b == bsel;
+    int top = clamp(at - 3, 0, count > 8 ? count - 8 : 0);
+    for (int j = 0; j < 8 && top + j < count; ++j) {
+        int b = order[top + j], y = 41 + j * 13, sel = b == bsel;
         u32 ink = sel ? CRUST : TEXT;
-        if (sel) box(16, y - 2, 106, 13, PEACH);
-        box(19, y, 9, 9, ink);
-        if (b >= SG_KITS) { box(20, y + 1, 7, 7, sel ? PEACH : YELLOW); box(22, y + 3, 3, 3, ink); }
-        else { box(20, y + 1, 7, 7, sel ? PEACH : SURF1); for (int k = 0; k < 3; ++k) box(21 + 2 * k, y + 2, 1, 5, ink); }
+        if (sel) box(10, y - 2, 92, 13, PEACH);
+        box(13, y, 9, 9, ink);
+        if (b >= SG_KITS) { box(14, y + 1, 7, 7, sel ? PEACH : YELLOW); box(16, y + 3, 3, 3, ink); }
+        else { box(14, y + 1, 7, 7, sel ? PEACH : SURF1); for (int k = 0; k < 3; ++k) box(15 + 2 * k, y + 2, 1, 5, ink); }
         char n[12];
         bank_name(n, b);
-        text(32, y + 1, n, ink);
+        text(26, y + 1, n, ink);
         number(n, bank_size(bank_at(b)));
-        text(118 - width(n), y + 1, n, sel ? CRUST : SUB0);
+        text(98 - width(n), y + 1, n, sel ? CRUST : SUB0);
     }
     for (int k = 0; k < 3; ++k) {
-        if (top > 0) box(116 - k, 43 + k, 2 * k + 1, 1, SUB0);
-        if (top + 11 < count) box(116 - k, 184 - k, 2 * k + 1, 1, SUB0);
+        if (top > 0) box(96 - k, 40 + k, 2 * k + 1, 1, SUB0);
+        if (top + 8 < count) box(96 - k, 142 - k, 2 * k + 1, 1, SUB0);
     }
     };
     auto disks = [&]() {
-            win(346, 24, 126, 112, "Disks", active_win == W_DISKS);
-            bevel(351, 43, 116, 88, BASE, 0);
-            int dtop = clamp((int)io.pick - 3, 0, io.disks > 6 ? (int)io.disks - 6 : 0);
-            for (int j = 0; j < 6 && dtop + j < (int)io.disks; ++j) {
-                int i = dtop + j, y = 46 + j * 14, sel = i == (int)io.pick;
-                if (sel) box(352, y - 1, io.disks > 6 ? 104 : 114, 13, BLUE);
-                box(372, y + 1, 9, 9, CRUST); box(373, y + 2, 7, 7, sel ? CRUST : BLUE); box(374, y + 6, 5, 3, TEXT);
-                char n[12];
-                clip(n, io.disk[i], 11);
+            win(340, 19, 136, 98, "Disks", active_win == W_DISKS);
+            bevel(345, 38, 126, 74, BASE, 0);
+            int dtop = clamp((int)io.pick - 2, 0, io.disks > 5 ? (int)io.disks - 5 : 0);
+            for (int j = 0; j < 5 && dtop + j < (int)io.disks; ++j) {
+                int i = dtop + j, y = 41 + j * 14, sel = i == (int)io.pick;
+                if (sel) box(346, y - 1, io.disks > 5 ? 114 : 124, 13, BLUE);
+                box(366, y + 1, 9, 9, CRUST); box(367, y + 2, 7, 7, sel ? CRUST : BLUE); box(368, y + 6, 5, 3, TEXT);
+                char n[16];
+                clip(n, io.disk[i], 13);
                 for (u32 c = 0; n[c]; ++c) if (n[c] == '.' && (n[c + 1] | 32) == 's') { n[c] = 0; break; }
-                text(385, y + 2, n, sel ? CRUST : TEXT);
-                if (i == (int)io.pick && io.loaded && same(io.disk[i], io.loaded_name)) box(355, y + 4, 3, 3, sel ? CRUST : YELLOW);
+                text(379, y + 2, n, sel ? CRUST : TEXT);
+                if (i == (int)io.pick && io.loaded && same(io.disk[i], io.loaded_name)) box(349, y + 4, 3, 3, sel ? CRUST : YELLOW);
             }
-            if (io.disks > 6) {
-                box(457, 44, 9, 86, SURF1);
-                int span = (int)io.disks - 6, th = clamp(over(86 * 6, (int)io.disks), 10, 86), ty = 44 + over((86 - th) * dtop, span);
-                box(457, ty, 9, th, OVER2); box(458, ty + 1, 7, th - 2, LAV);
+            if (io.disks > 5) {
+                box(461, 39, 9, 72, SURF1);
+                int span = (int)io.disks - 5, th = clamp(over(72 * 5, (int)io.disks), 10, 72), ty = 39 + over((72 - th) * dtop, span);
+                box(461, ty, 9, th, OVER2); box(462, ty + 1, 7, th - 2, LAV);
             }
     };
     auto sounds = [&]() {
@@ -494,45 +494,45 @@ static void paint(const Op1fFrame* now, const int* v) {
                 while (title[e]) ++e;
                 copy(title + e, n == 1 ? " sound" : " sounds", 8);
             }
-            win(116, 36, 250, 156, title, active_win == W_SOUNDS);
-            bevel(121, 55, 240, 132, BASE, 0);
+            win(112, 19, 224, 201, title, active_win == W_SOUNDS);
+            bevel(117, 38, 214, 177, BASE, 0);
             u32 p = has(bsel, v[SG_SOUND]) ? sg_preset_of(&font, (u32)bsel, (u32)v[SG_SOUND]) : (u32)SG_NONE;
             char num[4], name[20];
             if (p != (u32)SG_NONE) {
                 three(num, v[SG_SOUND] + 1);
-                text(127, 60, num, MAUVE, 2);
-                clip(name, font.preset[p].name, 15);
-                text(171, 60, name, TEXT, 2);
+                text(123, 43, num, MAUVE, 2);
+                clip(name, font.preset[p].name, 13);
+                text(167, 43, name, TEXT, 2);
             } else if (io.phase) {
-                text(127, 62, "Reading...", SUB0);
+                text(123, 45, "Reading...", SUB0);
             } else if (io.failed) {
-                text(127, 62, io.failed == 2 ? "Too big for 16 MiB:" : "Can't read this file:", RED);
+                text(123, 45, io.failed == 2 ? "Too big for 16 MiB:" : "Can't read this file:", RED);
                 clip(name, io.loaded_name, 19);
-                text(127, 72, name, SUB0);
+                text(123, 55, name, SUB0);
             } else if (!io.disks && io.listed) {
-                text(127, 62, "No .sf2 in the sf2go folder", SUB0);
+                text(123, 45, "No .sf2 in the sf2go folder", SUB0);
             } else if (io.loaded) {
-                text(127, 62, "Nothing here", SUB0);
+                text(123, 45, "Nothing here", SUB0);
             }
-            box(123, 77, 236, 1, SURF0);
-            int ltop = clamp(cur - 4, 0, n > 8 ? n - 8 : 0), lw = n > 8 ? 227 : 236;
-            for (int r = 0; r < 8 && ltop + r < n; ++r) {
-                int q = list[ltop + r], y = 80 + r * 13, sel = q == v[SG_SOUND];
-                if (sel) box(123, y, lw, 13, BLUE);
+            box(119, 60, 210, 1, SURF0);
+            int ltop = clamp(cur - 5, 0, n > 11 ? n - 11 : 0), lw = n > 11 ? 201 : 210;
+            for (int r = 0; r < 11 && ltop + r < n; ++r) {
+                int q = list[ltop + r], y = 63 + r * 13, sel = q == v[SG_SOUND];
+                if (sel) box(119, y, lw, 13, BLUE);
                 three(num, q + 1);
-                text(127, y + 3, num, sel ? CRUST : SUB0);
-                clip(name, font.preset[sg_preset_of(&font, (u32)bsel, (u32)q)].name, n > 8 ? 17 : 19);
-                text(151, y + 3, name, sel ? CRUST : TEXT);
+                text(123, y + 3, num, sel ? CRUST : SUB0);
+                clip(name, font.preset[sg_preset_of(&font, (u32)bsel, (u32)q)].name, 19);
+                text(147, y + 3, name, sel ? CRUST : TEXT);
             }
-            scrollbar(352, 80, 104, 8, ltop, n);
+            scrollbar(322, 63, 143, 11, ltop, n);
     };
     auto mixer = [&]() {
-    win(300, 124, 170, 90, "Mixer", active_win == W_MIXER);
-    slider(308, 144, "Tone", v[SG_TONE], OVER2, shift);
-    slider(308, 158, "Release", v[SG_RELEASE], RED, shift);
-    slider(308, 172, "Gain", v[SG_GAIN], PEACH, !shift, 1);
-    slider(308, 186, "Bits", v[SG_BITS], OVER2, !shift);
-    slider(308, 200, "Copy", v[SG_COPY], RED, !shift);
+    win(340, 121, 136, 99, "Mixer", active_win == W_MIXER);
+    slider(347, 143, "Tone", v[SG_TONE], OVER2, shift);
+    slider(347, 157, "Gain", v[SG_GAIN], RED, shift, 1);
+    slider(347, 171, "Release", v[SG_RELEASE], PEACH, !shift);
+    slider(347, 185, "Bits", v[SG_BITS], OVER2, !shift);
+    slider(347, 199, "Copy", v[SG_COPY], RED, !shift);
     };
     if (active_win != W_BANKS) banks();
     if (active_win != W_DISKS) disks();
@@ -546,8 +546,8 @@ static void paint(const Op1fFrame* now, const int* v) {
     static u32 seen, held_ms;
     u32 heard = sg_held;
     if (heard != seen) { seen = heard; held_ms = ms; }
-    gorilla(30, 190, ms - held_ms < 100u, ms);
-    for (int i = 0; i < 3; ++i) box(150 + i * 60, 204 + (i & 1) * 6, 2, 2, SURF1);
+    gorilla(40, 172, ms - held_ms < 100u, ms);
+    for (int i = 0; i < 3; ++i) box(14 + i * 40, 210 + (i & 1) * 6, 2, 2, SURF1);
 
     if (io.phase) {
         win(130, 80, 220, 64, "Reading disk", 1);

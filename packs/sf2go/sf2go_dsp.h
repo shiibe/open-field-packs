@@ -2,7 +2,7 @@
 #include "sf2go_font.h"
 
 enum { SG_FRAMES = 128, SG_BEGINS = 1, SG_ENDS = 2, SG_FRESH = 4 };
-enum { SG_SOUND = 0, SG_BANK = 1, SG_TONE = 2, SG_RELEASE = 3, SG_DISK = 4, SG_GAIN = 5, SG_BITS = 6, SG_COPY = 7 };
+enum { SG_SOUND = 0, SG_BANK = 1, SG_TONE = 2, SG_GAIN = 3, SG_DISK = 4, SG_RELEASE = 5, SG_BITS = 6, SG_COPY = 7 };
 enum { E_DELAY, E_ATTACK, E_HOLD, E_DECAY, E_SUSTAIN, E_RELEASE, E_OFF };
 
 // The font the voices play and its number: the frame thread sets sg_font to 0, waits a block, loads, then sets it

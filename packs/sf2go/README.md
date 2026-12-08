@@ -5,9 +5,9 @@ A synth engine pack for the OP-1 field (Open Field, level 9, OS 1.7.3) that play
 | Knob | Name | Shift | Name |
 | --- | --- | --- | --- |
 | blue | sound | blue | disk |
-| ochre | bank | ochre | gain |
+| ochre | bank | ochre | release |
 | grey | tone | grey | bits |
-| red | release | red | copy |
+| red | gain | red | copy |
 
 Sound steps through the presets the file has in the bank, and bank steps through the banks the file has, with the kits (bank 128) last. Gain trims the sound by up to 12 dB either way. Tone is a one-pole lowpass, release scales the file's own release from about 8 times shorter to 8 times longer, bits holds and truncates samples down from 32 kHz, and copy mixes in a second reading of the sample a few cents sharp, which doubles the render cost. Disk picks a file, loaded when shift is let go, and kept with the sound. The page and the audio follow the values as set, so an LFO or MIDI never changes the instrument under a note.
 

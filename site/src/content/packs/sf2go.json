@@ -22,8 +22,8 @@
 			"dull at the bottom, as bright as the file at the top."
 		],
 		[
-			"release",
-			"shortens or stretches the file's own release."
+			"gain",
+			"turns the sound up or down, up to 12 dB, since SF2 files vary a lot in loudness."
 		]
 	],
 	"shift": [
@@ -32,8 +32,8 @@
 			"picks an SF2 file from the folder. It loads when you let go of shift."
 		],
 		[
-			"gain",
-			"turns the sound up or down, up to 12 dB, since SF2 files vary a lot in loudness."
+			"release",
+			"shortens or stretches the file's own release."
 		],
 		[
 			"bits",

@@ -52,8 +52,6 @@
 	],
 	"pages": {
 		"text": "<b>T3</b> and <b>T4</b> step through the pages: loop, roll, shape, auto and files. The row along the top shows where you are. Hold <b>help</b> on any page for its controls.",
-		"picture": "shots/roll/help.png",
-		"alt": "Help held on the roll page: each knob's controls over it, the keys along the top",
 		"list": [
 			{
 				"name": "shape",

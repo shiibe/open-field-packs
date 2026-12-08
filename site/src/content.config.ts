@@ -23,8 +23,6 @@ const packs = defineCollection({
 		pages: z
 			.object({
 				text: z.string(),
-				picture: z.string(),
-				alt: z.string(),
 				list: z.array(
 					z.object({
 						name: z.string(),

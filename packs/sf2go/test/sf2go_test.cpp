@@ -39,7 +39,7 @@ static void play(std::vector<int16_t>& wav, int* values, int note, double second
     int blocks = (int)(seconds * 88200 / SG_FRAMES), up = (int)(held * 88200 / SG_FRAMES);
     for (int b = 0; b < blocks; ++b) {
         sg_u32 ev = b == 0 ? (SG_FRESH | SG_BEGINS) : b == up ? SG_ENDS : 0;
-        sg_render(&v, values, step_of(note), ev, 100u << 24, out);
+        sg_render(&v, values, sg_pick(sg_font, values), step_of(note), ev, 100u << 24, out);
         for (int k = 0; k < 2 * SG_FRAMES; ++k) wav.push_back((int16_t)(out[k] >> 16));
     }
 }
@@ -49,7 +49,7 @@ static double pitch_of(int* values, int note) {
     int out[2 * SG_FRAMES];
     std::vector<double> x;
     for (int b = 0; b < 200; ++b) {
-        sg_render(&v, values, step_of(note), b == 0 ? (SG_FRESH | SG_BEGINS) : 0, 100u << 24, out);
+        sg_render(&v, values, sg_pick(sg_font, values), step_of(note), b == 0 ? (SG_FRESH | SG_BEGINS) : 0, 100u << 24, out);
         for (int k = 0; k < SG_FRAMES; ++k) x.push_back(out[2 * k] + (double)out[2 * k + 1]);
     }
     double expect = 88200 / (440.0 * pow(2.0, (note - 69) / 12.0)), best = -1e300;
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
                 sg_font = &g;
                 SgVoice v = {};
                 int out[2 * SG_FRAMES], vals[8] = {0, 0, 100, 50, 0, 0, 50, 50};
-                for (int b = 0; b < 50; ++b) sg_render(&v, vals, step_of(60 + t % 30), b == 0 ? (SG_FRESH | SG_BEGINS) : 0, 100u << 24, out);
+                for (int b = 0; b < 50; ++b) sg_render(&v, vals, sg_pick(sg_font, vals), step_of(60 + t % 30), b == 0 ? (SG_FRESH | SG_BEGINS) : 0, 100u << 24, out);
             }
         }
         sg_font = 0;

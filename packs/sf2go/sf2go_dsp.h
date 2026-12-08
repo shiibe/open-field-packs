@@ -37,12 +37,16 @@ static inline sg_u32 sg_inc(const SgZone* z, sg_u32 step) {
     return inc > (64u << 16) ? 64u << 16 : inc;
 }
 
-static inline void sg_begin(SgVoice* v, const SgFont* f, const int* values, sg_u32 step, sg_u32 velocity) {
+// The preset a slot's values name: the frame thread works it out from the values as set, so an LFO or MIDI moving
+// the values never changes the instrument under a note.
+static inline sg_u32 sg_pick(const SgFont* f, const int* values) {
+    sg_u32 bank = values[SG_FOLDER] == SG_KIT_FOLDER ? (sg_u32)SG_KITS : (sg_u32)(values[SG_BANK] < 0 ? 0 : values[SG_BANK]);
+    return sg_preset_of(f, bank, (sg_u32)(values[SG_SOUND] < 0 ? 0 : values[SG_SOUND]));
+}
+
+static inline void sg_begin(SgVoice* v, const SgFont* f, sg_u32 p, sg_u32 step, sg_u32 velocity) {
     v->zones = 0;
-    int folder = values[SG_FOLDER];
-    sg_u32 bank = folder == SG_KIT_FOLDER ? (sg_u32)SG_KITS : (sg_u32)(values[SG_BANK] < 0 ? 0 : values[SG_BANK]);
-    sg_u32 p = sg_preset_of(f, bank, (sg_u32)(values[SG_SOUND] < 0 ? 0 : values[SG_SOUND]));
-    if (p == SG_NONE) return;
+    if (p >= f->presets) return;
     sg_u32 key = sg_note_of(step), vel = velocity >> 24;
     if (vel > 127u) vel = 127u;
     const SgPreset* pr = &f->preset[p];
@@ -118,14 +122,14 @@ static inline int sg_read(const short* s, const SgZone* z, sg_u32* idx, sg_u32* 
 
 // One voice's block: up to two zones (a stereo pair or a layer), each read once, or twice with copy (a second
 // reading a little sharper), then the font's envelope, the tone lowpass, bits, and out as stereo Q1.31.
-static inline void sg_render(SgVoice* v, const int* values, sg_u32 step, sg_u32 events, sg_u32 velocity, int* out) {
+static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u32 step, sg_u32 events, sg_u32 velocity, int* out) {
     const SgFont* f = sg_font;
     sg_u32 number = sg_number;
     if (events & (sg_u32)SG_FRESH) { v->zones = 0; v->number = 0; }
     if (!f) { v->zones = 0; sg_silence(out); return; }
     if (events & (sg_u32)SG_BEGINS) {
         v->number = number;
-        sg_begin(v, f, values, step, velocity);
+        sg_begin(v, f, preset, step, velocity);
         sg_struck = sg_struck + 1u;
     }
     if (events & (sg_u32)SG_ENDS) v->released = 1;

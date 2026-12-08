@@ -13,6 +13,7 @@ enum { ASK = 0, POOL = 1, TABLE = 2, VALUES = 8, FRAME_LEVEL_4 = 40, INPUT_LEVEL
 enum { POOL_BYTES = 16 << 20, TABLE_BYTES = 1 << 20, DISKS = 64, NAME = 40 };
 
 static volatile u32 sounding;
+static volatile u32 slot_preset[8] = {SG_NONE, SG_NONE, SG_NONE, SG_NONE, SG_NONE, SG_NONE, SG_NONE, SG_NONE};
 
 extern "C" void sf2go_render(const Op1fVoiceBlock* now) OP1F_NAMED("sf2go_render");
 extern "C" void sf2go_render(const Op1fVoiceBlock* now) {
@@ -21,7 +22,7 @@ extern "C" void sf2go_render(const Op1fVoiceBlock* now) {
         return;
     }
     u32 was = sg_held, bit = 1u << (now->voice & 7u);
-    sg_render((SgVoice*)now->state, now->values, now->step, now->events, now->velocity, now->out);
+    sg_render((SgVoice*)now->state, now->values, slot_preset[now->slot & 7u], now->step, now->events, now->velocity, now->out);
     sounding = sg_held != was ? sounding | bit : sounding & ~bit;
 }
 
@@ -61,6 +62,18 @@ static struct {
     char loaded_name[NAME], want_name[NAME];
     unsigned char *pool, *table;
 } io;
+
+// Which preset each slot plays, from its values as set: the audio thread reads it at each note's start.
+static void pick_presets() {
+    for (u32 s = 0; s < 8u; ++s) {
+        int w[VALUES] = {0};
+        u32 p = (u32)SG_NONE;
+        if (io.loaded && op1f_param_get(&op1f_card_sf2go, ASK, s, SG_SOUND, &w[SG_SOUND]) == 0 &&
+            op1f_param_get(&op1f_card_sf2go, ASK, s, SG_FOLDER, &w[SG_FOLDER]) == 0 && op1f_param_get(&op1f_card_sf2go, ASK, s, SG_BANK, &w[SG_BANK]) == 0)
+            p = sg_pick(&font, w);
+        slot_preset[s] = p;
+    }
+}
 
 static int same(const char* a, const char* b) {
     while (*a && *a == *b) ++a, ++b;
@@ -132,6 +145,7 @@ static void step_load() {
         if (!io.want) return;
         io.want = 0;
         sg_font = 0;
+        for (u32 s = 0; s < 8u; ++s) slot_preset[s] = (u32)SG_NONE;
         io.phase = 1;
         return;
     }
@@ -146,6 +160,7 @@ static void step_load() {
         io.bytes = (u32)got;
         io.failed = 0;
         sg_number = sg_number + 1u;
+        pick_presets();
         sg_font = &font;
         int at = disk_index(io.loaded_name);
         if (at >= 0) io.pick = (u32)at;
@@ -530,6 +545,8 @@ extern "C" void sf2go_frame(const Op1fFrame* now) {
         }
         step_load();
     }
+
+    if (sg_font) pick_presets();
 
     u32 slot = slot_now;
     int v[VALUES];

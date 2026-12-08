@@ -11,13 +11,17 @@ extern "C" const unsigned op1f_memory_2 OP1F_NAMED("op1f_memory_2");
 enum { ASK = 0, POOL = 1, TABLE = 2, VALUES = 8, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, BLOCK_LEVEL_9 = 52 };
 enum { POOL_BYTES = 16 << 20, TABLE_BYTES = 1 << 20, DISKS = 64, NAME = 40 };
 
+static volatile u32 sounding;
+
 extern "C" void sf2go_render(const Op1fVoiceBlock* now) OP1F_NAMED("sf2go_render");
 extern "C" void sf2go_render(const Op1fVoiceBlock* now) {
     if (now->bytes < (u32)BLOCK_LEVEL_9 || !now->state) {
         for (u32 k = 0; k < 2u * (u32)SG_FRAMES; ++k) now->out[k] = 0;
         return;
     }
+    u32 was = sg_held, bit = 1u << (now->voice & 7u);
     sg_render((SgVoice*)now->state, now->values, now->step, now->events, now->velocity, now->out);
+    sounding = sg_held != was ? sounding | bit : sounding & ~bit;
 }
 
 static volatile u32 shown_where, shown_how, slot_now;
@@ -52,7 +56,7 @@ static SgFont font;
 static struct {
     char names[2560];
     char disk[DISKS][NAME];
-    u32 disks, listed, pick, loaded, want, phase, failed, was_disk, was_shift;
+    u32 disks, listed, pick, loaded, want, phase, failed, was_disk, was_shift, bytes;
     char loaded_name[NAME], want_name[NAME];
     unsigned char *pool, *table;
 } io;
@@ -138,6 +142,7 @@ static void step_load() {
     copy(io.loaded_name, io.want_name, NAME);
     if (got > 0 && sg_parse(&font, io.pool, (u32)got, io.table, (u32)TABLE_BYTES)) {
         io.loaded = 1;
+        io.bytes = (u32)got;
         io.failed = 0;
         sg_number = sg_number + 1u;
         sg_font = &font;
@@ -358,11 +363,30 @@ static void paint(const Op1fFrame* now, const int* v) {
 
     bevel(0, 0, 480, 15, SURF0);
     op1f_paint_block(cv, 5, 3, 10, 8, banana_px, 10, KEY);
-    char line[48];
-    text(18, 4, "sf2go", TEXT); text(58, 4, "Disk", TEXT);
+    char line[24];
+    if (io.loaded) {
+        clip(line, io.loaded_name, 23);
+        for (u32 c = 0; line[c]; ++c) if (line[c] == '.' && (line[c + 1] | 32) == 's') { line[c] = 0; break; }
+    } else copy(line, "sf2go", sizeof line);
+    text(19, 4, line, TEXT);
+    int right = 474;
+    if (io.loaded) {
+        u32 kb = io.bytes >> 10;
+        number(line, (int)(kb < 1024u ? kb : kb >> 10));
+        u32 n = 0;
+        while (line[n]) ++n;
+        if (kb < 1024u) copy(line + n, " KB", 4);
+        else { line[n] = '.'; line[n + 1] = (char)('0' + (((kb & 1023u) * 10u) >> 10)); copy(line + n + 2, " MB", 4); }
+        right -= width(line);
+        text(right, 4, line, SUB0);
+        right -= 12;
+    }
+    u32 on = sounding;
+    for (int i = 5; i >= 0; --i) { right -= 6; box(right, 5, 4, 5, (on >> i) & 1u ? MAUVE : SURF1); }
+    right -= 10;
     copy(line, "Bank ", 8);
     number(line + 5, clamp(bank_of(v) == (u32)SG_KITS ? 128 : v[SG_BANK], 0, 999));
-    text(90, 4, line, TEXT); text(148, 4, "View", TEXT);
+    text(right - width(line), 4, line, SUB0);
 
     int fsel = clamp(v[SG_FOLDER], 0, SG_FOLDERS - 1);
     win(10, 22, 118, 170, "Folders", 0);

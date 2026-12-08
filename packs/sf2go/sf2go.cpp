@@ -618,6 +618,16 @@ extern "C" void sf2go_frame(const Op1fFrame* now) {
     int v[VALUES];
     for (u32 i = 0; i < (u32)VALUES; ++i)
         if (op1f_param_get(&op1f_card_sf2go, ASK, slot, i, &v[i]) != 0) v[i] = 0;
+    static u32 settled;
+    if (io.loaded && settled != sg_number) {
+        settled = sg_number;
+        int b = clamp(v[SG_BANK], 0, SG_KITS);
+        if (!has(b, v[SG_SOUND])) {
+            if (bank_at(b) < 0) set(slot, SG_BANK, v[SG_BANK] = b = next_bank(-1, 1));
+            for (int q = 0; q < 128; ++q)
+                if (has(b, q)) { set(slot, SG_SOUND, v[SG_SOUND] = q); break; }
+        }
+    }
     int shift = now->shift != 0;
     if (io.was_shift && !shift && io.disks && io.pick < io.disks && !(io.loaded && same(io.disk[io.pick], io.loaded_name))) {
         ask_load(io.disk[io.pick]);

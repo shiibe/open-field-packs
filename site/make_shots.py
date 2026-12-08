@@ -20,6 +20,7 @@ TESTS = {
     "pump": ("page_test.cpp", ["-include", "array"]),
     "smash": ("page_test.cpp", ["-include", "array"]),
     "soda": ("svg_page_test.cpp", []),
+    "sunken": ("page_test.cpp", []),
 }
 
 

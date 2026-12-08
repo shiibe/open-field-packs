@@ -649,3 +649,65 @@ sf_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" vie
 open(os.path.join(root, "thumbs/sf2go.svg"), "w").write(sf_tile)
 shutil.copy(os.path.join(root, "thumbs/sf2go.svg"), os.path.join(root, "site/public/thumbs/sf2go.svg"))
 print("wrote thumbs/sf2go.svg")
+
+# sunken: the ballroom without the values row, as the page itself plays a tune: its test (packs/sunken/test/page_test.cpp
+# --loop) records every part's place and whether it shows for 100 of the page's 45 ms steps, and each part that changes
+# gets step keyframes from that.
+import subprocess as _sp
+import tempfile as _tf
+
+_shots = _iu.spec_from_file_location("make_shots", os.path.join(root, "site/make_shots.py"))
+_ms = _iu.module_from_spec(_shots)
+_shots.loader.exec_module(_ms)
+with _tf.TemporaryDirectory() as _tmp:
+    _t = os.path.join(root, "packs/sunken/test")
+    _sp.run(["clang++", "-std=c++17", "-O1", "-w", "-DNDEBUG", "-Ishim", "page_test.cpp", "-o", os.path.join(_tmp, "page")], cwd=_t, check=True)
+    _sp.run([os.path.join(_tmp, "page"), "--loop", os.path.join(_tmp, "loop.txt")], cwd=_t, check=True)
+    _rec = open(os.path.join(_tmp, "loop.txt")).read()
+_frames = [dict((ln.split()[0], ln.split()[1:]) for ln in f.strip().splitlines()[1:]) for f in _rec.split("frame ")[1:]]
+_N, _STEP = len(_frames), 0.045
+body = _ms.added(os.path.join(root, "packs/sunken/sunken.svg.make")).split('<g id="row"', 1)[0]
+_mat = lambda v: "matrix(%g,%g,%g,%g,%g,%g)" % tuple(int(v[i]) / 1024 for i in (1, 2, 4, 5, 7, 8))
+sunken_css = ""
+for _name in _frames[0]:
+    _states = [f[_name] for f in _frames]
+    _first = _states[0]
+    _tag = re.compile(r'<g id="%s"([^>]*)>' % re.escape(_name))
+    _attrs = "" if _first[0] == "1" else ' visibility="hidden"' if _first[0] == "0" else None
+    if len(_first) > 1:
+        _m = [int(v) / 1024 for v in _first[1:]]
+        _extra = ' transform="matrix(%g %g %g %g %g %g)"' % (_m[0], _m[1], _m[3], _m[4], _m[6], _m[7])
+    else:
+        _extra = ""
+    _cls = ""
+    if any(s[0] != _first[0] for s in _states):
+        _cls += " v_" + _name
+        sunken_css += ".v_%s { animation: v_%s %ss step-end infinite; } " % (_name, _name, _N * _STEP)
+        sunken_css += _steps("v_" + _name, ["visibility: %s;" % ("visible" if s[0] == "1" else "hidden") for s in _states]) + " "
+    if len(_first) > 1 and any(s[1:] != _first[1:] for s in _states):
+        _cls += " m_" + _name
+        sunken_css += ".m_%s { transform-box: view-box; transform-origin: 0 0; animation: m_%s %ss step-end infinite; } " % (_name, _name, _N * _STEP)
+        sunken_css += _steps("m_" + _name, ["transform: %s;" % _mat(["0"] + s[1:]) for s in _states]) + " "
+
+    def _sub(g, _name=_name, _attrs=_attrs, _extra=_extra, _cls=_cls):
+        a = re.sub(r' (visibility|transform)="[^"]*"', "", g.group(1)) if _attrs is not None or _extra else g.group(1)
+        a += (_attrs or "") + _extra + (' class="%s"' % _cls.strip() if _cls else "")
+        return '<g id="%s"%s>' % (_name, a)
+    body = _tag.sub(_sub, body, count=1)
+open(os.path.join(root, "site/public/sunken.svg"), "w").write(animated("0 0 480 172", body, sunken_css))
+print("wrote site/public/sunken.svg: %d bytes" % os.path.getsize(os.path.join(root, "site/public/sunken.svg")))
+
+# sunken's tile: a grand from the front with its lid up and its keys showing, in the tiles' bold lines, and blue bubbles rising off it.
+_ink = 'stroke="#111111" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"'
+_keys = "".join('<path d="M%g,58 V71" stroke="#111111" stroke-width="2.2"/>' % (31 + i * 11.25) for i in range(1, 8))
+_keys += "".join('<rect x="%g" y="58" width="5" height="7" rx="1" fill="#111111"/>' % (31 + i * 11.25 - 2.5) for i in (1, 2, 4, 5, 6))
+sunken_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120">'
+               '<path d="M34,108 V78 M116,108 V78" fill="none" %s/>' % _ink
+               + '<path d="M36,48 L106,16 C112,13 118,17 117,24 L116,48 M84,48 L94,30" fill="none" %s/>' % _ink
+               + '<rect x="22" y="48" width="106" height="30" rx="4" fill="none" %s/>' % _ink
+               + '<rect x="31" y="58" width="90" height="13" rx="1.5" fill="none" stroke="#111111" stroke-width="3"/>' + _keys
+               + "".join('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#3B8EDB" stroke-width="3"/>' % c for c in ((131, 30, 5.5), (140, 15, 4), (127, 8, 2.8)))
+               + "</svg>\n")
+open(os.path.join(root, "thumbs/sunken.svg"), "w").write(sunken_tile)
+shutil.copy(os.path.join(root, "thumbs/sunken.svg"), os.path.join(root, "site/public/thumbs/sunken.svg"))
+print("wrote thumbs/sunken.svg")

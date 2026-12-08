@@ -1,0 +1,25 @@
+{
+	"kind": "synth",
+	"page": "sunken.svg",
+	"colour": "#2fa59b",
+	"alt": "The sunken T1 page: a grand piano in the ballroom of a sunken liner, with angelfish dancing under the chandelier",
+	"blurb": "Lofi piano from the bottom of the sea.",
+	"firmware": "1.7.3",
+	"story": "The band went down with the ship. The piano kept playing.",
+	"lede": "A lofi piano that sounds like it's been at the bottom of the sea for a while. It's modelled on a real grand piano, then worn down: warble pulls the pitch around like old tape, water muffles it, rust knocks it out of tune and grit crunches it like an old sampler. Pick from four voicings: grand, felt, bright and glass. Harder notes come out brighter. It comes with 9 sounds to start from, including deep, rusty, tape and lullaby.",
+	"where": "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>sunken</b>.",
+	"knobs": [
+		["voicing", "grand, felt, bright or glass. Grand is the piano as it was recorded, felt is soft and muffled, bright is short and bright, and glass has no hammer, swells in and rings long."],
+		["warble", "a slow wobble in pitch, like a worn tape."],
+		["decay", "how long notes ring while you hold them."],
+		["water", "muffles the piano and softens the hammer, like hearing it from under the water."]
+	],
+	"shift": [
+		["felt", "50 is the piano as it is. Lower is harder and brighter, higher is softer and darker."],
+		["rust", "knocks the strings out of tune so they beat against each other."],
+		["release", "how long notes ring after you let go."],
+		["grit", "crunches the sound down like an old sampler."]
+	],
+	"notes": ["The piano is modelled on the Salamander Grand Piano by Alexander Holm (CC BY 3.0)."],
+	"changelog": [["v1", ["First release."]]]
+}

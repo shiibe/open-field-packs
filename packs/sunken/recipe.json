@@ -1,0 +1,145 @@
+{
+  "about": "a lofi piano from the bottom of the sea, with four voicings and warble, water, rust and grit to wear it down.",
+  "name": "sunken",
+  "version": 1,
+  "interface": 1,
+  "build": "sunken",
+  "sources": [
+    "../packs/sunken/sunken.cpp",
+    "../packs/sunken/sunken_card.s",
+    "../packs/sunken/sunken_dsp.s",
+    "../packs/sunken/sunken_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "sunken.svg",
+      "file": "../packs/sunken/sunken.svg.make"
+    }
+  ],
+  "card": {
+    "level": 10,
+    "frame": "sunken_frame",
+    "pick": null,
+    "pictures": true,
+    "input": "sunken_input",
+    "folders": [
+      {
+        "shown": false
+      }
+    ],
+    "asks": [
+      {
+        "kind": "memory",
+        "name": "sunken",
+        "bytes": 3145728,
+        "align": 32
+      },
+      {
+        "kind": "engine",
+        "name": "sunken",
+        "stereo": false,
+        "cycles": 40000,
+        "voice_bytes": 1536,
+        "voice_align": 32,
+        "render": "sunken_render",
+        "reset": null,
+        "shown": "sunken_shown",
+        "params": [
+          {
+            "name": "voicing",
+            "low": 0,
+            "high": 3,
+            "start": 0
+          },
+          {
+            "name": "warble",
+            "low": 0,
+            "high": 100,
+            "start": 25
+          },
+          {
+            "name": "decay",
+            "low": 0,
+            "high": 100,
+            "start": 50
+          },
+          {
+            "name": "water",
+            "low": 0,
+            "high": 100,
+            "start": 25
+          },
+          {
+            "name": "felt",
+            "low": 0,
+            "high": 100,
+            "start": 50
+          },
+          {
+            "name": "rust",
+            "low": 0,
+            "high": 100,
+            "start": 20
+          },
+          {
+            "name": "release",
+            "low": 0,
+            "high": 100,
+            "start": 25
+          },
+          {
+            "name": "grit",
+            "low": 0,
+            "high": 100,
+            "start": 20
+          }
+        ],
+        "sounds": [
+          {
+            "name": "sunken",
+            "file": "sunken.json"
+          },
+          {
+            "name": "grand",
+            "file": "grand.json"
+          },
+          {
+            "name": "felt",
+            "file": "felt.json"
+          },
+          {
+            "name": "bright",
+            "file": "bright.json"
+          },
+          {
+            "name": "glass",
+            "file": "glass.json"
+          },
+          {
+            "name": "deep",
+            "file": "deep.json"
+          },
+          {
+            "name": "rusty",
+            "file": "rusty.json"
+          },
+          {
+            "name": "tape",
+            "file": "tape.json"
+          },
+          {
+            "name": "lullaby",
+            "file": "lullaby.json"
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

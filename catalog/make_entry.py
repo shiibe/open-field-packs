@@ -47,6 +47,11 @@ FACTS = {
         "description": "A synth that plays SF2 files, like the sound banks of 90s games. Comes with PocketSongsGM, a free General MIDI set.",
         "files": [{"path": "packs/sf2go/fonts/PocketSongsGM.sf2", "to": "sf2go/PocketSongsGM.sf2"}],
     },
+    "sunken": {
+        "categories": ["synths"],
+        "description": "A lofi piano from the bottom of the sea, with four voicings and warble, water, rust and grit to wear it down.",
+        "files": [{"path": "packs/sunken/sunken.bin", "to": "sunken/sunken.bin"}],
+    },
     "laundromat": {
         "categories": ["effects"],
         "description": "A delay where each echo comes back a little more washed out than the last, until the tail turns into reverb.",

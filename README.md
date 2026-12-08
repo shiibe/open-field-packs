@@ -10,6 +10,7 @@ My goal is to create stock-adjacent expansion packs that feel like they could ha
 | --- | --- | --- | --- |
 | [hypersaw](packs/hypersaw/README.md) | v3 | <img src="packs/hypersaw/page.png" width="240" alt="The hypersaw T1 page: a lumberjack sawing a log with a chainsaw"> | *Seven blades. This ain't your regular chainsaw.*<br>Supersaw synth with sub, noise, a filter and 12 presets.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/hypersaw.pack) |
 | [soda](packs/soda/README.md) | v3 | <img src="packs/soda/page.png" width="240" alt="The soda T1 page: a vending machine in an alley at night with a lucky cat on top"> | *Every can is ¥300. The maneki-neko is not for sale.*<br>Synth that goes from chiptune square to glass bell.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/soda.pack) |
+| [sunken](packs/sunken/README.md) | v1 | <img src="packs/sunken/page.png" width="240" alt="The sunken T1 page: a grand piano in the ballroom of a sunken liner, with angelfish dancing under the chandelier"> | *The band went down with the ship. The piano kept playing.*<br>Lofi piano from the bottom of the sea.<br>[Download](https://github.com/shiibe/open-field-packs/raw/main/site/public/packs/sunken.pack) and its [sunken.bin](https://github.com/shiibe/open-field-packs/raw/main/packs/sunken/sunken.bin) for `user/pf/sunken` |
 
 ## Effects
 

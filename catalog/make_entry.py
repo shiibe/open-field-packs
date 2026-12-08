@@ -3,7 +3,8 @@ Commit and push first, then from the repository root: python3 -I catalog/make_en
 --draft fills a placeholder commit so the entry can be checked before the repository is public.
 --changes writes every pack's packs/<pack>/changes.json, the install page's "what's new", from the site's changelogs;
 the page reads it from the default branch, so commit and push it, with no new entry needed.
---manual writes every pack's packs/<pack>/manual.md the same way from the site's manual; site/make_shots.py renders its page.png."""
+--manual writes every pack's packs/<pack>/manual.md the same way from the site's manual (roll's is kept by hand); site/make_shots.py
+renders its page.png."""
 import hashlib
 import json
 import os
@@ -35,7 +36,7 @@ FACTS = {
     },
     "roll": {
         "categories": ["sequencing"],
-        "description": "An eight-bar piano roll sequencer for the synth and the drum.",
+        "description": "A piano roll sequencer for the synth and the drum.",
     },
     "soda": {
         "categories": ["synths"],
@@ -126,6 +127,9 @@ def write_manual(name):
 def main():
     if "--manual" in sys.argv:
         for name in FACTS:
+            if name == "roll":                            # a page each, with pictures from its test/shot.sh: kept by hand
+                print("left " + manual_path(name))
+                continue
             write_manual(name)
             print("wrote " + manual_path(name))
         return

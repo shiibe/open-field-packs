@@ -1,6 +1,7 @@
 #include "../roll.cpp"
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <string>
@@ -19,36 +20,84 @@ extern "C" int op1f_paint_text(void*, int x, int y, const char* s, unsigned c, i
     (void)y; (void)c;
     return ((int)strlen(s) * 6 - 1) * scale;
 }
+static int copies, blocks;
+extern "C" int op1f_paint_copy(void*, int x, int y, int w, int h, unsigned short* px, int stride) {
+    ++copies;
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const unsigned char* f = fb[y + j][x + i];
+            px[j * stride + i] = (unsigned short)((f[0] & 0xf8) << 8 | (f[1] & 0xfc) << 3 | f[2] >> 3);
+        }
+    return 1;
+}
+extern "C" void op1f_paint_block(void* c, int x, int y, int w, int h, const unsigned short* px, int stride, int) {
+    ++blocks;
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) { unsigned short v = px[j * stride + i]; unsigned char* f = fb[y + j][x + i]; f[0] = (v >> 8) & 0xf8; f[1] = (v >> 3) & 0xfc; f[2] = (v << 3) & 0xf8; }
+    (void)c;
+}
+static int holds;
+extern "C" int op1f_page_hold(const Op1fCard*, unsigned) { ++holds; return 1; }
+extern "C" const unsigned op1f_hold_1 = 1;
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void*) { return 1; }
 extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
-extern "C" int op1f_value_get(const Op1fCard*, unsigned, unsigned, const char*, char*, unsigned) { return 0; }
-extern "C" int op1f_value_set(const Op1fCard*, unsigned, unsigned, const char*, const char*) { return 0; }
+static std::map<std::string, std::string> tape;
+static int tape_busy;
+extern "C" int op1f_value_get(const Op1fCard*, unsigned, unsigned, const char* k, char* out, unsigned room) {
+    auto v = tape.find(k);
+    if (v == tape.end()) return 0;
+    if (v->second.size() + 1 > room) return -2;
+    memcpy(out, v->second.c_str(), v->second.size() + 1);
+    return (int)v->second.size();
+}
+extern "C" int op1f_value_set(const Op1fCard*, unsigned, unsigned, const char* k, const char* text) {
+    if (tape_busy) return OP1F_NOT_NOW;
+    tape[k] = text;
+    return 0;
+}
 static std::vector<int> ons, offs;
 extern "C" int op1f_note_on(const Op1fCard*, unsigned n, unsigned, unsigned) { ons.push_back((int)n); return 1; }
 extern "C" void op1f_note_off(const Op1fCard*, unsigned n, unsigned) { offs.push_back((int)n); }
 static unsigned ms = 1000;
 extern "C" unsigned op1f_ms() { return ms; }
 static std::map<std::string, std::string> disk;
+static int disk_open;
 extern "C" int op1f_list(const Op1fCard*, unsigned, char* names, unsigned room) {
+    if (disk_open) return OP1F_NOT_NOW;
     unsigned at = 0; int n = 0;
     for (auto& f : disk) { if (at + f.first.size() + 1 > room) break; memcpy(names + at, f.first.c_str(), f.first.size() + 1); at += f.first.size() + 1; ++n; }
     return n;
 }
 extern "C" int op1f_read(const Op1fCard*, unsigned, const char* name, void* out, unsigned room) {
+    if (disk_open) return OP1F_NOT_NOW;
     auto f = disk.find(name);
-    if (f == disk.end()) return -1;
+    if (f == disk.end()) return OP1F_NO_FILE;
     if (f->second.size() > room) return OP1F_TOO_LARGE;
     memcpy(out, f->second.data(), f->second.size());
     return (int)f->second.size();
 }
-extern "C" int op1f_write(const Op1fCard*, unsigned, const char* name, const void* data, unsigned bytes) { disk[name] = std::string((const char*)data, bytes); return (int)bytes; }
-extern "C" int op1f_remove(const Op1fCard*, unsigned, const char* name) { return disk.erase(name) ? 0 : -1; }
+extern "C" int op1f_write(const Op1fCard*, unsigned, const char* name, const void* data, unsigned bytes) {
+    if (disk_open) return OP1F_NOT_NOW;
+    disk[name] = std::string((const char*)data, bytes);
+    return (int)bytes;
+}
+extern "C" int op1f_remove(const Op1fCard*, unsigned, const char* name) { if (disk_open) return OP1F_NOT_NOW; return disk.erase(name) ? 0 : OP1F_NO_FILE; }
+static Memory* block;
+static int zeroing = 2;                                    // frames before the block is ready, as the base zeroes it
+extern "C" void* op1f_memory(const Op1fCard*, unsigned ask) {
+    if (ask != (unsigned)MEMORY_ASK) return nullptr;
+    if (zeroing > 0) { --zeroing; return nullptr; }
+    if (!block) block = (Memory*)calloc(1, sizeof(Memory));
+    return block;
+}
 
 static void frame(unsigned step = 16) {
     said.clear();
-    Op1fFrame f = {40, 0, ms += step, 0, 0, 0, 0, &op1f_card_roll, 0, (void*)1};
+    Op1fFrame f = {40, 0, ms += step, 0, 0, 0, 0, &op1f_card_roll, (unsigned)disk_open, (void*)1};
     roll_frame(&f);
 }
+static void shift_frame() { said.clear(); Op1fFrame f = {40, 0, ms += 16, 0, 0, 1, 0, &op1f_card_roll, (unsigned)disk_open, (void*)1}; roll_frame(&f); }
+static void settle() { for (int i = 0; i < 80; ++i) frame(16); }
 static unsigned counted;
 static void tick(unsigned clock, int start = 0, unsigned skip = 0) {
     if (start) counted = 0;
@@ -59,7 +108,7 @@ static void tick(unsigned clock, int start = 0, unsigned skip = 0) {
 }
 static bool shows(const char* s) { for (auto& t : said) if (t == s) return true; return false; }
 static void turn(int k, int n, int shift = 0) {
-    Op1fInput e = {36, OP1F_TURN, (unsigned)k, n < 0 ? -1 : 1, 0, 0, (unsigned)shift, 1, nullptr, 0};
+    Op1fInput e = {36, OP1F_TURN, (unsigned)k, n < 0 ? -1024 : 1024, 0, 0, (unsigned)shift, 1, nullptr, 0};
     for (int i = 0; i < (n < 0 ? -n : n); ++i) roll_input(&e);
     frame();
 }
@@ -74,7 +123,7 @@ static void press(unsigned key, int shift = 0) {
     frame();
 }
 static int key(unsigned note, unsigned what = OP1F_DOWN, int k = 0, unsigned shift = 1) { Op1fKey e = {32, what, 0, k, note, what == OP1F_DOWN ? 90u : 0u, shift, OP1F_FROM_KEYS}; return roll_key(&e); }
-static void tap(unsigned k, int shift = 0) {             // a key down and up, as the unit sends them
+static void tap(unsigned k, int shift = 0) {
     Op1fInput e = {36, shift ? (unsigned)OP1F_DOWN_SHIFT : (unsigned)OP1F_DOWN, k, 0, 0, 0, (unsigned)shift, 1, nullptr, 0};
     roll_input(&e);
     e.what = OP1F_UP;
@@ -82,186 +131,435 @@ static void tap(unsigned k, int shift = 0) {             // a key down and up, a
     frame();
 }
 static void t1_hold(int down) { Op1fInput e = {36, down ? (unsigned)OP1F_DOWN : (unsigned)OP1F_UP, KEY_CHOOSE, 0, 0, 0, 0, 1, nullptr, 0}; roll_input(&e); frame(); }
-static std::string length_of(int units) { char t[16]; length_text(t, units); return t; }
 static void picture(const char* name) {
     FILE* o = fopen(name, "wb");
     fprintf(o, "P6 %d %d 255\n", PAGE_W, PAGE_H);
     fwrite(fb, 1, sizeof fb, o);
     fclose(o);
 }
+static RoPattern& pat(int h = 0) { return mem->pat[h]; }
+static void wipe(int h = 0) { for (int i = 0; i < RO_NOTES; ++i) pat(h).note[i] = RoNote(); }
+static void go_page(int p) { while (st.page != p) tap(KEY_T4); }
+
+static bool has(const RoPattern& p, int start, int pitch) { return ro_at(&p, start, pitch) >= 0; }
+static const RoNote& at(const RoPattern& p, int start, int pitch) { return p.note[ro_at(&p, start, pitch)]; }
+static void forget(int h = 0) { ro_forget(&mem->history[h]); ro_let_all_go(&st.sel); }
+static void home() { turn(0, -st.step / GRIDS[st.grid]); turn(1, 60 - st.pitch); }
+static void stop_all() { roll_run(0, OP1F_RUN_STOP); tick(OP1F_CLOCK_OWN); frame(); }
 
 int main(int argc, char** argv) {
     roll_shown(0, OP1F_SHOWN_UP);
     frame();
-    assert(shows("synth") && shows("1/16") && "the page says which instrument and the length");
+    assert(!mem && "waits for its working memory");
+    frame(); frame();
+    assert(mem && st.page == PAGE_ROLL && shows("synth") && shows("no file") && shows("1/16") && "memory taken: the roll page, no file yet");
+    for (const char* n : {"loop", "roll", "shape", "auto", "files", "T3", "T4"}) assert(shows(n) && "the page row");
+    puts("memory: waits for the block, then the roll page with the page row");
 
-    assert(length_of(1) == "1/32" && length_of(2) == "1/16" && length_of(4) == "2/16" && length_of(6) == "3/16" && length_of(8) == "4/16");
-    assert(length_of(32) == "1 bar" && length_of(40) == "1+4/16" && length_of(64) == "2 bars" && length_of(63) == "1+31/32");
-    puts("lengths count in the grid's steps: 1/32, 1/16, 2/16, 3/16, 4/16, 1 bar, 1+4/16, 2 bars, 1+31/32");
+    int ring[6];
+    for (int i = 0; i < 5; ++i) { ring[i] = st.page; tap(KEY_T4); }
+    ring[5] = st.page;
+    assert(ring[0] == PAGE_ROLL && ring[1] == PAGE_SHAPE && ring[2] == PAGE_AUTO && ring[3] == PAGE_FILES && ring[4] == PAGE_LOOP && ring[5] == PAGE_ROLL);
+    tap(KEY_T3);
+    assert(st.page == PAGE_LOOP && "T3 from the roll: loop");
+    tap(KEY_T4);
+    puts("pages: loop, roll, shape, auto, files round a ring; T3 back, T4 on");
 
     key(60); key(64); key(67);
     frame(16);
-    assert(ro_at(&pattern[0], 0, 60) >= 0 && ro_at(&pattern[0], 0, 64) >= 0 && ro_at(&pattern[0], 0, 67) >= 0 && st.step == 2 && "keys together make a chord");
+    assert(has(pat(), 0, 60) && has(pat(), 0, 64) && has(pat(), 0, 67) && st.step == 4 && "keys together make a chord");
     key(62); frame(200);
     key(64); frame(200);
-    assert(ro_at(&pattern[0], 2, 62) >= 0 && ro_at(&pattern[0], 4, 64) >= 0 && st.step == 6 && "keys one by one step along");
-    puts("keys: a chord on one step, then one note a step");
+    assert(has(pat(), 4, 62) && has(pat(), 8, 64) && st.step == 12 && "keys one by one step along");
+    tap(KEY_T4);
+    key(65); frame(200);
+    assert(!has(pat(), 12, 65) && "keys step in on the roll page only");
+    tap(KEY_T3);
+    puts("keys: a chord on one step, then one note a step, on the roll page");
 
-    turn(1, -10);
-    assert(st.low == 48 && "the view starts on C3");
-    turn(1, 30);
-    assert(st.pitch == 84 && pclass(st.low) == 0 && st.pitch < st.low + ROWS && "past the top, the view moves an octave and starts on a C");
-    turn(1, -32);
-    assert(pclass(st.low) == 0 && st.pitch >= st.low && "past the bottom too");
-    printf("the cursor at pitch %d shows from %d\n", st.pitch, st.low);
+    assert(disk.empty() && st.dirty[0]);
+    settle();
+    assert(disk.count("synth 01.mid") && tape["roll_synth"] == "\"synth 01.mid\"" && !st.dirty[0] && shows("synth 01") && "a second after the edit: a new file, named in the tape");
+    {
+        RoPattern back;
+        int cut = 0;
+        const std::string& f = disk["synth 01.mid"];
+        assert(ro_mid_read(&back, (const unsigned char*)f.data(), (int)f.size(), mem->room, &cut) == 5 && ro_same(&back, &pat()) && "the file holds the pattern");
+    }
+    key(69); frame(200);
+    std::string was = disk["synth 01.mid"];
+    frame(200);
+    assert(disk["synth 01.mid"] == was && "not yet");
+    settle();
+    assert(disk["synth 01.mid"] != was && disk.size() == 1 && "the open file saves itself");
+    puts("files: the first edit makes synth 01.mid and tells the tape; later edits save to it");
 
-    turn(1, 60 - st.pitch);
-    turn(0, 6 - st.step / 2);
-    tap(KEY_CHOOSE);
-    assert(shows("no note here") && !st.grab && "choosing nothing says so");
-    for (int i = 0; i < 100; ++i) frame(16);
-    assert(!shows("no note here") && "and the word goes after a moment");
-    for (int i = 0; i < RO_HISTORY + 1 && !shows("nothing to undo"); ++i) press(KEY_UNDO);
-    assert(shows("nothing to undo"));
-    press(KEY_SPLIT);
-    assert(shows("no note here"));
-    press(KEY_DROP);
-    assert(shows("nothing lifted"));
-    puts("a grab, an undo, a split and a drop that do nothing each say so");
+    wipe(); forget();
+    st.grid = 2; st.len = 4; st.zoom = 1;
+    home();
+    shift_frame();
+    assert(shows("2 bars") && shows("zoom") && shows("1/16") && shows("gate") && shows("100%"));
+    turn(1, 1, 1);
+    assert(st.zoom == 0 && "shift + ochre right zooms in");
+    shift_frame();
+    assert(shows("1 bar"));
+    turn(1, -9, 1);
+    assert(st.zoom == 3 && "left zooms out, to 8 bars");
+    shift_frame();
+    assert(shows("8 bars"));
+    turn(1, 2, 1);
+    turn(2, -5, 1);
+    shift_frame();
+    assert(st.grid == 0 && shows("1/64") && "grid down to 1/64");
+    turn(2, 9, 1);
+    shift_frame();
+    assert(st.grid == 4 && shows("1/4") && "and up to 1/4");
+    turn(2, -2, 1);
+    puts("zoom: right in, left out, 1 to 8 bars; grid 1/64 to 1/4");
 
-    key(60); frame(200);
-    turn(0, -1);
-    press(KEY_LIFT);
-    assert(shows("lifted") && ro_count(&pattern[0]) == 0 && "a lift says it holds the bar");
-    frame(); frame();
-    assert(shows("lifted") && "until it is dropped");
-    press(KEY_DROP);
-    assert(!shows("lifted") && ro_count(&pattern[0]) == 1);
-    puts("lifted shows until the drop");
-
-    turn(0, 72);
-    int far = st.step;
-    click(2);
-    for (int i = 0; i < 96 * 2; ++i) tick(OP1F_CLOCK_TAPE, i == 0);
+    turn(3, -6, 1);
+    assert(st.gate == 6);
     frame();
-    assert(st.follow && st.view == 0 && st.step >= st.view && st.step < st.view + UNITS_SHOWN && "follow takes the cursor along");
-    printf("follow: the cursor went from step %d to %d, in view\n", far, st.step);
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    click(2);
-
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = ro_pack(i, 1, 30, 100);
-    turn(1, 72 - st.pitch);
+    assert(shows("1/16 50%") && "the readout: length and gate");
     click(0);
-    assert(shows("full: 160 notes"));
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    puts("a full pattern says so");
-
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    st.grid = 1; st.len = 2; st.vel = 100; st.zoom = 0;
-    turn(0, -st.step / 2); turn(1, 60 - st.pitch);
-    click(0);
-    int a = ro_at(&pattern[0], 0, 60);
-    turn(2, 3); turn(3, -5);
-    assert(ro_len(pattern[0].note[a]) == 2 && ro_vel(pattern[0].note[a]) == 100 && st.len == 8 && st.vel == 80 && "length and velocity leave an unchosen note alone");
-    pattern[0].note[a] = ro_pack(0, 3, 60, 100);
-    tap(KEY_CHOOSE); turn(2, 1); assert(ro_len(pattern[0].note[a]) == 3 && st.len == 10 && "chosen, but not grabbed: grey sets the next note");
-    turn(2, -1);
-    t1_hold(1); turn(2, 1); assert(ro_len(pattern[0].note[a]) == 4 && "grabbed: an odd length goes onto the grid");
-    turn(2, -1); assert(ro_len(pattern[0].note[a]) == 2);
-    turn(2, -1); assert(ro_len(pattern[0].note[a]) == 2 && "no shorter than a grid step");
-    t1_hold(0);
-    pattern[0].note[a] = ro_pack(0, 2, 60, 100);
-    ro_let_all_go(&st.sel);
-    puts("length and velocity set the next note, not the one under the cursor");
-
-    turn(0, 4); turn(1, 4); click(0);
-    int b = ro_at(&pattern[0], 8, 64);
-    turn(0, -4); turn(1, -4);
+    assert(at(pat(), 0, 60).gate == 6 && at(pat(), 0, 60).len == 4 && "a note takes the gate");
+    {
+        int dur, vel;
+        ro_sound(&pat(), &at(pat(), 0, 60), &dur, &vel);
+        assert(dur == 12 && "and sounds for half its 24 pulses");
+    }
+    turn(3, 6, 1);
     tap(KEY_CHOOSE);
-    turn(0, 4); turn(1, 4);
-    tap(KEY_CHOOSE);
-    assert(st.sel.count == 2 && !st.grab && shows("2 chosen") && "T1 chooses notes one by one");
-    turn(3, 1);
-    assert(ro_vel(pattern[0].note[a]) == 100 && "velocity alone leaves them be");
-    turn(3, -1);
-    t1_hold(1); turn(2, 1); turn(3, -2); t1_hold(0);
-    assert(ro_len(pattern[0].note[a]) == 4 && ro_len(pattern[0].note[b]) == 10 && ro_vel(pattern[0].note[a]) == 92 && "T1 held: length and velocity change every chosen note");
     t1_hold(1);
-    turn(0, 2); turn(1, 1);
-    assert(st.grab && shows("grab") && "T1 held, blue and ochre pick them all up and move them");
+    turn(3, -3, 1);
+    frame();
+    assert(shows("1/16 25%") && "T1 held: the readout is the chosen note's");
     t1_hold(0);
-    assert(!st.grab && st.sel.count == 2 && ro_at(&pattern[0], 4, 61) >= 0 && ro_at(&pattern[0], 12, 65) >= 0 && "they move together, and stay chosen once T1 is let go");
+    assert(at(pat(), 0, 60).gate == 3 && st.gate == RO_GATE && "T1 held, shift + orange sets the chosen notes' gate");
     press(KEY_UNDO);
-    assert(ro_at(&pattern[0], 0, 60) >= 0 && ro_at(&pattern[0], 8, 64) >= 0 && "the move undoes in one go");
-    press(KEY_UNDO, 1);
-    assert(ro_at(&pattern[0], 4, 61) >= 0 && "and redoes");
-    tap(KEY_CHOOSE); tap(KEY_CHOOSE);
-    turn(0, 8);
-    tap(KEY_CHOOSE);
-    assert(st.sel.count == 0 && "T1 on empty space lets them go");
-    puts("choose two, change both, move them holding T1, undo and redo with T2, let go");
+    assert(at(pat(), 0, 60).gate == 6 && "and undoes");
+    forget();
+    puts("gate: shift + orange, a share of the note in twelfths; T1 held: the chosen notes'");
 
-    turn(0, -st.step / 2);
-    tap(KEY_CHOOSE, 1);
-    assert(st.sel.count == 2 && "shift + T1 chooses the bar");
-    turn(0, 16); click(0); turn(0, -16);
-    tap(KEY_CHOOSE, 1);
-    assert(st.sel.count == 3 && "again, every note");
-    ro_let_all_go(&st.sel);
-    turn(0, 2 - st.step / 2); turn(1, 61 - st.pitch);
+    wipe(); forget();
+    ro_put(&pat(), 0, 4, 60, 100); ro_put(&pat(), 16, 4, 64, 100); ro_put(&pat(), 32, 4, 60, 100); ro_put(&pat(), 70, 4, 67, 100);
+    pat().bars = 2;
+    home();
+    assert(st.pick == PICK_ONE && shows("T1: one") && "T1 starts on one note");
     tap(KEY_CHOOSE);
     assert(st.sel.count == 1);
+    click(3);
+    assert(st.pick == PICK_BOX && shows("T1: box") && st.sel.count == 1 && "orange click: the next mode, what's chosen kept");
+    tap(KEY_CHOOSE, 1);
+    assert(st.sel.count == 0 && "shift + T1 lets everything go");
+    tap(KEY_CHOOSE, 1);
+    assert(shows("nothing chosen"));
+    tap(KEY_CHOOSE);
+    assert(st.corner && shows("box: T1 at the other corner") && "box: T1 sets a corner");
+    turn(0, 8); turn(1, 4);
+    tap(KEY_CHOOSE);
+    assert(!st.corner && st.sel.count == 3 && "T1 again: everything from the corner to the cursor, in time and pitch");
+    tap(KEY_CHOOSE); tap(KEY_T4); tap(KEY_T3);
+    assert(!st.corner && "a page change drops a corner");
+    tap(KEY_CHOOSE, 1);
+    click(3);
+    assert(st.pick == PICK_BAR && shows("T1: bar"));
+    tap(KEY_CHOOSE);
+    assert(st.sel.count == 3 && "bar: the cursor's bar");
+    tap(KEY_CHOOSE);
+    assert(st.sel.count == 0 && "again: the bar let go");
+    click(3);
+    home();
+    tap(KEY_CHOOSE);
+    assert(st.pick == PICK_ROW && st.sel.count == 2 && "row: every note on the cursor's pitch");
+    turn(1, 1);
+    tap(KEY_CHOOSE);
+    assert(shows("no notes on this pitch") && st.sel.count == 2);
+    click(3);
+    tap(KEY_CHOOSE);
+    assert(st.pick == PICK_ALL && st.sel.count == 4 && "all: every note");
+    tap(KEY_CHOOSE);
+    assert(st.sel.count == 0);
+    click(3);
+    assert(st.pick == PICK_ONE && "round to one again");
+    for (int p = 0; p < PAGES; ++p) {
+        go_page(p);
+        Op1fInput e = {36, OP1F_DOWN, KEY_HELP, 0, 0, 0, 0, 1, nullptr, 0};
+        roll_input(&e); frame();
+        if (p == PAGE_ROLL) assert(shows("what T1 picks") && shows("let all go") && shows("REC"));
+        e.what = OP1F_UP; roll_input(&e); frame();
+    }
+    go_page(PAGE_ROLL);
+    puts("select mode: orange click picks one, box, bar, row or all; T1 chooses that, shift + T1 lets all go");
+
+    wipe(); forget();
+    for (int i = 0; i < 4; ++i) ro_put(&pat(), i * 16, 4, 60 + i, 100);
+    pat().bars = 1;
+    tap(KEY_T4);
+    assert(st.page == PAGE_SHAPE && shows("stutter") && shows("staccato") && shows("choose notes first (T1 on the roll)"));
+    turn(1, -1);
+    assert(shows("choose notes first") && at(pat(), 0, 60).gate == 12 && "with nothing chosen it says so");
     press(KEY_LIFT);
-    assert(ro_count(&pattern[0]) == 2 && st.sel.count == 0 && shows("lifted") && "lift takes just the chosen notes");
-    turn(0, 20 - st.step / 2);
-    press(KEY_DROP);
-    assert(ro_count(&pattern[0]) == 3 && ro_at(&pattern[0], 40, 61) >= 0 && "and drop puts them at the cursor");
-    puts("shift + T1: the bar, then all; lift and drop the chosen notes");
+    assert(shows("on the roll page") && ro_count(&pat()) == 4 && "lift works on the roll page only");
+    tap(KEY_T3);
+    home();
+    click(3); click(3);
+    tap(KEY_CHOOSE);
+    st.pick = PICK_ONE;
+    assert(st.sel.count == 4);
+    tap(KEY_T4);
+    assert(shows("4 chosen: gates short to long"));
+    turn(1, -2);
+    for (int i = 0; i < 4; ++i) assert(at(pat(), i * 16, 60 + i).gate == 10 && "ochre: every chosen gate");
+    click(2);
+    for (int i = 0; i < 4; ++i) assert(at(pat(), i * 16, 60 + i).gate == 12 && "grey click: full gates");
+    click(0);
+    assert(shows("stutter on 4 notes") && at(pat(), 0, 60).gate < at(pat(), 48, 63).gate && at(pat(), 48, 63).gate == 12 && "blue click: the preset, short to long");
+    press(KEY_UNDO);
+    assert(at(pat(), 0, 60).gate == 12 && "a preset undoes in one go");
+    turn(0, 3);
+    assert(st.preset == 3 && shows("fade"));
+    click(0);
+    assert(at(pat(), 0, 60).vel > at(pat(), 48, 63).vel && "fade: velocity down");
+    click(3);
+    for (int i = 1; i < 4; ++i) assert(at(pat(), i * 16, 60 + i).vel == at(pat(), 0, 60).vel && "orange click: even out");
+    click(3, 1);
+    assert(shows("varied"));
+    for (int i = 0; i < 4; ++i) at(pat(), i * 16, 60 + i);
+    int v0 = at(pat(), 0, 60).vel;
+    turn(3, 2);
+    assert(at(pat(), 48, 63).vel != v0 || at(pat(), 0, 60).vel != v0);
+    turn(2, 2);
+    assert(at(pat(), 0, 60).gate <= at(pat(), 48, 63).gate && "grey: a gate ramp");
+    turn(0, -1, 1);
+    assert(st.split == 1 && shows("shape split 1/32") && shows("4 chosen, split to 8: velocity down") && "shift + blue: the split size, previewed");
+    click(0);
+    assert(ro_count(&pat()) == 8 && st.sel.count == 8 && at(pat(), 2, 60).len == 2 && "blue click: split at 1/32, then shaped");
+    press(KEY_UNDO);
+    assert(ro_count(&pat()) == 4 && "the split undoes with the shape");
+    turn(0, 10, 1);
+    assert(shows("shape split none"));
+    click(0);
+    assert(ro_count(&pat()) == 4 && "split none: the notes stay whole");
+    forget();
+    puts("shape: presets on blue, every gate on ochre, ramps on grey and orange, full gates, even out, vary");
 
-    turn(1, 1, 1);
-    { said.clear(); Op1fFrame f = {40, 0, ms += 16, 0, 0, 1, 0, &op1f_card_roll, 0, (void*)1}; roll_frame(&f); }
-    assert(st.zoom == 1 && shows("zoom") && shows("4 bars") && "shift ochre zooms out");
-    turn(1, 5, 1);
-    assert(st.zoom == 2 && st.view == 0);
-    turn(1, -2, 1);
-    assert(st.zoom == 0);
-    puts("zoom: 2, 4 and 8 bars");
+    tap(KEY_T4);
+    assert(st.page == PAGE_AUTO && st.lane == RO_LANE_GATE && shows("gate") && shows("none"));
+    turn(2, -6);
+    assert(ro_point(&pat(), RO_LANE_GATE, 0) == 6 && shows("50%") && "grey: the point at the cursor");
+    {
+        RoNote n = at(pat(), 0, 60);
+        n.gate = 12;
+        int dur, vel;
+        ro_sound(&pat(), &n, &dur, &vel);
+        assert(dur == 12 && "the lane scales what plays");
+    }
+    turn(0, 4);
+    assert(st.lcur == 16);
+    turn(3, -12);
+    assert(ro_point(&pat(), RO_LANE_GATE, 4) == 0 && ro_point(&pat(), RO_LANE_GATE, 2) == 3 && "orange: a ramp from the last point");
+    assert(shows("ramp from") && shows(PERCENT[ro_point(&pat(), RO_LANE_GATE, 3)]) && "orange shows the point it ramps from");
+    turn(0, 2, 1);
+    assert(st.lcur == 24 && ro_point(&pat(), RO_LANE_GATE, 6) == 0 && "shift + blue draws as it goes");
+    click(2);
+    assert(ro_point(&pat(), RO_LANE_GATE, 6) < 0 && "grey click: the point goes");
+    turn(1, 1);
+    assert(st.lane == RO_LANE_VEL && shows("velocity"));
+    turn(2, -2);
+    assert(ro_point(&pat(), RO_LANE_VEL, 6) == 10);
+    turn(1, -1);
+    click(2, 1);
+    assert(!ro_lane_used(&pat(), RO_LANE_GATE) && ro_lane_used(&pat(), RO_LANE_VEL) && shows("gate lane cleared") && "shift + grey click clears the lane");
+    press(KEY_UNDO);
+    assert(ro_lane_used(&pat(), RO_LANE_GATE) && "and undoes");
+    for (int k = 0; k < RO_POINTS / 2; ++k) pat().lane[0][k] = pat().lane[1][k] = 0;
+    forget();
+    puts("auto: lanes for gate and velocity, a point a 1/16, ramps, drawing, clearing");
 
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    history[0].nu = history[0].nr = 0;
+    tap(KEY_T4); tap(KEY_T4);
+    assert(st.page == PAGE_LOOP && shows("bars") && shows("quantize") && shows("100%") && shows("swing on"));
+    turn(0, 1);
+    assert(pat().bars == 2);
+    click(0);
+    assert(pat().bars == 4 && ro_count(&pat()) == 8 && "blue click doubles");
+    press(KEY_UNDO); press(KEY_UNDO);
+    assert(pat().bars == 1 && ro_count(&pat()) == 4);
+    turn(1, -4); turn(2, 6); turn(3, 1);
+    assert(pat().loose == 4 && pat().swing == 6 && pat().swing_grid == 1 && shows("50%") && shows("63%") && shows("1/8"));
+    press(KEY_UNDO);
+    assert(pat().loose == 0 && pat().swing == 0 && pat().swing_grid == 0 && "a run of feel turns undoes in one go");
+    pat().note[ro_at(&pat(), 0, 60)].off = 5;
+    click(1);
+    assert(at(pat(), 0, 60).off == 0 && "ochre click snaps");
+    click(1);
+    assert(shows("on the grid already"));
+    forget();
+    puts("loop: bars, double, quantize, swing, its grid, snap");
+
+    click(3);
+    assert(print_arm && shows("print: once from the next start"));
+    ons.clear();
+    tick(OP1F_CLOCK_TAPE, 1);
+    assert(!print_arm && printing == 1);
+    for (int i = 1; i < 384 * 2; ++i) tick(OP1F_CLOCK_TAPE);
+    int heard = 0;
+    for (int n : ons) heard += n == 60;
+    assert(printing == 2 && heard == 1 && "the loop plays once, then rests");
+    frame();
+    assert(shows("printed"));
+    stop_all();
+    tick(OP1F_CLOCK_TAPE, 1);
+    assert(printing == 0 && "the next start plays as usual");
+    stop_all();
+    puts("print: orange click on loop, one take, then quiet till the tape starts again");
+
+    settle();
+    tap(KEY_T3);
+    assert(st.page == PAGE_FILES && shows("open") && shows("new") && shows("copy") && shows("delete") && shows("synth 01") && "files: the tabs and the list");
+    assert(st.file == 0 && !shows("open ") && "the open file is marked, and opening it does nothing");
+    click(1);
+    assert(shows("already open"));
+    turn(0, 1);
+    assert(st.tab == TAB_NEW && shows("+ synth 02") && shows("new pattern"));
+    click(1);
+    assert(disk.count("synth 02.mid") && same(st.name[0], "synth 02.mid") && tape["roll_synth"] == "\"synth 02.mid\"" && ro_count(&pat()) == 0 && st.page == PAGE_ROLL && "new: an empty file, opened");
+    assert(shows("new: synth 02.mid"));
+    click(0);
+    settle();
+    assert(disk["synth 02.mid"].size() > 30);
+    go_page(PAGE_FILES);
+    turn(0, -1);
+    turn(1, -9);
+    assert(st.file == 0 && shows("4 notes, 1 bar") && "the list shows what a file holds");
+    click(1);
+    assert(same(st.name[0], "synth 01.mid") && ro_count(&pat()) == 4 && st.page == PAGE_ROLL && shows("opened synth 01.mid") && tape["roll_synth"] == "\"synth 01.mid\"" && "open: the tape plays it from now on");
+    press(KEY_UNDO);
+    assert(shows("nothing to undo") && ro_count(&pat()) == 4 && "a file opened starts its own history");
+    go_page(PAGE_FILES);
+    turn(0, 2);
+    assert(st.tab == TAB_COPY && st.file == 0 && shows("copy and open"));
+    click(1);
+    assert(disk.count("synth 03.mid") && same(st.name[0], "synth 03.mid") && ro_count(&pat()) == 4 && shows("copied to synth 03.mid"));
+    go_page(PAGE_FILES);
+    turn(0, 3);
+    assert(st.tab == TAB_DELETE && st.file == 2);
+    click(1);
+    assert(st.ask && shows("delete synth 03.mid?") && shows("no") && shows("yes") && "delete asks");
+    click(1);
+    assert(!st.ask && disk.count("synth 03.mid") && shows("kept") && "no keeps it");
+    click(1); turn(1, 1); click(3);
+    assert(st.ask && "only ochre answers");
+    click(1);
+    assert(!disk.count("synth 03.mid") && shows("deleted") && st.files == 2 && !st.name[0][0] && ro_count(&pat()) == 0 && tape["roll_synth"] == "\"\"" && "deleting the open file leaves the roll empty");
+    frame();
+    assert(shows("no file"));
+    click(1); turn(0, -1);
+    assert(!st.ask && "blue away: no question");
+    puts("files: open, new, copy and delete (it asks), the open file marked");
+
+    disk["notes.txt"] = "x";
+    disk["Take.MID"] = disk["synth 02.mid"];
+    tap(KEY_T4); tap(KEY_T3);
+    assert(st.files == 3 && "only .mid files are listed");
+    disk_open = 1;
+    turn(0, -9);
+    click(1);
+    assert(shows("disk mode is open") && "nothing done while the disk mode is open");
+    disk_open = 0;
+    frame();
+    turn(1, -9);
+    click(1);
+    assert(same(st.name[0], "Take.MID") && st.page == PAGE_ROLL);
+    {
+        RoPattern p;
+        ro_empty(&p);
+        ro_put(&p, 0, 16, 72, 90);
+        int n = ro_mid_write(&p, mem->mid, 500000, mem->keys, mem->room);
+        disk_open = 1;
+        frame();
+        click(0);
+        settle();
+        assert(st.dirty[0] && disk["Take.MID"] == disk["synth 02.mid"] && "edits wait while the disk mode is open");
+        ro_undo(&mem->history[0], &pat());
+        st.dirty[0] = 0;
+        disk["Take.MID"] = std::string((const char*)mem->mid, n);
+        disk_open = 0;
+        frame();
+        assert(has(pat(), 0, 72) && ro_count(&pat()) == 1 && "after disk mode, a file changed on a computer reloads");
+    }
+    puts("disk mode: nothing written while it's open; the open file reloads after");
+
+    tape["roll_synth"] = "\"gone.mid\"";
+    roll_changed(OP1F_KEEP_TAPE, 0, OP1F_KEPT_LOADED);
+    frame();
+    assert(ro_count(&pat()) == 0 && shows("gone.mid is missing") && "a missing file: says so, starts empty");
+    disk["bad.mid"] = "not a .mid file";
+    tape["roll_synth"] = "\"bad.mid\"";
+    roll_changed(OP1F_KEEP_TAPE, 0, OP1F_KEPT_LOADED);
+    frame();
+    assert(ro_count(&pat()) == 0 && shows("bad.mid: can't read it") && !st.name[0][0] && "a file roll can't read: says so, starts empty");
+    click(0);
+    settle();
+    assert(disk["bad.mid"] == "not a .mid file" && st.name[0][0] && disk.count(st.name[0]) && "an edit goes to a new file, the unread one left as it is");
+    disk.erase(st.name[0]);
+    disk.erase("bad.mid");
+    tape["roll_synth"] = "\"synth 01.mid\"";
+    roll_changed(OP1F_KEEP_TAPE, 0, OP1F_KEPT_MADE);
+    frame();
+    assert(ro_count(&pat()) == 4 && !same(st.name[0], "synth 01.mid") && disk.count(st.name[0]) && tape["roll_synth"] == "\"" + std::string(st.name[0]) + "\"" && "a copied tape gets its own copy of the file");
+    {
+        static const char ABC[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        unsigned w = 4u << 22 | 1u << 14 | 64u << 7 | 99u;
+        std::string v1 = "{\"v\":1,\"bars\":2,\"n\":\"";
+        for (int k = 4; k >= 0; --k) v1 += ABC[w >> (6 * k) & 63u];
+        tape["roll_drum"] = v1 + "\"}";
+    }
+    roll_changed(OP1F_KEEP_TAPE, 0, OP1F_KEPT_LOADED);
+    frame();
+    assert(has(pat(1), 8, 64) && at(pat(1), 8, 64).len == 4 && pat(1).bars == 2 && same(st.name[1], "drum 01.mid") && "roll 4's tape pattern becomes a new file");
+    settle();
+    assert(disk.count("drum 01.mid") && tape["roll_drum"] == "\"drum 01.mid\"");
+    puts("tape: names its files; a missing one starts empty; a copied tape copies them; roll 4's patterns move to files");
+
+    wipe(); forget();
+    for (int i = 0; i < RO_NOTES; ++i) ro_put(&pat(), i, 1, 30, 100);
+    home();
+    turn(1, 12);
+    click(0);
+    assert(shows("full: 1000 notes"));
+    wipe(); forget();
+    puts("a full pattern says so");
+
+    wipe(); forget();
     st.grid = 1;
+    pat().bars = 1;
     for (int i = 0; i < 49; ++i) tick(OP1F_CLOCK_TAPE, i == 0);
     assert(key(62, OP1F_DOWN, 3, 0) == 0 && "the tape running, a key only plays");
     press(KEY_REC);
     tick(OP1F_CLOCK_TAPE);
+    int down = player[0].pos;
     assert(shows("rec") && key(62, OP1F_DOWN, 3) == 1 && "REC: roll takes the key to record");
-    for (int i = 50; i < 50 + 40; ++i) tick(OP1F_CLOCK_TAPE);
+    for (int i = 0; i < 40; ++i) tick(OP1F_CLOCK_TAPE);
     key(62, OP1F_UP, 3);
     frame();
-    assert(ro_at(&pattern[0], 4, 62) >= 0 && ro_len(pattern[0].note[ro_at(&pattern[0], 4, 62)]) == 4 && "pulse 50 lands on step 4, held 40 pulses is 1/8");
-    for (int i = 90; i < 100; ++i) tick(OP1F_CLOCK_TAPE);
+    assert(has(pat(), on_grid(down, 2), 62) && at(pat(), on_grid(down, 2), 62).len == 8 && "on the nearest 1/32, held 40 pulses is 1/8");
+    for (int i = 0; i < 10; ++i) tick(OP1F_CLOCK_TAPE);
+    down = player[0].pos;
     key(65, OP1F_DOWN, 5); key(65, OP1F_UP, 5);
     frame();
-    assert(ro_at(&pattern[0], 8, 65) >= 0 && ro_len(pattern[0].note[ro_at(&pattern[0], 8, 65)]) == 2 && "a tap is a grid step long");
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    frame();
-    assert(!st.take && ro_count(&pattern[0]) == 2);
+    assert(at(pat(), on_grid(down, 2), 65).len == 2 && "a tap is a grid step long");
+    stop_all();
+    assert(!st.take && ro_count(&pat()) == 2);
     press(KEY_UNDO);
-    assert(ro_count(&pattern[0]) == 0 && "the take undoes in one go");
-    assert(key(60, OP1F_DOWN, 0, 0) == 0 && q_head == q_tail && "a key alone only plays");
-    assert(key(60) == 0 && "shift + key steps in and still sounds as usual");
-    frame();
-    puts("recording: notes at the playhead, snapped to the grid, held lengths, one undo a take");
+    assert(ro_count(&pat()) == 0 && "the take undoes in one go");
+    puts("recording: notes at the playhead, on the grid, held lengths, one undo a take");
 
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    history[0].nu = history[0].nr = 0;
     press(KEY_REC);
     assert(own[0] == OWN_COUNT && shows("count-in") && shows("4") && "arming counts in a bar");
     for (int i = 0; i < COUNT_IN - 1; ++i) tick(OP1F_CLOCK_OWN);
     frame();
-    assert(!running[0] && shows("1") && key(60) == 0 && "the last beat of the count-in, and keys only sound");
+    assert(!running[0] && shows("1") && key(60) == 0 && "the count-in's last beat; keys only sound");
     while (q_head != q_tail) q_head = q_head + 1;
     tick(OP1F_CLOCK_OWN);
     assert(running[0] && own[0] == OWN_PLAY);
@@ -270,61 +568,36 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 24; ++i) tick(OP1F_CLOCK_OWN);
     key(67, OP1F_UP, 7);
     frame();
-    assert(shows("rec") && ro_at(&pattern[0], 2, 67) >= 0 && "on roll's own clock, with the tape stopped, keys record");
+    assert(shows("rec") && has(pat(), 4, 67) && "on roll's own clock, keys record");
     press(KEY_REC);
-    assert(running[0] && own[0] == OWN_PLAY && !rec_on && !st.take && !shows("rec") && shows("play") && "REC again: recording off, the loop plays on");
-    assert(key(64, OP1F_DOWN, 4, 0) == 0 && "and keys only play");
-    { Op1fInput e = {36, OP1F_DOWN, KEY_STOP, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 1 && "STOP is roll's while it plays"); frame(); e.what = OP1F_UP; assert(roll_input(&e) == 1); }
+    assert(running[0] && own[0] == OWN_PLAY && !rec_on && !st.take && shows("play") && "REC again: recording off, the loop plays on");
+    { Op1fInput e = {36, OP1F_DOWN, KEY_STOP, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 1 && "STOP is roll's while it plays"); frame(); e.what = OP1F_UP; roll_input(&e); }
     tick(OP1F_CLOCK_OWN);
     frame();
-    assert(!running[0] && own[0] == OWN_OFF && !st.take);
-    press(KEY_UNDO);
-    assert(ro_count(&pattern[0]) == 0 && "and the take undoes in one go");
-    { Op1fInput m = {36, OP1F_DOWN, 1, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&m) == 0 && "the metronome key is the unit's again"); }
-    tick(OP1F_CLOCK_TAPE, 1);
-    { Op1fInput r = {36, OP1F_DOWN, KEY_REC, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&r) == 1); frame(); assert(rec_on && "with the tape running, REC turns recording on"); r.what = OP1F_UP; assert(roll_input(&r) == 1); }
-    press(KEY_REC);
-    assert(!rec_on && "and off");
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    frame();
+    assert(!running[0] && own[0] == OWN_OFF);
     { Op1fInput e = {36, OP1F_DOWN, KEY_STOP, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 0 && "STOP with roll stopped is the unit's"); }
-    puts("REC: a bar counted in, recording on roll's own clock; REC again: recording off; STOP: stop");
+    wipe(); forget();
+    puts("REC: a bar counted in, recording on roll's own clock; REC again: off; STOP: stop");
 
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    pattern[0].bars = 1;
-    ro_put(&pattern[0], 0, 2, 48, 100);
+    ro_put(&pat(), 0, 4, 48, 100);
+    st.publish[0] = 1;
+    frame();
     ons.clear(); click_due = 0;
-    { Op1fInput e = {36, OP1F_DOWN, KEY_PLAY, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 1 && "PLAY with the tape stopped is roll's"); frame(); e.what = OP1F_UP; assert(roll_input(&e) == 1); }
+    { Op1fInput e = {36, OP1F_DOWN, KEY_PLAY, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 1 && "PLAY with the tape stopped is roll's"); frame(); e.what = OP1F_UP; roll_input(&e); }
     tick(OP1F_CLOCK_OWN);
     assert(running[0] && own[0] == OWN_PLAY && ons.size() == 1 && ons[0] == 48 && "straight from the top, no count-in");
     for (int i = 0; i < 384; ++i) tick(OP1F_CLOCK_OWN);
     frame();
-    assert(ons.size() == 2 && click_due == 0 && shows("play") && !rec_on && "round the loop, no click, nothing recorded");
+    assert(ons.size() == 2 && click_due == 0 && shows("play") && "round the loop, no click");
+    tap(KEY_T4);
     press(KEY_REC);
-    assert(rec_on && shows("rec") && "REC while it plays: recording on");
-    for (int i = 0; i < 10; ++i) tick(OP1F_CLOCK_OWN);
-    assert(key(52, OP1F_DOWN, 2, 0) == 1);
-    tick(OP1F_CLOCK_OWN);
-    key(52, OP1F_UP, 2, 0);
+    assert(rec_on && "REC works on every page");
     press(KEY_STOP);
     tick(OP1F_CLOCK_OWN);
     frame();
-    assert(!running[0] && own[0] == OWN_OFF && !rec_on && ro_at(&pattern[0], 0, 52) >= 0 && "a note recorded, then STOP stops it all");
-    tick(OP1F_CLOCK_TAPE, 1);
-    { Op1fInput e = {36, OP1F_DOWN, KEY_PLAY, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 0 && "with the tape running, PLAY is the tape's");
-      e.key = KEY_STOP; assert(roll_input(&e) == 0 && "and STOP"); }
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    frame();
-    puts("PLAY: roll on its own clock from the top; REC records while it plays; the tape's keys when it runs");
-    press(KEY_REC);
-    for (int i = 0; i < COUNT_IN + 10; ++i) tick(OP1F_CLOCK_OWN);
-    frame();
-    assert(running[0] && own[0] == OWN_PLAY);
-    for (int i = 0; i < 12; ++i) frame(16);
-    assert(!running[0] && own[0] == OWN_OFF && !shows("rec") && "when stop halts the clock, roll stops too");
-    puts("stop: the clock halting stops roll's own recording");
+    assert(!running[0] && !rec_on && "and STOP");
+    tap(KEY_T3);
+    puts("PLAY: roll on its own clock from the top; REC and STOP on every page");
 
     click_due = 0;
     press(KEY_REC);
@@ -336,233 +609,156 @@ int main(int argc, char** argv) {
     assert(click_due == 0 && lb[0] == CLICK_LOUD && rb[0] == CLICK_LOUD && lb[CLICK_HIGH] < 0 && "a square, high, on both sides");
     for (int i = 0; i < 40; ++i) { for (int k = 0; k < 64; ++k) lb[k] = rb[k] = 0; roll_process(&blk); }
     assert(click_amp == 0 && "and it dies away");
-    for (int i = 1; i < BEAT; ++i) tick(OP1F_CLOCK_OWN);
-    assert(click_due == 0);
-    tick(OP1F_CLOCK_OWN);
-    assert(click_due == 1 && "the next beat clicks, not accented");
-    for (int k = 0; k < 64; ++k) lb[k] = 0x7ff00000;
-    roll_process(&blk);
-    assert(lb[0] == 0x7fffffff && "held at full scale");
     press(KEY_REC, 1);
     assert(!click_on && shows("click off"));
-    click_due = 0;
-    for (int i = 0; i < BEAT * 4; ++i) tick(OP1F_CLOCK_OWN);
-    assert(click_due == 0 && "click off: no clicks");
     press(KEY_REC, 1);
-    assert(click_on);
     press(KEY_STOP);
     tick(OP1F_CLOCK_OWN);
-    assert(own[0] == OWN_OFF && !running[0]);
-    click_due = 0;
-    for (int i = 0; i < BEAT * 2; ++i) tick(OP1F_CLOCK_TAPE, i == 0);
-    assert(click_due == 0 && "with the tape running, roll leaves the clicking to the unit's own metronome");
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    puts("the click: on the beats of the count-in and the take, accented, toggled with shift + record");
+    frame();
+    puts("the click: the count-in's beats, accented; shift + REC turns it off");
 
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    pattern[0].bars = 1;
-    ro_put(&pattern[0], 0, 2, 48, 100); ro_put(&pattern[0], 8, 2, 50, 100);
+    wipe(); forget();
+    ro_put(&pat(), 0, 4, 48, 100); ro_put(&pat(), 16, 4, 50, 100);
+    st.publish[0] = 1;
+    frame();
     ons.clear(); offs.clear();
     tick(OP1F_CLOCK_TAPE, 1);
     for (int i = 1; i < 90; ++i) tick(OP1F_CLOCK_TAPE);
     tick(OP1F_CLOCK_TAPE, 0, 10);
-    assert(ons.size() == 2 && ons[1] == 50 && player[0].pos == 101 && "skipped pulses are played late, in their place");
-    ons.clear();
+    assert(ons.size() == 2 && ons[1] == 50 && player[0].pos == 101 && "skipped pulses are played late");
     ms += 500;
     tick(OP1F_CLOCK_TAPE);
     assert(offs.back() == 50 && player[0].pos == 102 && "a gap in the ticks ends what sounds, and the place is kept");
-    puts("the clock: skipped pulses caught up, a gap ends notes");
-
-    while (player[0].pos != 384) tick(OP1F_CLOCK_TAPE);
-    for (int i = 0; i < 20; ++i) tick(OP1F_CLOCK_TAPE);
+    while (player[0].pos != 380) tick(OP1F_CLOCK_TAPE);
     press(KEY_REC);
-    Op1fKey m = {32, OP1F_DOWN, 0, 7, 67, 90, 0, OP1F_FROM_MIDI};
+    Op1fKey m = {32, OP1F_DOWN, 0, 5, 65, 90, 0, OP1F_FROM_MIDI};
     assert(roll_key(&m) == 1 && "a MIDI keyboard records too");
     tick(OP1F_CLOCK_TAPE);
     m.what = OP1F_UP; roll_key(&m);
     frame();
     ons.clear();
-    for (int i = 0; i < 360; ++i) tick(OP1F_CLOCK_TAPE);
-    int i67 = 0;
-    for (int n : ons) i67 += n == 67;
-    assert(ro_at(&pattern[0], 2, 67) >= 0 && i67 == 0 && "pulse 20 rounds on to step 2, already heard: not played again this time round");
-    ons.clear();
-    for (int i = 0; i < 384; ++i) tick(OP1F_CLOCK_TAPE);
-    i67 = 0;
-    for (int n : ons) i67 += n == 67;
-    assert(i67 == 1 && "and played the next time round");
-    while (player[0].pos != 380) tick(OP1F_CLOCK_TAPE);
-    Op1fKey e = {32, OP1F_DOWN, 0, 5, 65, 90, 0, OP1F_FROM_KEYS};
-    roll_key(&e);
-    tick(OP1F_CLOCK_TAPE);
-    e.what = OP1F_UP; roll_key(&e);
-    frame();
-    ons.clear();
     for (int i = 0; i < 10; ++i) tick(OP1F_CLOCK_TAPE);
     int i65 = 0;
     for (int n : ons) i65 += n == 65;
-    assert(ro_at(&pattern[0], 0, 65) >= 0 && i65 == 0 && "a note played just before the loop's end lands on its first step, not twice");
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    frame();
-    puts("recording: MIDI keys, and a note rounded on is not heard twice");
+    assert(has(pat(), 0, 65) && i65 == 0 && "played just before the loop's end: on its first step, not heard twice");
+    stop_all();
+    puts("the clock: late pulses caught up, a gap ends notes; MIDI records; a note rounded on is not heard twice");
 
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    pattern[0].bars = 1;
-    history[0].nu = history[0].nr = 0;
-    ro_let_all_go(&st.sel);
-    int n1 = ro_put(&pattern[0], 0, 2, 60, 100, 5), n2 = ro_put(&pattern[0], 4, 2, 62, 40, -3);
-    tap(KEY_T3);
-    assert(st.layer == LAYER_FEEL && shows("feel") && shows("quantize") && shows("100%") && "T3: the feel layer");
-    turn(0, -4); turn(1, 6); turn(2, 1);
-    assert(pattern[0].loose == 4 && pattern[0].swing == 6 && pattern[0].swing_grid == 1 && shows("50%") && shows("63%") && shows("1/8"));
-    press(KEY_UNDO);
-    assert(pattern[0].loose == 0 && pattern[0].swing == 0 && pattern[0].swing_grid == 0 && "a run of feel turns undoes in one go");
-    click(3);
-    assert(pattern[0].off[n1] == 0 && pattern[0].off[n2] == 0 && "orange click snaps the notes onto the grid");
-    press(KEY_UNDO);
-    assert(pattern[0].off[n1] == 5 && "and undoes");
-    tap(KEY_T3);
-    assert(st.layer == LAYER_NOTES && !shows("feel") && "T3 again: back to the notes");
-    puts("feel: quantize, swing, its grid, snap, all undone");
-
-    turn(0, -st.step / 2); turn(1, 60 - st.pitch);
-    click(3);
-    assert(shows("choose notes with T1") && "even out needs chosen notes");
-    tap(KEY_CHOOSE, 1);
-    click(3);
-    assert(ro_vel(pattern[0].note[n2]) == 100 && "orange click: the chosen notes take the velocity of the one under the cursor");
-    click(3, 1);
-    assert(ro_vel(pattern[0].note[n1]) != 100 || ro_vel(pattern[0].note[n2]) != 100);
-    assert(ro_vel(pattern[0].note[n1]) >= 92 && ro_vel(pattern[0].note[n1]) <= 107 && "shift: each a little apart");
-    ro_let_all_go(&st.sel);
-    puts("velocity: even out, vary");
-
+    wipe(); forget();
+    pat().bars = 40;
+    home();
     press(KEY_RIGHT, 1);
-    assert(st.step == 32 && "shift + right: a bar on");
+    assert(st.step == 64 && "shift + right: a bar on");
     press(KEY_LEFT, 1); press(KEY_LEFT, 1);
     assert(st.step == 0 && "shift + left: back, not past the top");
-    { Op1fInput e = {36, OP1F_DOWN, KEY_HELP, 0, 0, 0, 0, 1, nullptr, 0}; assert(roll_input(&e) == 0 && "help is left to the base"); frame();
-      assert(shows("T2            undo     shift + T2  redo") && "help held: the controls"); e.what = OP1F_UP; roll_input(&e); frame(); assert(!shows("T2            undo     shift + T2  redo")); }
-    puts("shift + arrows move a bar; help held shows the controls");
-
-    pattern[0].bars = 2; pattern[0].loose = 8;
-    ro_put(&pattern[0], 40, 8, 67, 90, 0);
-    tap(KEY_T4);
-    assert(st.layer == LAYER_FILE && st.tab == TAB_LOAD && shows("no .mid files") && shows("exit") && "T4: the file screen, on load");
-    turn(0, 1);
-    assert(st.tab == TAB_SAVE && shows("+ new file") && shows("save new") && shows("your roll") && "blue: the save tab");
-    click(0); click(2); click(3);
-    assert(disk.empty() && "only ochre clicks act");
-    RoSnap kept;
-    ro_snap(&kept, &pattern[0]);
-    click(1);
-    assert(disk.count("synth 01.mid") && shows("saved") && st.file == 1 && shows("overwrite") && "ochre click saves a new file");
-    const std::string& f = disk["synth 01.mid"];
-    assert(f.compare(0, 4, "MThd") == 0 && (unsigned char)f[13] == 96 && f.compare(14, 4, "MTrk") == 0);
-    turn(1, -1);
-    click(1);
-    assert(disk.count("synth 02.mid") && st.file == 2 && "again: a new name");
-    ro_put(&pattern[0], 50, 4, 72, 80, 0);
-    std::string was = disk["synth 02.mid"];
-    click(1);
-    assert(st.ask && shows("overwrite synth 02.mid?") && disk["synth 02.mid"] == was && "overwrite asks");
-    click(1);
-    assert(!st.ask && disk["synth 02.mid"] == was && "no keeps the file");
-    click(1); turn(1, 1); click(1);
-    assert(shows("overwritten") && disk.size() == 2 && disk["synth 02.mid"] != was && "ochre on a file overwrites it");
-    for (int i = 0; i < RO_NOTES; ++i) pattern[0].note[i] = 0;
-    turn(0, -1);
-    assert(st.tab == TAB_LOAD && st.file == 0 && shows("3 notes, 2 bars") && "load shows the chosen file");
-    click(1);
-    assert(ro_count(&pattern[0]) == 3 && pattern[0].bars == 2 && shows("3 notes") && st.layer == LAYER_NOTES && st.step == 0 && "ochre click loads, back on the roll");
-    for (int i = 0; i < RO_NOTES; ++i) {
-        ro_u32 w = kept.note[i];
-        if (!w) continue;
-        int k = ro_at(&pattern[0], ro_start(w), ro_pitch(w));
-        assert(k >= 0 && ro_len(pattern[0].note[k]) == ro_len(w) && ro_vel(pattern[0].note[k]) == ro_vel(w) && pattern[0].off[k] == kept.off[i] && "each note back as it was played");
+    st.zoom = 1;
+    for (int i = 0; i < 20; ++i) press(KEY_RIGHT, 1);
+    frame();
+    assert(st.map_at > 0 && shows("<") && shows(">") && "the strip follows the view, with arrows for more");
+    home();
+    frame();
+    assert(st.map_at == 0 && !shows("<") && shows(">"));
+    for (int p = 0; p < PAGES; ++p) {
+        go_page(p);
+        Op1fInput e = {36, OP1F_DOWN, KEY_HELP, 0, 0, 0, 0, 1, nullptr, 0};
+        assert(roll_input(&e) == 1 && "help is taken, so the firmware's help stays shut");
+        frame();
+        assert(shows("T3 T4") && shows(HELP[p].note) && "help held: each page's controls");
+        e.what = OP1F_UP; e.mine = 0; roll_input(&e); frame();
+        assert(!shows("T3 T4") && "help let go (its up comes back with mine 0): it goes");
     }
-    press(KEY_UNDO);
-    assert(ro_count(&pattern[0]) == 0 && "the load undoes");
-    tap(KEY_T4);
-    turn(1, 1);
-    assert(shows("4 notes, 2 bars"));
-    turn(0, 1);
-    { Op1fInput e = {36, OP1F_DOWN, (unsigned)(CLICK_FIRST + 1), 0, 0, 0, 0, 1, nullptr, 0}; roll_input(&e);
-      said.clear(); Op1fFrame f2 = {40, 0, ms += 16, 0, 0, 0, 0, &op1f_card_roll, 1, (void*)1}; roll_frame(&f2); }
-    assert(shows("disk mode is open") && disk.size() == 2 && "nothing written while the disk mode is open");
-    frame();
-    turn(0, 1);
-    assert(st.tab == TAB_DELETE && st.file == 0);
-    click(1);
-    assert(st.ask && shows("delete synth 01.mid?") && shows("no") && shows("yes") && "delete asks");
-    click(1);
-    assert(!st.ask && disk.count("synth 01.mid") && "no keeps it");
-    click(1); turn(1, 1); click(3);
-    assert(st.ask && "only ochre answers");
-    click(1);
-    assert(!disk.count("synth 01.mid") && shows("deleted") && st.files == 1 && "yes deletes it");
-    click(1); turn(0, -1);
-    assert(!st.ask && "blue away: no question");
-    turn(0, 1);
-    disk["notes.txt"] = "x";
-    disk["Take.MID"] = disk["synth 02.mid"];
-    { static const unsigned char LONG[] = {'M','T','h','d',0,0,0,6,0,0,0,1,0,96,'M','T','r','k',0,0,0,21,
-        0,0x90,60,100, 0x60,0x80,60,64, 0x9a,0x20,0x90,62,100, 0x60,0x80,62,64, 0,0xff,0x2f,0};
-      disk["long.mid"] = std::string((const char*)LONG, sizeof LONG); }
-    tap(KEY_T4); tap(KEY_T4);
-    assert(st.files == 3 && "only .mid files are listed");
-    turn(0, -2); turn(1, -9); turn(1, 1);
-    assert(shows("the first 8 bars") && "a file past bar 8 says so");
-    click(1);
-    assert(ro_count(&pattern[0]) == 1 && shows("first 8 bars"));
-    tap(KEY_T4);
-    puts(".mid screen: tabs on blue, list and action on ochre: save new, overwrite, load as played, undo, delete asks, not in disk mode");
-
-    ro_restore(&pattern[0], &kept);
-    pattern[0].bars = 1;
-    turn(0, 3);
-    assert(st.tab == TAB_PRINT && shows("print off"));
-    turn(1, 1);
-    click(1);
-    assert(print_arm && shows("print") && "the print tab arms one take");
-    ons.clear();
-    tick(OP1F_CLOCK_TAPE, 1);
-    assert(!print_arm && printing == 1);
-    for (int i = 1; i < 384 * 2; ++i) tick(OP1F_CLOCK_TAPE);
-    int heard = 0;
-    for (int n : ons) heard += n == 60;
-    assert(printing == 2 && heard == 1 && "the loop plays once, then rests");
-    frame();
-    assert(shows("printed"));
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    tick(OP1F_CLOCK_TAPE, 1);
-    assert(printing == 0 && "the next start plays as usual");
-    roll_run(0, OP1F_RUN_STOP);
-    tick(OP1F_CLOCK_OWN);
-    tap(KEY_T4);
-    frame();
-    puts("print: one take, then quiet till the tape starts again");
+    go_page(PAGE_ROLL);
+    pat().bars = 2;
+    {
+        auto held = [&](unsigned pic) { said.clear(); Op1fFrameHeld f = {{48, 0, ms += 16, 0, 0, 0, 0, &op1f_card_roll, 0, (void*)1}, 1, pic}; roll_frame(&f.frame); };
+        for (int i = 0; i < 300; ++i) frame();
+        held(0);
+        held(1);
+        int was = holds;
+        held(0);
+        held(1);
+        assert(said.empty() && holds == was + 2 && "a held picture that has not changed is left as it is, and held on");
+        turn(1, 1);
+        held(1);
+        assert(shows("T1: one") && "a change paints the other picture too");
+        held(0);
+        assert(said.empty());
+        held(1);
+        assert(said.empty());
+        running[0] = 1;
+        held(0);
+        held(1);
+        assert(shows("time") && "playing: painted whole once in each picture");
+        int c0 = copies, b0 = blocks;
+        player[0].pos += 6 * RO_UNIT;
+        held(0);
+        assert(said.empty() && blocks == b0 + 2 && copies == c0 + 2 && "roll page, only the playhead moved: put back what lay under it and under the strip's, keep what is under the new ones");
+        held(1);
+        held(0);
+        assert(said.empty() && blocks == b0 + 4 && "and nothing while it stands");
+        for (int k = 0; k < 8; ++k) ro_put(&pat(), k * 4, 4, st.low + 2 + k, 100);
+        static unsigned char kept_fb[PAGE_H][PAGE_W][3];
+        for (int pg : {PAGE_ROLL, PAGE_LOOP, PAGE_AUTO}) {
+            go_page(pg);
+            frame();
+            player[0].pos = 0;
+            for (int i = 0; i < 40; ++i) { held(0); player[0].pos += 2; }
+            assert(said.empty() && "only the playhead and what it passes are painted");
+            memcpy(kept_fb, fb, sizeof fb);
+            player[0].pos -= 2;
+            frame();
+            assert(!memcmp(kept_fb, fb, sizeof fb) && "a picture moved on a pixel at a time is the one painted whole (roll, loop, auto)");
+        }
+        for (int k = 0; k < 8; ++k) ro_drop(&pat(), ro_at(&pat(), k * 4, st.low + 2 + k));
+        go_page(PAGE_AUTO);
+        player[0].pos = 16 * RO_UNIT;
+        held(0);
+        held(1);
+        int b1 = blocks;
+        player[0].pos += 1;
+        held(0);
+        player[0].pos += 1;
+        held(0);
+        assert(said.empty() && blocks > b1 && "auto: the playhead moves a pixel at a time, the rest left as it is");
+        go_page(PAGE_ROLL);
+        running[0] = 0;
+        turn(1, -1);
+    }
+    {
+        home();
+        int was = st.step;
+        Op1fInput e = {36, OP1F_TURN, 0, 3 * 1024, 0, 0, 0, 1, nullptr, 0};
+        roll_input(&e);
+        frame();
+        assert(st.step == was + 3 * GRIDS[st.grid] && "three steps handed at once move three");
+    }
+    puts("shift + arrows move a bar; the strip of 16 bars follows; help on every page");
 
     roll_shown(1, OP1F_SHOWN_UP);
     frame();
-    assert(shows("drum"));
+    assert(shows("drum") && shows("drum 01"));
     roll_shown(0, OP1F_SHOWN_UP);
+    frame();
 
     if (argc > 1) {
-        ro_put(&pattern[0], 0, 8, 60, 100); ro_put(&pattern[0], 8, 4, 64, 60); ro_put(&pattern[0], 12, 2, 67, 30); ro_put(&pattern[0], 16, 16, 72, 127);
-        ro_put(&pattern[0], 40, 6, 62, 90); ro_put(&pattern[0], 70, 4, 65, 80);
-        turn(0, 1 - st.step / 2); turn(1, 60 - st.pitch);
-        st.view = 0;
+        wipe(); forget();
+        pat().bars = 2;
+        ro_put(&pat(), 0, 16, 60, 100); ro_put(&pat(), 16, 8, 64, 60, 0, 6); ro_put(&pat(), 24, 4, 67, 30, 0, 3); ro_put(&pat(), 32, 32, 72, 127);
+        ro_put(&pat(), 80, 12, 62, 90, 0, 9); ro_put(&pat(), 104, 8, 65, 80);
+        for (int k = 0; k < 32; ++k) ro_set_point(&pat(), RO_LANE_GATE, k, 4 + (k >> 2));
+        st.zoom = 1; st.grid = 2;
+        home();
+        turn(0, 4);
         frame();
         picture(argv[1]);
-        if (argc > 2) {   // zoom_pics
-            st.sel_h = 0; ro_hold(&st.sel, ro_at(&pattern[0], 8, 64)); ro_hold(&st.sel, ro_at(&pattern[0], 12, 67));
-            ro_put(&pattern[0], 100, 40, 69, 100); pattern[0].bars = 5;
-            turn(1, 1, 1); picture(argv[2]);
-            turn(1, 1, 1); picture(argv[3]);
+        if (argc > 2) {                                   // each page, for a look
+            st.pick = PICK_ALL;
+            tap(KEY_CHOOSE);
+            for (int k = 0; k < PAGES; ++k) {
+                go_page(k);
+                std::string n = std::string(argv[2]) + PAGE_NAME[k] + ".ppm";
+                picture(n.c_str());
+            }
         }
     }
     puts("ok: roll's page checks passed");

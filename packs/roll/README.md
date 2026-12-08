@@ -1,74 +1,93 @@
 # roll
 
-A piano roll sequencer pack for the OP-1 field (Open Field, level 7, OS 1.7.3). It shows up in the sequencer list of the synth and the drum. It plays its pattern while the tape (or a MIDI clock) runs, and keeps each instrument's pattern in the tape.
+A piano roll sequencer pack for the OP-1 field (Open Field, level 7, OS 1.7.3). It shows up in the sequencer list of the synth and the drum. It plays its pattern while the tape (or a MIDI clock) runs. Each pattern is a .mid file in roll's folder, and the tape keeps the file's name for each instrument.
 
-On its page, a grid two bars wide (zoom out to 4 or 8) and two octaves tall (from a C), with a cursor:
+T3 and T4 step round five pages: loop, roll, shape, auto and files (T3 from the roll goes to loop, T4 to shape). A row along the top names them, the current one grey. Holding help shows the page's controls over it. T1, T2, REC, PLAY and STOP work on every page; lift, drop, scissors and stepping notes in work on the roll page and say "on the roll page" elsewhere. Each highlight is coloured like the knob that moves it.
 
-| Knob | Name | Turn | Click | Click with shift |
-| --- | --- | --- | --- | --- |
-| blue | time | moves the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there | the cursor to the playhead (stopped: to the top) |
-| ochre | pitch | moves the cursor up and down | the cursor to the next note | the cursor to the note before |
-| grey | length | the next note added, a grid step at a time and onto the grid (hold T1: the chosen notes) | follow: the view pages along with the playhead | doubles the loop: its bars copied after it, up to 8 |
-| red | velocity | the next note added (hold T1: the chosen notes) | the chosen notes all take the velocity of the one under the cursor (or the first chosen) | the chosen notes' velocities nudged a little apart, up to 8 either way |
+## Roll
 
-Follow shows in the top right corner, and the cursor pages along with the view; moving the cursor in time, scrolling, jumping to a note or playing a key turns it off.
+A grid two bars wide (zoom 1, 2, 4 or 8) and two octaves tall (from a C), with a cursor:
 
-T1 chooses the note under the cursor, or lets it go; on empty space it lets them all go. Shift + T1 chooses the cursor's bar, and again every note. Chosen notes are outlined, and the top right says how many. The cursor still moves freely, so you can choose notes one by one. Grey and red change the length and velocity of every chosen note; with nothing chosen, they set the next note's and leave the note under the cursor alone. Under the grid, the readouts show a chosen note's length and velocity, or the next note's.
+| Knob | Name | Turn | Click | With shift | Shift click |
+| --- | --- | --- | --- | --- | --- |
+| blue | time | the cursor in time, a grid step at a time | adds a note at the cursor, or removes the one there | scrolls a bar at a time | the cursor to the playhead (stopped: to the top) |
+| ochre | pitch | the cursor up and down | the cursor to the next note | zoom: right in, left out | the cursor to the note before |
+| grey | length | the next note added, onto the grid (hold T1: the chosen notes) | follow: the view pages along with the playhead | grid: 1/64 to 1/4 | |
+| orange | velocity | the next note added (hold T1: the chosen notes) | what T1 chooses: one, box, bar, row, all | gate: the next note's, in twelfths (hold T1: the chosen notes') | |
 
-Hold T1 and turn blue to move the chosen notes in time, ochre in pitch, and ochre with shift an octave at a time, grey to change their length and red their velocity (outlined brighter, and "grab" in the top right); they stop at the edges. Without T1 held, grey and red set the next note added and leave the chosen notes alone. Let go of T1 to put them down, over any note starting on the same step and pitch; they stay chosen. A move, from the first turn to letting go, is one undo step. T1 let go without a turn chooses instead.
+Notes draw at their gate: the bright part is what sounds, its height the velocity. The length readout shows the gate when it isn't full ("3/16 50%"). Faint lines along the bottom of the grid show the auto lanes. A strip along the bottom shows 16 bars, moving with the view, with arrows when there's more either side.
 
-A key alone only plays. Shift + a key drops that note at the cursor, at the key's velocity, and moves the cursor on by the note's length; keys played together (within 60 ms) make a chord on one step. It still sounds as usual. Notes from a MIDI keyboard do the same.
+T1 chooses what the orange click set, shown in orange in the top right: one note (the one under the cursor, or on empty space all let go), a box (T1 at one corner, then at the other: every note starting inside, the box drawn as the cursor moves), the cursor's bar, every note on the cursor's pitch, or every note. T1 on notes that are all chosen lets them go; shift + T1 lets everything go. Hold T1 and turn blue to move the chosen notes in time, ochre in pitch (with shift an octave at a time), grey to change their length, orange their velocity and shift + orange their gate. Let go of T1 to put them down; they stay chosen. A grab is one undo step.
 
-While the tape runs, REC on roll's page turns recording on and off ("rec" in the top right; stop ends it). While it records, keys played on the page land at the playhead, snapped to the grid, as long as the key was held (rounded to the grid, at least one step), over the notes already there. A note held past the loop's end runs on from its start, and one played just before the loop's end lands on its first step. Roll plays these keys itself, so it can hear how long they're held, and a note rounded on to a step the playhead hasn't reached yet isn't played twice. A take, from the first note to the tape's stop (or another edit), is one undo step. With REC on roll's page, record to the tape from the tape screen: roll plays along there too.
+A key alone only plays. Shift + a key drops that note at the cursor and moves the cursor on by the note's length; keys played together (within 60 ms) make a chord. Notes from a MIDI keyboard do the same.
 
-With the tape stopped, PLAY on roll's page plays the loop from its top on the unit's own clock, at its tempo, without the tape ("play" in the top right), and STOP stops it. While the tape runs, PLAY and STOP are the tape's, as usual; to record roll to the tape, run the tape from the tape screen, where roll plays along.
-
-To record without running the tape, press REC with the tape stopped: a bar is counted in (4, 3, 2, 1 on the page, keys only sound meanwhile), then the loop plays and keys record as above, round and round. REC turns recording off and on while it plays; STOP stops.
-
-While it counts in and records on its own clock, roll clicks each beat, the bar's first higher and louder. Shift + REC turns the click on or off. The unit's own metronome clicks while the tape runs but not on roll's own clock, and packs can't play or read it, so this is roll's own click, mixed into the unit's output at a set level, and only on roll's own clock.
-
-Each note keeps how far from its step it was played (a 96th of a beat at a time, up to a third of a beat). T3 turns the feel layer on (again: off): blue sets the quantize, from 100% (every note on its step, as before) to 0% (as played); ochre the swing, 50% to 75%; grey whether it swings 1/16 or 1/8; a red click snaps every note onto its step for good. Each instrument's pattern keeps its own feel, and each change is an undo step.
-
-T4 opens the file screen (again: back to the roll). Roll's folder, `roll`, shows in the disk mode. Blue turns the tabs: load, save, delete and print. Ochre turns the list under them, and only an ochre click does anything; the action shows at the bottom with an ochre square. Load puts the chosen `.mid` file in place of the pattern (every track and channel, each note onto its 32nd with its played timing kept; an undo step), and the file shows on the right before you load it; once loaded, the screen closes on the roll, at its top. Save writes the loop as it plays, feel and swing in, as a new `synth 01.mid` (or `drum`, the next free number) or over the chosen file. Overwrite and delete ask no or yes on ochre. Print arms one take: the next time the tape starts, roll plays the loop once and then rests until the tape starts again, so a recording gets exactly one pass. A file loads its first 8 bars and 160 notes at most, and files over 8 KB don't load. Files aren't written or deleted while the disk mode is open.
-
-Holding help shows these controls over the page.
-
-The unit's edit keys work as they do on the tape:
+While the tape runs, REC turns recording on and off. Keys land at the playhead on the grid, as long as they were held, and keep how far from the step they were played. With the tape stopped, REC counts in a bar and records round the loop on the unit's own clock, with a click (shift + REC: on or off). PLAY plays the loop on roll's own clock, and STOP stops it; while the tape runs, both are the tape's. A take is one undo step.
 
 | Key | Press | With shift |
 | --- | --- | --- |
-| Lift | lifts the chosen notes out, or with none chosen the cursor's bar (clears them and holds them) | lifts the whole pattern |
-| Drop | drops chosen notes with the first at the cursor, or a bar over the cursor's bar (again and again: Lift then Drop copies) | |
+| Lift | lifts the chosen notes out, or with none chosen the cursor's bar | lifts the whole pattern |
+| Drop | drops chosen notes with the first at the cursor, or a bar over the cursor's bar | |
 | Scissors | splits the note under the cursor at the cursor | joins it with the next note on its pitch |
 | Left, right | the keyboard's octave, as usual | the cursor a bar back or on |
-| T2 | undo (twelve steps for each instrument; a knob turned on undoes in one go) | redo |
+| T2 | undo (twelve steps for each instrument; a run of turns undoes in one go) | redo |
 
-Lifting the whole pattern drops it back where it was. An edit that changes nothing (a split with no note under the cursor) is not an undo step.
+## Shape
 
-With shift held:
+Works on the chosen notes, in time order. Preset cards across the top, each with what it does to eight even notes; below, the pieces a blue click makes, each a block as tall as its velocity and filled as far as its note sounds, with blue outlines for what the click gives.
 
-| Knob | Name | Range |
+| Knob | Turn | Click | Shift click |
+| --- | --- | --- | --- |
+| blue | the preset: stutter, choke, swell, fade, accent, gallop, staccato (shift: the split size, 1/64 to 1/4 or none) | splits the chosen notes at the split size (a whole note at 1/16 becomes 16), then puts it on | |
+| ochre | every chosen gate shorter or longer | | |
+| grey | a gate ramp from the first chosen note to the last | full gates | |
+| orange | a velocity ramp | every chosen note takes the first one's velocity | each nudged a little apart |
+
+With nothing chosen it says "choose notes first". Each change is one undo step.
+
+## Auto
+
+Two lanes, gate and velocity, one point every 1/16 across the loop, each from 0 to 12 twelfths or none. They scale what plays (a gate of 50% halves how long every note there sounds) and leave the notes alone.
+
+| Knob | Turn | Click | Shift |
+| --- | --- | --- | --- |
+| blue | along the loop | | draws the cursor's point as it goes |
+| ochre | the lane | | |
+| grey | the point | clears it | click: clears the lane |
+| orange | the point, with a ramp to it from the last point | | |
+
+## Loop
+
+The notes where they sound, up to 8 bars across, so they move as quantize and swing change.
+
+| Knob | Turn | Click |
 | --- | --- | --- |
-| blue | scroll | the view left and right |
-| ochre | zoom | 2, 4 or 8 bars across the page |
-| grey | grid | 1/32, 1/16, 1/8 or 1/4: how far the cursor steps |
-| red | bars | the loop, 1 to 8 bars |
-
-Under the grid, the knobs' names and values follow the layer: the feel's quantize, swing and its grid, or the file picked and whether a print is armed.
-
-The view moves an octave at a time, as the cursor needs, and always starts on a C. Zoomed out, grid lines closer than 4 px are left out. The cursor reaches every pitch, and the cursor and the view all 8 bars; past the loop's end the grid is shaded, and a note added there stretches the loop to take it in. Up to 160 notes an instrument. Notes are coloured by their name; how full a bar is shows its velocity.
-
-The top right names the instrument (synth or drum) and shows recording, a print, the layer, follow, the chosen notes or a grab, and a lift waiting to be dropped. An edit that finds nothing to work on says so there for a moment ("no note here", "nothing to undo", "full: 160 notes"). Under the grid, the knobs' values: lengths count in the grid's steps (2/16, 3/16, 4/16), and read as 1 bar or 1+4/16 past a bar. The grid's lines follow the grid setting. A strip along the bottom shows all 8 bars: the loop, the notes, the bars in view and the playhead.
-
-The tape plays roll along with it, as the unit's own sequencers do. The pattern starts from its top when the tape starts, wherever the tape is: the unit doesn't tell a sequencer the tape's place. When the unit is busy and skips clock pulses, roll plays them a little late (up to a quarter of a beat) and keeps its place; a gap of more than 100 ms and more than an eighth ends what sounds. While the tape runs, the synth's and the drum's patterns keep their places when you change instrument, as long as roll is the sequencer on both (one that isn't roll's isn't ticked, so roll can't count for it). A shorter loop keeps the place within the bar.
+| blue | bars, 1 to 999 (shift: scrolls) | doubles the loop, notes and lanes |
+| ochre | quantize, from 100% (on the grid) to 0% (as played) | snaps every note onto the grid |
+| grey | swing, 50% to 75% | |
+| orange | swing on 1/16 or 1/8 | prints one take: the next tape start plays the loop once, then rests |
 
 ## Files
 
-- `roll_core.h`: the portable part: a note packed in one word with its played timing beside it, the pattern's text for the tape (version 2 adds the feel; version 1 still reads), and the player.
-- `roll.cpp`: the sequencer's glue (clock, keys, stop), the click (a sound stage on the unit's output), the kept patterns, the undo history, and the page, painted each frame.
+Blue turns the tabs (open, new, copy, delete), ochre the list of `.mid` files in roll's folder (the open one marked), and an ochre click does it. The right side shows what the chosen file holds. Open makes the file this tape's pattern; new opens an empty `synth 01.mid` (or `drum`, the next free number); copy writes the chosen file under a new name and opens it; delete asks no or yes on ochre, and deleting the open file leaves the roll empty. Nothing is written or deleted while the disk mode is open.
+
+The open file is written a second after the last edit, and before another opens. The tape keeps `"name.mid"` under `roll_synth` and `roll_drum`. A tape copied on the unit gets copies of its files under new names. A missing file: roll says so and starts empty. A file it can't read: the same, and edits go to a new file, the old one left alone. If a file can't be written, roll says "not saved" and keeps the edits. After the disk mode closes, roll reloads files a computer changed. A tape from roll 4 (its pattern in the tape) moves the pattern into a new file.
+
+A file is type 0 at 96 PPQ. Roll's extras ride in a sequencer-specific meta event (`FF 7F`, manufacturer `7D`, then `roll`): quantize, swing and its grid, each note's gate, 1/64 start and played timing, and the lanes. Other apps ignore it and read the notes at their written lengths. A file another app changed (the notes no longer match the extras' hash) loads its notes onto the nearest 64th at a full gate. Every track and channel loads, up to 1,000 notes and 999 bars, from files up to 256 KB.
+
+## Playing
+
+The tape plays roll along with it, as the unit's own sequencers do. The pattern starts from its top when the tape starts, wherever the tape is: the unit doesn't tell a sequencer the tape's place. The player walks a list of the notes in time order, which the page publishes after each edit, so a 1,000-note pattern costs the clock no more than a short one. When the unit is busy and skips clock pulses, roll plays them a little late (up to a quarter of a beat) and keeps its place; a gap of more than 100 ms and more than an eighth ends what sounds.
+
+Both patterns, the play lists, the undo history and the file buffer live in about 800 KB of working memory, asked for in the recipe; the page says it's waiting until the base has cleared it.
+
+## Files
+
+- `roll_core.h`: the portable part: notes, lanes, the play list and player, the undo history, the edits, the shapes, roll 4's tape text, and the .mid reader and writer.
+- `roll.cpp`: the sequencer's glue (clock, keys, stop), the click (a sound stage on the unit's output), the files and the tape's names, and the pages, painted each frame.
 - `recipe.json`. `roll_card.s` is generated by `build.sh`.
-- `test/roll_test.cpp`: host checks of the core under sanitizers. `test/page_test.cpp` runs the page against a stand-in header in `test/shim`: lengths, step entry and chords, the octave view, the messages, the lift tag, follow keeping the cursor in view, choosing, moving and lifting notes, length and velocity leaving unchosen notes alone, zoom, recording while the tape runs, the count-in and recording on roll's own clock, stop ending it, the click and its toggle, lengths on the grid, the instrument tag, skipped pulses and gaps, MIDI keys, a note not heard twice, the feel layer, velocity even out and vary, bar moves, help, the file screen (save new, overwrite, load, delete asking first, a file past 8 bars), the disk mode, and a print.
-- `prototype/`: the throwaway browser prototype the editing and look were chosen in (not committed).
+- `test/roll_test.cpp`: host checks of the core: timing, gates and lanes, undo, clips, edits, shapes, roll 4's text, and .mid round trips up to 1,000 notes.
+- `test/page_test.cpp` runs the pages against a stand-in header in `test/shim`: the memory wait, the page ring, step entry, select mode, autosave and the tape's names, zoom and grid, the gate, shape, auto, loop and print, the files page, the disk mode, missing, unreadable and copied files, roll 4's patterns, a full pattern, recording, REC, PLAY and STOP, the click, the clock, MIDI keys, bar moves and the strip, and help on every page.
+- `test/shot.sh`: draws `page.png` and `shots/` (each page, and help held) with the base's font, for the manual.
 
 ## Host checks (any 64-bit machine)
 

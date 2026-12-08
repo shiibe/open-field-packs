@@ -2,11 +2,11 @@
 	"kind": "sequencer",
 	"page": "roll.svg",
 	"colour": "#d4a72c",
-	"alt": "The roll sequencer page: a piano roll grid of pastel notes with a playhead",
-	"blurb": "Eight-bar piano roll sequencer.",
+	"alt": "The roll sequencer page: a piano roll grid of pastel notes drawn at their gates, a strip of bars and the knobs",
+	"blurb": "Piano roll sequencer.",
 	"firmware": "1.7.3",
 	"story": "Knead a melody? Roll one out.",
-	"lede": "A piano roll for your synth or drum: move a cursor around a grid, step notes in with shift and the keys, and choose notes or whole bars to change, move and transpose them. Up to eight bars, and it plays along whenever the tape runs. Record live with REC, while the tape runs or after a bar counted in without it. Loosen the quantize to keep how you played, add swing, and bring patterns in and out as .mid files. Each tape keeps its own patterns.",
+	"lede": "A piano roll for your synth or drum: move a cursor around a grid, step notes in with shift and the keys, and choose notes or whole bars to change, move and transpose them. Shape the chosen notes' gates and velocities, draw gate and velocity lanes across the loop, and record live with REC. Each pattern is a .mid file that saves itself, and each tape remembers its files.",
 	"where": "It's a sequencer: on a synth or drum, open the sequencer list and pick <b>roll</b>. Play and stop on its page play roll on its own, so you can try a pattern without the tape. To record roll to tape, run the tape from the tape screen: roll plays along there.",
 	"knobs": [
 		[
@@ -27,7 +27,7 @@
 		[
 			"velocity",
 			"how hard the next note plays. Hold T1 for the chosen notes.",
-			"gives the chosen notes the velocity of the one at the cursor."
+			"what T1 chooses: one note, a box, the bar, the row or all."
 		]
 	],
 	"shift": [
@@ -38,24 +38,22 @@
 		],
 		[
 			"zoom",
-			"shows 2, 4 or 8 bars.",
+			"right zooms in, left out, from 1 to 8 bars.",
 			"jumps to the note before."
 		],
 		[
 			"grid",
-			"how far the cursor steps, from 1/32 to 1/4.",
-			"doubles the loop."
+			"how far the cursor steps, from 1/64 to 1/4."
 		],
 		[
-			"bars",
-			"how long the loop is, 1 to 8 bars.",
-			"spreads the chosen notes' velocities a little."
+			"gate",
+			"how much of the next note sounds, in twelfths. Hold T1 for the chosen notes."
 		]
 	],
 	"keys": [
 		[
 			"shift+keys",
-			"steps the note in at the cursor. Keys played together make a chord."
+			"on the roll page, steps the note in at the cursor. Keys played together make a chord."
 		],
 		[
 			"play",
@@ -75,7 +73,7 @@
 		],
 		[
 			"T1",
-			"chooses the note at the cursor, or lets it go. With shift, the bar, then every note. Hold it to grab them: time and pitch move them, length and velocity change them."
+			"chooses what the orange click set: the note at the cursor, a box, the bar, the pitch's row or every note. Again lets them go. With shift, lets everything go. Hold it to grab them: time and pitch move them, length, velocity and gate change them."
 		],
 		[
 			"T2",
@@ -83,11 +81,11 @@
 		],
 		[
 			"T3",
-			"feel: the knobs set quantize, swing, and swing on 1/16 or 1/8, and a velocity click snaps every note to the grid. Again to leave."
+			"the page before."
 		],
 		[
 			"T4",
-			"the file screen: time picks load, save, delete or print, pitch picks the file, and a pitch click does it. Loading goes straight back to the roll. Save can write a new file or overwrite one. Overwrite and delete ask first. Again to leave."
+			"the page after."
 		],
 		[
 			"lift",
@@ -111,10 +109,220 @@
 		],
 		[
 			"help",
-			"hold it for a list of the controls."
+			"hold it for the page's controls."
 		]
 	],
-	"guide": [["Add and remove notes", ["Turn `blue` and `ochre` to move the cursor to a step and a pitch.", "Click `blue` to add a note there. Click it on a note to remove it.", "Or hold `shift` and play a key: the note goes in at the cursor and the cursor steps on. Keys played together make a chord."], "`grey` and `orange` set the length and velocity of the next note you add."], ["Choose notes", ["Put the cursor on a note and press `T1`. The note is outlined and the top right says how many are chosen.", "Move to another note and press `T1` again to add it.", "Or press `shift` + `T1` to choose every note in the cursor's bar. Press it again to choose every note."]], ["Clear a selection", ["Press `T1` on a chosen note to let just that one go.", "Press `T1` on an empty spot to let them all go."]], ["Move and change chosen notes", ["Hold `T1` down.", "Turn `blue` to move them in time and `ochre` to move them in pitch. Hold `shift` too to move them an octave. The top right says grab.", "Turn `grey` to change their length and `orange` their velocity.", "Let go of `T1`. They stay chosen."], "The whole grab is one undo: press `T2` to put them back."], ["Velocity", ["Choose notes with `T1`.", "Click `orange` to give them all the velocity of the note at the cursor.", "Or hold `shift` and click `orange` to spread their velocities a little."]], ["Copy and paste", ["Choose notes with `T1`, or choose none to take the cursor's whole bar.", "Press `lift`. They're cut out and the top right says lifted.", "Move the cursor and press `drop`. Chosen notes land with the first one on the cursor's step, at their own pitches. A bar replaces the bar the cursor is in."], "To copy, press `drop` right after `lift` to put them back, then move and `drop` again. `shift` + `lift` takes the whole pattern."], ["Split and join", ["Put the cursor inside a note and press `split` to cut it in two there.", "Press `shift` + `split` to join a note to the next one."]], ["Loop length", ["Hold `shift` and turn `orange` to set the loop from 1 to 8 bars.", "Or hold `shift` and click `grey` to double the loop, notes and all."]], ["Play without the tape", ["With the tape stopped, press `play`. Roll plays the loop from the top on its own.", "Press `stop` to stop it."], "While the tape runs, `play` and `stop` control the tape as usual, and roll plays along."], ["Record", ["With the tape stopped, press `rec`. Roll counts in a bar, then loops and records what you play.", "Play keys. Notes land at the playhead, onto the grid.", "Press `rec` again to stop recording, or `stop` to stop playing too."], "While the tape runs, `rec` turns recording on or off. `shift` + `rec` turns the click on or off. Each take is one undo."], ["Quantize and swing", ["Press `T3`. The knobs show quantize, swing and the swing's grid.", "Turn `blue` for how close notes sit to the grid, `ochre` for swing, and `grey` for swing on 1/16 or 1/8.", "Click `orange` to snap every note onto the grid for good.", "Press `T3` again to go back to the roll."]], ["Save, load and delete files", ["Press `T4` to open the file screen.", "Turn `blue` to pick a tab: load, save, delete or print.", "Turn `ochre` to pick a file. The right side shows what's in it.", "Click `ochre` to do it. Loading takes you back to the roll. Overwrite and delete ask first: turn `ochre` to yes and click it.", "Press `T4` to leave."], "The files are in the roll folder in disk mode, so you can copy .mid files to and from a computer. A load is one undo."], ["Record roll to tape", ["Go to the tape screen and record as usual. Roll plays along while the tape runs.", "For exactly one pass: press `T4`, turn `blue` to print, turn `ochre` to on and click it. The next time the tape starts, roll plays the loop once, then goes quiet."]], ["Undo", ["Press `T2` to undo. Press `shift` + `T2` to redo."]]],
-	"notes": ["The loop always starts from its first step when the tape starts, wherever the tape is.", "A .mid file loads its first 8 bars and at most 160 notes. The rest is left out, and the file screen says so.", "Files over 8 KB don't load.", "Files can't be saved or deleted while disk mode is open."],
-	"changelog": [["v4", ["Record with REC instead of the metronome key. While the tape runs, REC turns recording on and off.", "Shift + a key steps a note in, and a key alone just plays. Notes from a MIDI keyboard step in and record too.", "T1 chooses notes, and holding it while turning moves them. T2 undoes, shift + T2 redoes.", "Notes keep how you played them. Quantize and swing are on T3.", "A file screen on T4: load, save, overwrite and delete .mid files, and print one take.", "PLAY and STOP play roll on its own when the tape is stopped.", "Red click evens out velocity. With shift, it varies it.", "Steadier timing when the unit is busy, and no double notes when recording."]], ["v3", ["Record live: keys played on the page while the tape runs land at the playhead.", "Record without the tape: the metronome key counts in a bar, then roll loops and records.", "A click on the count-in and while recording without the tape, turned on and off with shift + metronome.", "Lengths step onto the grid, one step at a time.", "Choose several notes to change, move or lift together.", "Length and velocity only change chosen notes.", "Zoom out to 4 or 8 bars."]], ["v2", ["Keys played on the page step along, and keys played together make a chord.", "Follow takes the cursor along.", "Lifting an empty bar keeps what you lifted before.", "UI/UX improvements."]], ["v1", ["First release."]]]
+	"guide": [
+		[
+			"Add and remove notes",
+			[
+				"Turn `blue` and `ochre` to move the cursor to a step and a pitch.",
+				"Click `blue` to add a note there. Click it on a note to remove it.",
+				"Or hold `shift` and play a key: the note goes in at the cursor and the cursor steps on. Keys played together make a chord."
+			],
+			"`grey`, `orange` and `shift` + `orange` set the length, velocity and gate of the next note you add."
+		],
+		[
+			"Choose notes",
+			[
+				"Click `orange` until the top right shows what `T1` takes: `T1: one`, `box`, `bar`, `row` or `all`.",
+				"Put the cursor on a note (or in a bar, or on a pitch) and press `T1`. Chosen notes are outlined and the top right says how many.",
+				"Move and press `T1` again to add more."
+			],
+			"Press `T1` on notes that are all chosen to let them go. `shift` + `T1` lets everything go."
+		],
+		[
+			"Choose a box",
+			[
+				"Click `orange` until the top right shows `T1: box`.",
+				"Put the cursor on one corner and press `T1`.",
+				"Move the cursor to the other corner. The box follows it.",
+				"Press `T1` again. Every note starting inside the box is chosen."
+			]
+		],
+		[
+			"Move and change chosen notes",
+			[
+				"Hold `T1` down.",
+				"Turn `blue` to move them in time and `ochre` to move them in pitch. Hold `shift` too to move them an octave. The top right says grab.",
+				"Turn `grey` to change their length, `orange` their velocity, and `shift` + `orange` their gate.",
+				"Let go of `T1`. They stay chosen."
+			],
+			"The whole grab is one undo: press `T2` to put them back."
+		],
+		[
+			"Gate",
+			[
+				"Hold `shift` and turn `orange`. The length readout shows how much of the note sounds, like 3/16 50%.",
+				"Notes draw as long as they sound, inside their step."
+			],
+			"The gate is a share of the note, so it works the same on a 1/16 or a whole bar."
+		],
+		[
+			"Shape notes",
+			[
+				"Choose notes with `T1` on the roll page.",
+				"Press `T4` for the shape page. Each chosen note shows as a block: its height is the velocity, its fill the gate.",
+				"Turn `blue` to pick a shape. Outlines show what it will do. Shift + turn `blue` to set the split size (none keeps the notes whole). Click `blue` to put it on.",
+				"Turn `ochre`, `grey` and `orange` to change every gate, ramp the gates or ramp the velocities."
+			],
+			"Each change is one undo. With no notes chosen, the page says so."
+		],
+		[
+			"Velocity",
+			[
+				"Choose notes with `T1`, then go to the shape page.",
+				"Click `orange` to give them all the first note's velocity.",
+				"Or hold `shift` and click `orange` to spread their velocities a little."
+			]
+		],
+		[
+			"Draw lanes",
+			[
+				"Go to the auto page.",
+				"Turn `ochre` to pick the gate or velocity lane.",
+				"Turn `blue` to move along the loop and `grey` to set a point.",
+				"Move on and turn `orange` to set a point with a ramp from the last one. Or hold `shift` and turn `blue` to draw the same point along."
+			],
+			"A lane at 50% halves the gate or velocity of whatever plays there. Click `grey` to clear a point, or `shift` + click to clear the lane."
+		],
+		[
+			"Copy and paste",
+			[
+				"Choose notes with `T1`, or let them all go to take the cursor's whole bar.",
+				"Press `lift`. They're cut out and the top right says lifted.",
+				"Move the cursor and press `drop`. Chosen notes land with the first one on the cursor's step, at their own pitches. A bar replaces the bar the cursor is in."
+			],
+			"To copy, press `drop` right after `lift` to put them back, then move and `drop` again. `shift` + `lift` takes the whole pattern."
+		],
+		[
+			"Split and join",
+			[
+				"Put the cursor inside a note and press `split` to cut it in two there.",
+				"Press `shift` + `split` to join a note to the next one."
+			]
+		],
+		[
+			"Loop length",
+			[
+				"Go to the loop page.",
+				"Turn `blue` to set how many bars the loop is.",
+				"Or click `blue` to double the loop, notes and all."
+			],
+			"On the roll page, the strip along the bottom shows 16 bars and moves with the view. Arrows at its ends mean there's more."
+		],
+		[
+			"Quantize and swing",
+			[
+				"Go to the loop page. The grid shows the notes where they sound.",
+				"Turn `ochre` for how close notes sit to the grid, `grey` for swing, and `orange` for swing on 1/16 or 1/8.",
+				"Click `ochre` to snap every note onto the grid for good."
+			]
+		],
+		[
+			"Play without the tape",
+			[
+				"With the tape stopped, press `play`. Roll plays the loop from the top on its own.",
+				"Press `stop` to stop it."
+			],
+			"While the tape runs, `play` and `stop` control the tape as usual, and roll plays along."
+		],
+		[
+			"Record",
+			[
+				"With the tape stopped, press `rec`. Roll counts in a bar, then loops and records what you play.",
+				"Play keys. Notes land at the playhead, onto the grid.",
+				"Press `rec` again to stop recording, or `stop` to stop playing too."
+			],
+			"While the tape runs, `rec` turns recording on or off. `shift` + `rec` turns the click on or off. Each take is one undo."
+		],
+		[
+			"Files",
+			[
+				"Go to the files page. The open file is marked.",
+				"Turn `blue` to pick a tab: open, new, copy or delete.",
+				"Turn `ochre` to pick a file. The right side shows what's in it.",
+				"Click `ochre` to do it. Open, new and copy take you to the roll page. Delete asks first: turn `ochre` to yes and click it."
+			],
+			"The open file saves itself a moment after each edit, and this tape opens it from then on. Copy makes a new file from the chosen one and opens it. The files are in the roll folder in disk mode, so you can copy .mid files to and from a computer."
+		],
+		[
+			"Record roll to tape",
+			[
+				"Go to the tape screen and record as usual. Roll plays along while the tape runs.",
+				"For exactly one pass: go to the loop page and click `orange`. The next time the tape starts, roll plays the loop once, then goes quiet."
+			]
+		],
+		[
+			"Undo",
+			[
+				"Press `T2` to undo. Press `shift` + `T2` to redo."
+			],
+			"Opening a file starts its undo afresh."
+		]
+	],
+	"notes": [
+		"The loop always starts from its first step when the tape starts, wherever the tape is.",
+		"A pattern holds up to 1,000 notes. A .mid file with more loads its first 1,000.",
+		"A tape remembers its files by name. If one is renamed or deleted on a computer, roll says it's missing and starts empty.",
+		"A tape copied on the unit gets its own copies of the files.",
+		"A tape moved to a computer or another unit needs its .mid files copied along.",
+		"Edits made while disk mode is open are saved when it closes, so turning the unit off before then loses them. When disk mode closes, roll reloads its files in case a computer changed them.",
+		"A tape made with roll 4 moves its patterns into new .mid files the first time it opens."
+	],
+	"changelog": [
+		[
+			"v5",
+			[
+				"Five pages, stepped with T3 and T4: loop, roll, shape, auto and files.",
+				"Gate: how much of each note sounds, on shift + orange.",
+				"Shape page: presets and gate and velocity ramps for the chosen notes, splitting long notes first if you like.",
+				"Auto page: gate and velocity lanes across the loop.",
+				"Patterns are .mid files that save themselves, and each tape remembers its files. A file roll can't read is left alone.",
+				"Up to 1,000 notes, loops longer than 8 bars, and a grid down to 1/64.",
+				"Select mode: T1 chooses one note, a box, the bar, a row or all, set with the orange click.",
+				"UI/UX improvements."
+			]
+		],
+		[
+			"v4",
+			[
+				"Record with REC instead of the metronome key. While the tape runs, REC turns recording on and off.",
+				"Shift + a key steps a note in, and a key alone just plays. Notes from a MIDI keyboard step in and record too.",
+				"T1 chooses notes, and holding it while turning moves them. T2 undoes, shift + T2 redoes.",
+				"Notes keep how you played them. Quantize and swing are on T3.",
+				"A file screen on T4: load, save, overwrite and delete .mid files, and print one take.",
+				"PLAY and STOP play roll on its own when the tape is stopped.",
+				"Red click evens out velocity. With shift, it varies it.",
+				"Steadier timing when the unit is busy, and no double notes when recording."
+			]
+		],
+		[
+			"v3",
+			[
+				"Record live: keys played on the page while the tape runs land at the playhead.",
+				"Record without the tape: the metronome key counts in a bar, then roll loops and records.",
+				"A click on the count-in and while recording without the tape, turned on and off with shift + metronome.",
+				"Lengths step onto the grid, one step at a time.",
+				"Choose several notes to change, move or lift together.",
+				"Length and velocity only change chosen notes.",
+				"Zoom out to 4 or 8 bars."
+			]
+		],
+		[
+			"v2",
+			[
+				"Keys played on the page step along, and keys played together make a chord.",
+				"Follow takes the cursor along.",
+				"Lifting an empty bar keeps what you lifted before.",
+				"UI/UX improvements."
+			]
+		],
+		[
+			"v1",
+			[
+				"First release."
+			]
+		]
+	]
 }

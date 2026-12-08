@@ -193,6 +193,9 @@ static int folder_has(const int* v, int folder) {
 
 static void set(u32 slot, int i, int value) { op1f_param_set(&op1f_card_sf2go, ASK, slot, (u32)i, value); }
 
+enum { W_SOUNDS, W_FOLDERS, W_DISKS, W_MIXER };
+static int active_win = W_SOUNDS;
+
 static void step_knobs(u32 slot, int* v) {
     for (int k = 0; k < VALUES; ++k) {
         int ticks = knob_ticks[k];
@@ -200,6 +203,7 @@ static void step_knobs(u32 slot, int* v) {
         if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks = ticks >= 0 ? (ticks >> 1) << 1 : -(((-ticks) >> 1) << 1);
         if (!ticks) continue;
         knob_ticks[k] = knob_ticks[k] - ticks;
+        active_win = k == SG_SOUND ? W_SOUNDS : k == SG_DISK ? W_DISKS : k == SG_FOLDER || k == SG_BANK ? W_FOLDERS : W_MIXER;
         if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks >>= 1;
         int dir = ticks > 0 ? 1 : -1, n = ticks > 0 ? ticks : -ticks;
         if (k == SG_SOUND) {
@@ -408,7 +412,8 @@ static void paint(const Op1fFrame* now, const int* v) {
     text(right - width(line), 4, line, SUB0);
 
     int fsel = clamp(v[SG_FOLDER], 0, SG_FOLDERS - 1);
-    win(10, 22, 118, 170, "Folders", 0);
+    auto folders = [&]() {
+    win(10, 22, 118, 170, "Folders", active_win == W_FOLDERS);
     bevel(15, 41, 108, 146, BASE, 0);
     int shown[SG_FOLDERS], count = 0, at = 0;
     for (int f = 0; f < SG_FOLDERS; ++f)
@@ -424,10 +429,9 @@ static void paint(const Op1fFrame* now, const int* v) {
         if (top > 0) box(116 - k, 43 + k, 2 * k + 1, 1, SUB0);
         if (top + 11 < count) box(116 - k, 184 - k, 2 * k + 1, 1, SUB0);
     }
-
-    for (int pass = 0; pass < 2; ++pass) {
-        if (pass == (shift ? 1 : 0)) {
-            win(346, 24, 126, 112, "Disks", shift);
+    };
+    auto disks = [&]() {
+            win(346, 24, 126, 112, "Disks", active_win == W_DISKS);
             bevel(351, 43, 116, 88, BASE, 0);
             int dtop = clamp((int)io.pick - 3, 0, io.disks > 6 ? (int)io.disks - 6 : 0);
             for (int j = 0; j < 6 && dtop + j < (int)io.disks; ++j) {
@@ -445,10 +449,11 @@ static void paint(const Op1fFrame* now, const int* v) {
                 int span = (int)io.disks - 6, th = clamp(over(86 * 6, (int)io.disks), 10, 86), ty = 44 + over((86 - th) * dtop, span);
                 box(457, ty, 9, th, OVER2); box(458, ty + 1, 7, th - 2, LAV);
             }
-        } else {
+    };
+    auto sounds = [&]() {
             char title[24];
             copy(title, TITLE[fsel], sizeof title);
-            win(116, 36, 250, 156, title, !shift);
+            win(116, 36, 250, 156, title, active_win == W_SOUNDS);
             bevel(121, 55, 240, 132, BASE, 0);
             u32 bank = bank_of(v);
             u32 p = io.loaded ? sg_preset_of(&font, bank, (u32)clamp(v[SG_SOUND], 0, 127)) : (u32)SG_NONE;
@@ -483,14 +488,22 @@ static void paint(const Op1fFrame* now, const int* v) {
                 clip(name, font.preset[sg_preset_of(&font, bank, (u32)q)].name, 19);
                 text(151, y + 3, name, sel ? CRUST : TEXT);
             }
-        }
-    }
-
-    win(300, 138, 170, 76, "Mixer", 0);
+    };
+    auto mixer = [&]() {
+    win(300, 138, 170, 76, "Mixer", active_win == W_MIXER);
     slider(308, 158, "Tone", v[SG_TONE], OVER2, shift);
     slider(308, 172, "Release", v[SG_RELEASE], RED, shift);
     slider(308, 186, "Bits", v[SG_BITS], OVER2, !shift);
     slider(308, 200, "Copy", v[SG_COPY], RED, !shift);
+    };
+    if (active_win != W_FOLDERS) folders();
+    if (active_win != W_DISKS) disks();
+    if (active_win != W_SOUNDS) sounds();
+    if (active_win != W_MIXER) mixer();
+    if (active_win == W_FOLDERS) folders();
+    else if (active_win == W_DISKS) disks();
+    else if (active_win == W_SOUNDS) sounds();
+    else mixer();
 
     static u32 seen, held_ms;
     u32 heard = sg_held;
@@ -557,6 +570,8 @@ extern "C" void sf2go_frame(const Op1fFrame* now) {
         ask_load(io.disk[io.pick]);
         keep_name(slot, io.disk[io.pick]);
     }
+    if (shift && !io.was_shift) active_win = W_DISKS;
+    if (!shift && io.was_shift && active_win == W_DISKS) active_win = W_SOUNDS;
     io.was_shift = (u32)shift;
 
     u32 how = shown_how;

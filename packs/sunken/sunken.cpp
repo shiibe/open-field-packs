@@ -301,7 +301,9 @@ static void add_bubbles(int x, int y, u32 ms) {
     }
 }
 
-static const unsigned char COUPLE_OF[PP_KEYS] = {0, 1, 2, 0, 1, 2, 0, 1};
+enum { LIT_KEYS = 12 };
+static const unsigned char COUPLE_OF[LIT_KEYS] = {0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2};
+static const unsigned char STRING_OF[LIT_KEYS] = {0, 1, 2, 3, 4, 5, 6, 0, 1, 3, 4, 5};
 static const unsigned char SLOT_OF[3] = {0, 4, 2};
 static const int TURN[3] = {2163, 2523, 2884};
 
@@ -388,13 +390,13 @@ static void paint(u32 where, u32 how, u32 shift, u32 ms, u32 gone) {
         else if (page.quiet[i] < 1000u) page.quiet[i] += gone;
         if (pv_slot[i] != where || page.quiet[i] > 40u || !(flags & PV_ON)) continue;
         int k88 = key_of(pv_step[i]);
-        int k = PP_KEY13[k88 < 0 ? 0 : k88 > 87 ? 87 : k88];
+        int k = PP_KEY12[k88 < 0 ? 0 : k88 > 87 ? 87 : k88], s = STRING_OF[k];
         if (pv_born[i] != page.born[i]) {
             page.born[i] = pv_born[i];
             page.hop[COUPLE_OF[k]] = ms | 1u;
             page.puff |= 1u << COUPLE_OF[k];
         }
-        if (pv_level[i] < level[k]) level[k] = pv_level[i];
+        if (pv_level[i] < level[s]) level[s] = pv_level[i];
         if (flags & PV_HELD) { keys |= 1u << k; held = 1; }
     }
 
@@ -405,6 +407,7 @@ static void paint(u32 where, u32 how, u32 shift, u32 ms, u32 gone) {
         for (int c = 0; c < 4; ++c) show(PP_STR_0 + 5 * k + 1 + c, c == lit);
         show(PP_KEY_0 + k, (keys >> k) & 1u);
     }
+    for (int k = 0; k < LIT_KEYS - PP_KEYS; ++k) show(PP_KB_0 + k, (keys >> (PP_KEYS + k)) & 1u);
 
     int shade = (v[V_WATER] * 41) >> 10;
     for (int i = 0; i < 3; ++i)

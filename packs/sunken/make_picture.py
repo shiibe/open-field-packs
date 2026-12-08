@@ -28,7 +28,7 @@ G, M, DK, OFF = "#5C6065", "#3E4348", "#25292D", "#373D42"
 STRING_LIT = [W, "#A2A4A6", G, M]
 GLASS = ["#16273A", "#0B1622", "#060C13"]
 S, T = 1.3, 0.8
-KEYS = 8
+KEYS = 7
 A, F, CX, CY, ZB, XW, YF, YC, ZF = -0.05, 150, 240, 74, 3, 2.3, 1, -1.05, 0.8
 COUPLES = [(0.05, 2.6), (0.7, 1.95), (1.35, 2.5)]
 DRAWN = [0, 2, 1]
@@ -256,12 +256,14 @@ def grand():
     out.append(("grand_keys", front))
     for k, d in enumerate(keys):
         out.append(("key_%d" % k, path(d, W, T * 0.7, LIT), True))
-    top = ""
+    blacks = []
     for k in range(KEYS - 1):
-        if k % 7 not in (2, 6):
-            x = kx0 + (k + 1) * kxw
-            top += box(x - 0.9, x + 0.9, -4, -0.5, HK + 0.2, HK + 1.3) + " "
-    out.append(("grand_blacks", path(top.strip(), W, T * 0.5, W)))
+        if k not in (2, 6):
+            x, h = kx0 + (k + 1) * kxw, kxw * 0.3
+            blacks.append(box(x - h, x + h, -8, -0.5, HK + 0.2, HK + 1.6))
+    out.append(("grand_blacks", path(" ".join(blacks), W, T * 0.5, DK)))
+    for k, d in enumerate(blacks):
+        out.append(("kb_%d" % k, path(d, W, T * 0.5, LIT), True))
     out.append(("grand_cheek_l", path(box(-3, 0.5, KD, 0, HK, HK + 4), W, S, "#000000")))
     out.append(("grand_cheek_r", path(box(59.5, 63, KD, 0, HK, HK + 4), W, S, "#000000")))
     lid = ""
@@ -403,12 +405,13 @@ def tables(names, tops):
     rows.append("static const short PP_SILT_Y[%d] = {%s};" % (SILT, ", ".join(str(132 + (i * 47) % 36) for i in range(SILT))))
     rows.append("// Each cell's advance (q): the digits, then -.")
     rows.append("static const int PP_ADV[11] = {%s};" % ", ".join(str(round(gl.GLYPHS[c][0] * VALUE_PX / 1000 * 1024)) for c in "0123456789-"))
-    keys88 = [min(KEYS - 1, k * KEYS // 88) for k in range(88)]
-    rows.append("static const unsigned char PP_KEY13[88] = {%s};" % ", ".join(map(str, keys88)))
+    lit = [0, 7, 1, 8, 2, 3, 9, 4, 10, 5, 11, 6]
+    rows.append("// Each of the 88 keys' lit key in the octave drawn: 0-6 the white keys C to B, 7-11 the black keys C# to A#.")
+    rows.append("static const unsigned char PP_KEY12[88] = {%s};" % ", ".join(str(lit[(k + 9) % 12]) for k in range(88)))
     rows.append("static const unsigned PP_KEY_STEP[89] = {%s};" % ", ".join("%du" % round(440 * 2 ** ((21 + k - .5 - 69) / 12) / 88200 * 2 ** 32) for k in range(89)))
     first = lambda x: names.index(x)
     rows.append("enum { %s };" % ", ".join("PP_%s = %d" % (x.upper(), first(x)) for x in (
-        "glass_0_0", "wf_0", "rust_0", "kelp_0", "str_0", "key_0", "shadow_0", "dancer_0", "chand", "bub_0", "silt_0", "value_0", "status")))
+        "glass_0_0", "wf_0", "rust_0", "kelp_0", "str_0", "key_0", "kb_0", "shadow_0", "dancer_0", "chand", "bub_0", "silt_0", "value_0", "status")))
     return rows
 
 
@@ -437,7 +440,7 @@ def main():
     order = [names.index("str_%d" % k) for k in range(KEYS)]
     assert all(names.index("str_%d_%d" % (k, c)) == order[k] + 1 + c for k in range(KEYS) for c in range(4))
     assert all(names.index("str_%d" % k) == order[0] + 5 * k for k in range(KEYS))
-    for stem, count in (("glass_%d_0", 3), ("wf_%d", 3), ("rust_%d", 4), ("kelp_%d", 3), ("key_%d", KEYS), ("shadow_%d", 6),
+    for stem, count in (("glass_%d_0", 3), ("wf_%d", 3), ("rust_%d", 4), ("kelp_%d", 3), ("key_%d", KEYS), ("kb_%d", 5), ("shadow_%d", 6),
                         ("dancer_%d", 6), ("bub_%d", BUBBLES), ("silt_%d", SILT), ("value_%d", 4)):
         at = [names.index(stem % i) for i in range(count)]
         step = 3 if stem == "glass_%d_0" else 2 if stem == "value_%d" else 1

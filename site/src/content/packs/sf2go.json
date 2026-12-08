@@ -1,7 +1,7 @@
 {
 	"kind": "synth",
 	"page": "sf2go.svg",
-	"colour": "#cba6f7",
+	"colour": "#89dceb",
 	"alt": "The sf2go T1 page: a little 90s desktop with overlapping windows and a purple gorilla",
 	"blurb": "Synth that plays SF2 files.",
 	"firmware": "1.7.3",

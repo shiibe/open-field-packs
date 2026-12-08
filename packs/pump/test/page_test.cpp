@@ -203,6 +203,9 @@ int main(int argc, char** argv) {
     play(1, 0);
     assert(knobs[1] == 3 && shown_value(1) == "1/4t" && "one tick of the rate knob is one rate");
     tick.turn = -3072;
+    pump_input(&tick);
+    play(1, 0);
+    assert(knobs[1] == 0 && "a turn of three steps in one event moves three rates");
     pump_input(&tick), pump_input(&tick), pump_input(&tick), pump_input(&tick), pump_input(&tick);
     play(1, 0);
     assert(knobs[1] == 0 && shown_value(1) == "1 bar" && "it stops at 1 bar");

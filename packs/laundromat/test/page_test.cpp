@@ -161,6 +161,14 @@ int main(int argc, char** argv) {
     frame(1, 0);
     printf("two ticks of tumble: %s, kept %s\n", dials().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)].c_str());
     assert(dials() == "^58 ^20 ^load0 ^4" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] == "[55,20,0,4,0]");
+    turn.turn = 3072;
+    laundromat_input(&turn);
+    frame(1, 0);
+    assert(dials() == "^58 ^20 ^load0 ^10" && "a turn of three steps in one event moves three");
+    turn.turn = -3072;
+    laundromat_input(&turn);
+    frame(1, 0);
+    assert(dials() == "^58 ^20 ^load0 ^4");
 
     shift_held = 0;
     Op1fInput click = {40, OP1F_DOWN, SPIN_CLICK, 0, 0, 0, 0, 1, nullptr, 1};

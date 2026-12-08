@@ -450,7 +450,7 @@ extern "C" int laundromat_input(const Op1fInput* e) {
         return 1;
     }
     if (e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
-    int tick = e->turn > 0 ? 1 : e->turn < 0 ? -1 : 0;
+    int tick = e->turn >> 10;
     shift_ticks[e->key] = shift_ticks[e->key] + tick;
     return 1;
 }

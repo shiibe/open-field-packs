@@ -420,7 +420,7 @@ static void paint(u32 where, u32 how, int layer) {
 extern "C" int smash_input(const Op1fInput* e) OP1F_NAMED("smash_input");
 extern "C" int smash_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
-    shift_ticks[e->key] = shift_ticks[e->key] + (e->turn > 0 ? 1 : e->turn < 0 ? -1 : 0);
+    shift_ticks[e->key] = shift_ticks[e->key] + (e->turn >> 10);
     return 1;
 }
 

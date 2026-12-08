@@ -219,6 +219,11 @@ int main(int argc, char** argv) {
     play(1, 1 << 28);
     printf("after a tick of manual and one back of width: %s, kept %s\n", corners().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")].c_str());
     assert(corners() == "42 50 60 28" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] == "[42,50,60,28]");
+    turn.key = 1;
+    turn.turn = 3072;
+    flamingo_input(&turn);
+    play(1, 1 << 28);
+    assert(corners() == "42 56 60 28" && "a turn of three steps in one event moves three");
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[30,100,20,0]";
     flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);

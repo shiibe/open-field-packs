@@ -209,6 +209,11 @@ int main(int argc, char** argv) {
     play(1, 1 << 28);
     printf("after two ticks of tone and one back of width: %s, kept %s\n", spine().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")].c_str());
     assert(spine() == "54 0 50 98" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] == "[54,0,50,98]" && "shift turns are kept with the sound");
+    turn.key = 1;
+    turn.turn = 3072;
+    footage_input(&turn);
+    play(1, 1 << 28);
+    assert(spine() == "54 6 50 98" && "a turn of three steps in one event moves three");
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] = "[10,0,100,40]";
     footage_changed(OP1F_KEEP_SYNTH, PLACE, 1);

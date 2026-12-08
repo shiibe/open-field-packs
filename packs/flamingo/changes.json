@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "version": 3,
+      "date": "2026-12-07",
+      "items": [
+        "Fix fast knob turns skipping steps."
+      ]
+    },
+    {
       "version": 2,
       "date": "2026-12-03",
       "items": [

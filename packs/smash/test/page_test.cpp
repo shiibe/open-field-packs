@@ -240,6 +240,10 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 30; ++i) play(1, -44);
     printf("mix one tick down: %s, kept %s\n", drum(3).c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")].c_str());
     assert(drum(3) == "78" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,78]");
+    turn.turn = -3072;
+    smash_input(&turn);
+    play(1, -44);
+    assert(kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,72]" && "a turn of three steps in one event moves three");
     turn.shift = 0;
     assert(smash_input(&turn) == 0 && "without shift the knobs go on to the firmware");
 

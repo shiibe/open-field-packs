@@ -256,7 +256,7 @@ static void paint(u32 where, u32 how) {
 extern "C" int pump_input(const Op1fInput* e) OP1F_NAMED("pump_input");
 extern "C" int pump_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key != (u32)RATE_KNOB) return 0;
-    rate_ticks = rate_ticks + (e->turn > 0 ? 1 : e->turn < 0 ? -1 : 0);
+    rate_ticks = rate_ticks + (e->turn >> 10);
     return 1;
 }
 

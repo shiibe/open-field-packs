@@ -22,7 +22,16 @@ A level 9 synth engine that plays .sf2 files from the pack's own folder, with th
 
 ## Knobs
 
-blue preset, ochre bank, grey tone, red release (scales the font's release); shift + blue picks the font. The pack takes the knobs over (as with the speed-based stepping) so blue steps through the presets the font actually has.
+Eight controls, four and four with shift, like soda and hypersaw. The unit already does the envelope, velocity, pan and mix, so none of them repeat it.
+
+| Knob | Turn | With shift |
+| --- | --- | --- |
+| blue | sound: the presets in the open folder | disk: the .sf2 file |
+| brown | folder: the GM family (a non-GM font's banks) | bank: variations, where the font has them |
+| grey | tone: a lowpass, dull to as bright as the font | bits: clean down to SNES-style 32 kHz, then 8-bit and lower |
+| red | release: shortens or lengthens the font's own release | copy: a second, slightly detuned copy of the sample |
+
+Each window's selection is coloured like the knob that moves it. Six values are kept with the sound (sound, bank, tone, release, bits, copy) and the disk name with `op1f_value_set`; folder comes from the sound. The pack takes the knobs over so blue steps only through presets the font has. Copy doubles the render cost.
 
 ## Steps
 

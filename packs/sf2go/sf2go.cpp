@@ -230,7 +230,7 @@ static void step_knobs(u32 slot, int* v) {
             if (p != v[SG_SOUND]) set(slot, SG_SOUND, v[SG_SOUND] = p);
         } else if (k == SG_BANK) {
             if (!io.loaded) continue;
-            int b = v[SG_BANK];
+            int b = clamp(v[SG_BANK], 0, SG_KITS);
             for (int t = 0; t < n; ++t) b = next_bank(b, dir);
             if (b == v[SG_BANK]) continue;
             set(slot, SG_BANK, v[SG_BANK] = b);

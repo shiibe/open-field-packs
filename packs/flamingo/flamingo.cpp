@@ -1,13 +1,14 @@
 #include "build_r6e_card.h"
 #include "flamingo_dsp.h"
 #include "flamingo_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_flamingo OP1F_NAMED("op1f_card_flamingo");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024, QUIET = 64 };
-enum { CELLS = 3, STEP = 2, UNHEARD = -1000, TEXT = 48 };
+enum { CELLS = 3, UNHEARD = -1000, TEXT = 48 };
 
 static const char KEY[] = "flamingo_shift";
 
@@ -21,7 +22,8 @@ extern "C" void flamingo_process(const Op1fEffectBlock* now) {
 enum { POND_X = 246, POND_Y = 158, CELL_W = 8786, GAP_W = 2130, RINGS = 4, POSES = 15, SIZES = 3, AGAIN = 2, RECTS = 64 };
 
 static volatile u32 shown_where, shown_how, dirty_kept[3];
-static volatile int mode_ticks, shift_ticks[KNOBS];
+static volatile int knob_ticks[KNOBS], shift_ticks[KNOBS];
+static u32 turned_ms[KNOBS];
 static struct {
     u32 stood, refusal_said, asked, tick, ripple, read_all, up, whole, song;
     void* neck;
@@ -372,33 +374,30 @@ static void paint(u32 where, u32 how, u32 layer) {
     }
 }
 
-// Mode moves one step a tick; rate, depth and color turn through the firmware; with shift, the four knobs turn manual, mix, tone and width, which the pack keeps.
+// Every knob moves by its speed (../knob.h) but mode, one a detent: mode, rate, depth and color, and with shift manual, mix, tone and width, which the pack keeps.
 extern "C" int flamingo_input(const Op1fInput* e) OP1F_NAMED("flamingo_input");
 extern "C" int flamingo_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
-    int tick = e->turn >> 10;
-    if (e->shift) {
-        shift_ticks[e->key] = shift_ticks[e->key] + tick;
-        return 1;
-    }
-    if (e->key != 0u) return 0;
-    mode_ticks = mode_ticks + tick;
+    int steps = e->shift || e->key != 0u ? knob_steps(e->turn, &turned_ms[e->key]) : e->turn >> 10;
+    volatile int* ticks = e->shift ? shift_ticks : knob_ticks;
+    ticks[e->key] = ticks[e->key] + steps;
     return 1;
 }
 
 static void step_knobs(u32 where) {
-    int ticks = mode_ticks, now = 0;
-    if (ticks) {
-        mode_ticks = mode_ticks - ticks;
-        if (op1f_param_get(&op1f_card_flamingo, ASK, where, 0u, &now) == 0)
-            op1f_param_set(&op1f_card_flamingo, ASK, where, 0u, fl_pick(now + ticks, 0, FL_HIGH[FL_MODE]));
+    for (int k = 0; k < KNOBS; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_flamingo, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_flamingo, ASK, where, (u32)k, fl_pick(now + ticks, 0, k == 0 ? FL_HIGH[FL_MODE] : 100));
     }
     int changed = 0;
     for (int k = 0; k < KNOBS; ++k) {
-        ticks = shift_ticks[k];
+        int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)FL_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
-        fl_extra[where][k] = fl_pick(fl_extra_of(where, k) + ticks * STEP, 0, 100) + 1;
+        fl_extra[where][k] = fl_pick(fl_extra_of(where, k) + ticks, 0, 100) + 1;
         changed = 1;
     }
     if (changed) write_kept(where);
@@ -512,8 +511,7 @@ extern "C" void flamingo_frame(const Op1fFrame* now) {
     }
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_flamingo || !(how & (u32)OP1F_SHOWN_UP)) {
-        mode_ticks = 0;
-        for (int k = 0; k < KNOBS; ++k) shift_ticks[k] = 0;
+        for (int k = 0; k < KNOBS; ++k) knob_ticks[k] = shift_ticks[k] = 0;
         page.up = 0;
         rect_count = 0;
         return;

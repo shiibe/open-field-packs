@@ -1,13 +1,14 @@
 #include "build_r6e_card.h"
 #include "pump_dsp.h"
 #include "pump_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_pump OP1F_NAMED("op1f_card_pump");
 
 enum { ASK = 0, VALUES = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, Q = 1024, QUIET = 64, PULSES = 5, SPITS = 6, PATH = 64 };
-enum { DEG = 11930465, INPUT_LEVEL_2 = 36, RATE_KNOB = 1, AGAIN = 2, RECTS = 64 };
+enum { DEG = 11930465, INPUT_LEVEL_2 = 36, AGAIN = 2, RECTS = 64 };
 
 extern "C" void pump_process(const Op1fEffectBlock* now) OP1F_NAMED("pump_process");
 extern "C" void pump_process(const Op1fEffectBlock* now) {
@@ -25,7 +26,8 @@ static const short PATH_C[PATH] = {-1024, -1024, -1024, -1024, -1024, -1024, -10
 static const short PATH_S[PATH] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -67, -329, -569, -770, -918, -1004, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1024, -1004, -918, -770, -569, -329, -67, 0};
 
 static volatile u32 shown_where, shown_how;
-static volatile int rate_ticks;
+static volatile int knob_ticks[VALUES];
+static u32 turned_ms[VALUES];
 static struct {
     u32 stood, refusal_said, asked, up, whole, off, tick, wheel, led;
     int values[VALUES];
@@ -252,20 +254,23 @@ static void paint(u32 where, u32 how) {
     show(idx_off, (how & (u32)OP1F_SHOWN_OFF) != 0);
 }
 
-// The rate knob moves one rate a tick, as a turn that fills its range would take many.
+// Depth, curve and swing move by their speed (../knob.h); rate moves one rate a detent.
 extern "C" int pump_input(const Op1fInput* e) OP1F_NAMED("pump_input");
 extern "C" int pump_input(const Op1fInput* e) {
-    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key != (u32)RATE_KNOB) return 0;
-    rate_ticks = rate_ticks + (e->turn >> 10);
+    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)VALUES) return 0;
+    int steps = e->key == (u32)PP_RATE ? e->turn >> 10 : knob_steps(e->turn, &turned_ms[e->key]);
+    knob_ticks[e->key] = knob_ticks[e->key] + steps;
     return 1;
 }
 
-static void step_rate(u32 where) {
-    int ticks = rate_ticks, now = 0;
-    if (!ticks) return;
-    rate_ticks = rate_ticks - ticks;
-    if (op1f_param_get(&op1f_card_pump, ASK, where, PP_RATE, &now) == 0)
-        op1f_param_set(&op1f_card_pump, ASK, where, PP_RATE, pp_pick(now + ticks, 0, PP_RATES - 1));
+static void step_knobs(u32 where) {
+    for (int k = 0; k < VALUES; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_pump, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_pump, ASK, where, (u32)k, pp_pick(now + ticks, 0, k == PP_RATE ? PP_RATES - 1 : 100));
+    }
 }
 
 // Joins overlapping rectangles, then the closest pairs until they fit the base's limit.
@@ -355,14 +360,14 @@ extern "C" void pump_frame(const Op1fFrame* now) {
     }
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_pump || !(how & (u32)OP1F_SHOWN_UP)) {
-        rate_ticks = 0;
+        for (int k = 0; k < VALUES; ++k) knob_ticks[k] = 0;
         page.up = 0;
         rect_count = 0;
         return;
     }
     if (!page.up) fresh_page();
     page.up = 1;
-    step_rate(where);
+    step_knobs(where);
     paint(where, how);
     // A whole frame draws only one of the two pictures the screen swaps between, so its changes are kept for the next.
     if (page.whole) {

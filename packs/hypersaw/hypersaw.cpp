@@ -1,12 +1,13 @@
 #include "build_r6e_card.h"
 #include "hypersaw_dsp.h"
 #include "hypersaw_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_hypersaw OP1F_NAMED("op1f_card_hypersaw");
 
-enum { VALUES = 8, ASK = 0, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52 };
+enum { VALUES = 8, ASK = 0, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, BLOCK_LEVEL_9 = 52 };
 
 extern "C" void hypersaw_render(const Op1fVoiceBlock* now) OP1F_NAMED("hypersaw_render");
 extern "C" void hypersaw_render(const Op1fVoiceBlock* now) {
@@ -46,6 +47,28 @@ extern "C" void hypersaw_shown(unsigned where, unsigned how) OP1F_NAMED("hypersa
 extern "C" void hypersaw_shown(unsigned where, unsigned how) {
     shown_where = where;
     shown_how = how;
+}
+
+static volatile int knob_ticks[VALUES];
+static u32 turned_ms[4];
+
+// Every knob moves by its speed (../knob.h) but saws, one a detent; with shift, the four knobs turn values 5 to 8.
+extern "C" int hypersaw_input(const Op1fInput* e) OP1F_NAMED("hypersaw_input");
+extern "C" int hypersaw_input(const Op1fInput* e) {
+    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= 4u) return 0;
+    u32 i = e->key + (e->shift ? 4u : 0u);
+    knob_ticks[i] = knob_ticks[i] + (i == (u32)HS_COUNT ? e->turn >> 10 : knob_steps(e->turn, &turned_ms[e->key]));
+    return 1;
+}
+
+static void step_knobs(u32 where) {
+    for (int k = 0; k < VALUES; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_hypersaw, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_hypersaw, ASK, where, (u32)k, hs_pick(now + ticks, k == HS_COUNT ? 1 : 0, k == HS_COUNT ? HS_SAWS : 100));
+    }
 }
 
 static int mod_small(int x, int m) {
@@ -585,10 +608,12 @@ extern "C" void hypersaw_frame(const Op1fFrame* now) {
         page.last_ms = now->ms;
         page.up = 0;
         rect_count = 0;
+        for (int k = 0; k < VALUES; ++k) knob_ticks[k] = 0;
         return;
     }
     if (!page.up) fresh_page();
     page.up = 1;
+    step_knobs(where);
     int cutoff = STARTS[HS_CUTOFF];
     op1f_param_heard(&op1f_card_hypersaw, ASK, where, HS_CUTOFF, &cutoff);
     advance(now->ms, hs_pick(cutoff, 0, 100));

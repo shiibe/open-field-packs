@@ -1,6 +1,13 @@
 {
   "changes": [
     {
+      "version": 4,
+      "date": "2026-12-07",
+      "items": [
+        "Knobs step by one turned slowly and speed up when cranked."
+      ]
+    },
+    {
       "version": 3,
       "date": "2026-12-07",
       "items": [

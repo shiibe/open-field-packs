@@ -34,6 +34,8 @@ extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(),
 extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; changed.push_back(names[p]); }
 extern "C" int op1f_text_set(void*, const char*, const char*, int, unsigned) { assert(!"the page draws its own letters"); return 0; }
 extern "C" void* op1f_text_node(void*, const char* part) { return op1f_node(nullptr, part); }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
@@ -218,12 +220,12 @@ int main(int argc, char** argv) {
     assert(flamingo_input(&turn) == 1);
     play(1, 1 << 28);
     printf("after a tick of manual and one back of width: %s, kept %s\n", corners().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")].c_str());
-    assert(corners() == "42 50 60 28" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] == "[42,50,60,28]");
+    assert(corners() == "41 50 60 29" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] == "[41,50,60,29]" && "one a detent");
     turn.key = 1;
     turn.turn = 3072;
     flamingo_input(&turn);
     play(1, 1 << 28);
-    assert(corners() == "42 56 60 28" && "a turn of three steps in one event moves three");
+    assert(corners() == "41 53 60 29" && "a turn of three steps in one event moves three");
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "flamingo_shift")] = "[30,100,20,0]";
     flamingo_changed(OP1F_KEEP_SYNTH, PLACE, 1);
@@ -237,8 +239,10 @@ int main(int argc, char** argv) {
     turn.key = 0;
     turn.turn = -1024;
     assert(flamingo_input(&turn) == 1);
-    turn.key = 1;
-    assert(flamingo_input(&turn) == 0 && "rate, depth and color go on to the firmware");
+    turn.key = 2;
+    assert(flamingo_input(&turn) == 1 && "the pack turns depth too");
+    turn.turn = 1024;
+    flamingo_input(&turn);
     knobs[1] = 84;
     play(1, 1 << 28);
     printf("mode down one, rate at 84: %s\n", corners().c_str());

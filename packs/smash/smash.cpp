@@ -1,13 +1,14 @@
 #include "build_r6e_card.h"
 #include "smash_dsp.h"
 #include "smash_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_smash OP1F_NAMED("op1f_card_smash");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024 };
-enum { STEP = 2, TEXT = 48, CELLS = 3, QUIET_FRAMES = 6, WISPS = 3 };
+enum { TEXT = 48, CELLS = 3, QUIET_FRAMES = 6, WISPS = 3 };
 // A band's gain to its pose: 9 poses for -9 dB to +9 dB (4 poses a 383, which is 9 dB in 256ths of a doubling, in Q18).
 enum { POSE_MID = SM_POSES / 2, POSE_PER_GAIN = 2737 };
 
@@ -29,7 +30,8 @@ extern "C" void smash_process(const Op1fEffectBlock* now) {
 enum { AGAIN = 2, RECTS = 64, SWAY_REST = 27, SWAY_PRESS = 80 };
 
 static volatile u32 shown_where, shown_how, dirty_places[3];
-static volatile int shift_ticks[KNOBS];
+static volatile int knob_ticks[KNOBS], shift_ticks[KNOBS];
+static u32 turned_ms[KNOBS];
 
 // Every top-level part of the page: where it is now (whole px), whether it shows, and the matrix it was last given.
 static struct Part { void* node; short x0, y0, x1, y1; unsigned char on; int m[6]; } part[SM_PARTS];
@@ -415,22 +417,30 @@ static void paint(u32 where, u32 how, int layer) {
     if (page.tick & 1u) tickets();
 }
 
-// With shift held on the page, the four knobs turn low, mid, high and mix, which the pack keeps with the sound; without
-// it, they turn downward, upward, attack and release through the firmware.
+// On the page every knob moves by its speed: one a detent turned slowly, up to four cranked. Downward, upward, attack
+// and release, and with shift low, mid, high and mix, which the pack keeps with the sound.
 extern "C" int smash_input(const Op1fInput* e) OP1F_NAMED("smash_input");
 extern "C" int smash_input(const Op1fInput* e) {
-    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
-    shift_ticks[e->key] = shift_ticks[e->key] + (e->turn >> 10);
+    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
+    volatile int* ticks = e->shift ? shift_ticks : knob_ticks;
+    ticks[e->key] = ticks[e->key] + knob_steps(e->turn, &turned_ms[e->key]);
     return 1;
 }
 
 static void step_knobs(u32 where) {
     int changed = 0;
     for (int k = 0; k < KNOBS; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_smash, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_smash, ASK, where, (u32)k, sm_pick(now + ticks, 0, 100));
+    }
+    for (int k = 0; k < KNOBS; ++k) {
         int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)SM_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
-        sm_extra[where][k] = sm_pick(sm_extra_of(where, k) + ticks * STEP, 0, 100) + 1;
+        sm_extra[where][k] = sm_pick(sm_extra_of(where, k) + ticks, 0, 100) + 1;
         changed = 1;
     }
     if (changed) write_kept(where);
@@ -537,7 +547,7 @@ extern "C" void smash_frame(const Op1fFrame* now) {
     if (!page.document || now->page != &op1f_card_smash || !(how & (u32)OP1F_SHOWN_UP)) {
         page.up = 0;
         rect_count = 0;
-        for (int k = 0; k < KNOBS; ++k) shift_ticks[k] = 0;
+        for (int k = 0; k < KNOBS; ++k) knob_ticks[k] = shift_ticks[k] = 0;
         return;
     }
     if (!page.up) fresh_page();

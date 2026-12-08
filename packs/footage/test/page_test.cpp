@@ -35,6 +35,8 @@ extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(),
 extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; changed.push_back(names[p]); }
 extern "C" int op1f_text_set(void*, const char*, const char*, int, unsigned) { assert(!"the page draws its own letters"); return 0; }
 extern "C" void* op1f_text_node(void*, const char* part) { return op1f_node(nullptr, part); }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
@@ -208,12 +210,12 @@ int main(int argc, char** argv) {
     assert(footage_input(&turn) == 1);
     play(1, 1 << 28);
     printf("after two ticks of tone and one back of width: %s, kept %s\n", spine().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")].c_str());
-    assert(spine() == "54 0 50 98" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] == "[54,0,50,98]" && "shift turns are kept with the sound");
+    assert(spine() == "52 0 50 99" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] == "[52,0,50,99]" && "shift turns are kept with the sound");
     turn.key = 1;
     turn.turn = 3072;
     footage_input(&turn);
     play(1, 1 << 28);
-    assert(spine() == "54 6 50 98" && "a turn of three steps in one event moves three");
+    assert(spine() == "52 3 50 99" && "a turn of three steps in one event moves three");
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "footage_shift")] = "[10,0,100,40]";
     footage_changed(OP1F_KEEP_SYNTH, PLACE, 1);
@@ -226,10 +228,10 @@ int main(int argc, char** argv) {
     turn.key = 0;
     turn.turn = 1024;
     assert(footage_input(&turn) == 1);
-    turn.key = 1;
-    assert(footage_input(&turn) == 0 && "rate turns smoothly, through the firmware");
     turn.key = 2;
-    assert(footage_input(&turn) == 0 && "depth and mix go on to the firmware");
+    assert(footage_input(&turn) == 1 && "the pack turns depth too");
+    turn.turn = -1024;
+    footage_input(&turn);
     knobs[1] = 84;
     play(1, 1 << 28);
     printf("mode up one, rate at 84: %s\n", spine().c_str());

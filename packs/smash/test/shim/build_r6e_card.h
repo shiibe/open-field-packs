@@ -14,6 +14,7 @@ extern "C" void op1f_paint_line(void* canvas, int x0, int y0, int x1, int y1, in
 extern "C" int op1f_paint_text(void* canvas, int x, int y, const char* text, unsigned colour, int scale);
 enum { OP1F_TURN = 4 };
 struct Op1fInput { unsigned bytes, what, key; int turn; unsigned mode, screen, shift, mine; const unsigned* record; unsigned thread; };
+extern "C" unsigned op1f_ms();
 extern "C" int op1f_param_get(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);
 extern "C" int op1f_param_set(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int value);
 extern "C" int op1f_param_heard(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);

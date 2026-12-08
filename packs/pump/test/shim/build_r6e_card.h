@@ -16,6 +16,7 @@ enum { OP1F_TURN = 4 };
 struct Op1fInput { unsigned bytes, what, key; int turn; unsigned mode, screen, shift, mine; const unsigned* record; unsigned thread; };
 extern "C" int op1f_param_get(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);
 extern "C" int op1f_param_set(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int value);
+extern "C" unsigned op1f_ms();
 extern "C" int op1f_param_heard(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);
 extern "C" int op1f_page_stand_in(const Op1fCard* card, unsigned ask, void* document);
 extern "C" void op1f_log(int level, const char* file, int line, const char* format, ...);

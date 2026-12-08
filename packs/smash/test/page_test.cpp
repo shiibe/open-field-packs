@@ -61,6 +61,8 @@ extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, voi
     return 1;
 }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
@@ -239,13 +241,29 @@ int main(int argc, char** argv) {
     assert(smash_input(&turn) == 1);
     for (int i = 0; i < 30; ++i) play(1, -44);
     printf("mix one tick down: %s, kept %s\n", drum(3).c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")].c_str());
-    assert(drum(3) == "78" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,78]");
+    assert(drum(3) == "79" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,79]" && "one a detent");
     turn.turn = -3072;
     smash_input(&turn);
     play(1, -44);
-    assert(kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,72]" && "a turn of three steps in one event moves three");
+    assert(kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] == "[50,50,50,76]" && "a turn of three steps in one event moves three");
     turn.shift = 0;
-    assert(smash_input(&turn) == 0 && "without shift the knobs go on to the firmware");
+    int release = knobs[3], downward = knobs[0], upward = knobs[1];
+    assert(smash_input(&turn) == 1 && "without shift the pack turns the knob too");
+    Op1fInput crank = {40, OP1F_TURN, 0, 1024, 0, 0, 0, 1, nullptr, 0};
+    smash_input(&crank);
+    ms_each = 10;
+    smash_input(&crank), smash_input(&crank), smash_input(&crank);
+    crank.key = 1;
+    smash_input(&crank);
+    ms_each = 50;
+    smash_input(&crank), smash_input(&crank), smash_input(&crank);
+    ms_each = 1000;
+    play(1, -44);
+    printf("slow, cranked and brisk turns: release %d, downward %d, upward %d\n", knobs[3] - release, knobs[0] - downward, knobs[1] - upward);
+    assert(knobs[3] == release - 3 && "one a detent turned slowly");
+    assert(knobs[0] == downward + 1 + 12 && "four a detent cranked");
+    assert(knobs[1] == upward + 1 + 6 && "two a detent at a brisk turn");
+    knobs[3] = release, knobs[0] = downward, knobs[1] = upward;
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, "smash_shift")] = "[0,100,50,100]";
     smash_changed(OP1F_KEEP_SYNTH, PLACE, 1);

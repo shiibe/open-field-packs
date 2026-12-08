@@ -1,12 +1,13 @@
 #include "build_r6e_card.h"
 #include "soda_dsp.h"
 #include "soda_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_soda OP1F_NAMED("op1f_card_soda");
 
-enum { VALUES = 8, ASK = 0, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52, AGAIN = 2, RECTS = 96, Q = 1024 };
+enum { VALUES = 8, ASK = 0, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, BLOCK_LEVEL_9 = 52, AGAIN = 2, RECTS = 96, Q = 1024 };
 // One can in the air at a time, a new throw taking its place, and at most one throw every THROW_MS: fast playing stays light to draw.
 enum { TOSSES = 1, THROW_MS = 300 };
 static_assert((int)TOSSES <= (int)SD_TOSSES && !(TOSSES & (TOSSES - 1)), "the picture draws enough cans, and their count is a power of two");
@@ -27,6 +28,28 @@ extern "C" void soda_shown(unsigned where, unsigned how) OP1F_NAMED("soda_shown"
 extern "C" void soda_shown(unsigned where, unsigned how) {
     shown_where = where;
     shown_how = how;
+}
+
+static volatile int knob_ticks[VALUES];
+static u32 turned_ms[4];
+
+// Every knob moves by its speed (../knob.h); with shift, the four knobs turn values 5 to 8.
+extern "C" int soda_input(const Op1fInput* e) OP1F_NAMED("soda_input");
+extern "C" int soda_input(const Op1fInput* e) {
+    if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= 4u) return 0;
+    u32 i = e->key + (e->shift ? 4u : 0u);
+    knob_ticks[i] = knob_ticks[i] + knob_steps(e->turn, &turned_ms[e->key]);
+    return 1;
+}
+
+static void step_knobs(u32 where) {
+    for (int k = 0; k < VALUES; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_soda, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_soda, ASK, where, (u32)k, sd_pick(now + ticks, 0, 100));
+    }
 }
 
 static const int STARTS[VALUES] = {20, 45, 55, 30, 25, 35, 30, 25};
@@ -514,8 +537,10 @@ extern "C" void soda_frame(const Op1fFrame* now) {
         page.whole = AGAIN;
         page.sync = 1;
         rect_count = 0;
+        for (int k = 0; k < VALUES; ++k) knob_ticks[k] = 0;
         return;
     }
+    step_knobs(where);
     if (!(++page.tick & 1u) || page.whole) paint(now, where);
     if (page.whole) {
         --page.whole;

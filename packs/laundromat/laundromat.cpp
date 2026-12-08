@@ -1,13 +1,14 @@
 #include "build_r6e_card.h"
 #include "laundromat_dsp.h"
 #include "laundromat_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_laundromat OP1F_NAMED("op1f_card_laundromat");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024 };
-enum { CELLS = 3, STEP = 2, UNHEARD = -1000, TEXT = 48, EVERY = 3, EYES = 4, SPIN_CLICK = 57, UNSET = 0x7fffffff };
+enum { CELLS = 3, UNHEARD = -1000, TEXT = 48, EVERY = 3, EYES = 4, SPIN_CLICK = 57, UNSET = 0x7fffffff };
 // How many frames a changed region is drawn again: the screen is double-buffered, so twice.
 enum { AGAIN = 2, FRONTS_APART = 6 };
 
@@ -26,7 +27,8 @@ extern "C" void laundromat_reset(unsigned place, void* state) {
 }
 
 static volatile u32 shown_where, shown_how, dirty[2], spin_clicks;
-static volatile int shift_ticks[KNOBS];
+static volatile int knob_ticks[KNOBS], shift_ticks[KNOBS];
+static u32 turned_ms[KNOBS];
 static struct {
     u32 stood, refusal_said, asked, off, tick, read_all, up, layer, rock, spin_angle, hand, whole, front[LA_MACHINES], clock, dials;
     int key[KNOBS], ptr[KNOBS], segs[KNOBS], eye[LA_MACHINES], mouth[LA_MACHINES], level[LA_MACHINES], wave[LA_MACHINES], bubs[LA_MACHINES];
@@ -440,8 +442,8 @@ static void paint(u32 where, u32 how, u32 layer) {
     if (hand != page.hand) { if (page.hand < 12u) show(part.hand[page.hand], 0); show(part.hand[hand], 1); page.hand = hand; page.clock = AGAIN; }
 }
 
-// The knobs turn cycle, suds, soak and rinse through the firmware; with shift, temp and wobble (two a tick), load (one
-// step a tick) and tumble, which the pack keeps, as it keeps spin, which a click of the orange knob turns on and off.
+// Every knob moves by its speed (../knob.h) but load, one a detent: cycle, suds, soak and rinse, and with shift temp,
+// wobble, load and tumble, which the pack keeps, as it keeps spin, which a click of the orange knob turns on and off.
 extern "C" int laundromat_input(const Op1fInput* e) OP1F_NAMED("laundromat_input");
 extern "C" int laundromat_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine) return 0;
@@ -449,20 +451,28 @@ extern "C" int laundromat_input(const Op1fInput* e) {
         if (e->what == (u32)OP1F_DOWN) spin_clicks = spin_clicks + 1u;
         return 1;
     }
-    if (e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS || !e->shift) return 0;
-    int tick = e->turn >> 10;
-    shift_ticks[e->key] = shift_ticks[e->key] + tick;
+    if (e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
+    int steps = !e->shift || LA_HIGH[LA_TEMP + e->key] == 100 ? knob_steps(e->turn, &turned_ms[e->key]) : e->turn >> 10;
+    volatile int* ticks = e->shift ? shift_ticks : knob_ticks;
+    ticks[e->key] = ticks[e->key] + steps;
     return 1;
 }
 
 static void step_knobs(u32 where) {
+    for (int k = 0; k < KNOBS; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_laundromat, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_laundromat, ASK, where, (u32)k, clamp(now + ticks, 0, 100));
+    }
     int changed = 0;
     for (int k = 0; k < KNOBS; ++k) {
         int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)LA_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
         int high = LA_HIGH[LA_TEMP + k];
-        la_extra[where][k] = clamp(la_extra_of(where, k) + ticks * (high == 100 ? STEP : 1), 0, high) + 1;
+        la_extra[where][k] = clamp(la_extra_of(where, k) + ticks, 0, high) + 1;
         changed = 1;
     }
     u32 clicks = spin_clicks;
@@ -510,7 +520,7 @@ extern "C" void laundromat_frame(const Op1fFrame* now) {
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_laundromat || !(how & (u32)OP1F_SHOWN_UP)) {
         page.up = 0;
-        for (int k = 0; k < KNOBS; ++k) { shift_ticks[k] = 0; page.key[k] = UNSET; }
+        for (int k = 0; k < KNOBS; ++k) { knob_ticks[k] = shift_ticks[k] = 0; page.key[k] = UNSET; }
         spin_clicks = 0;
         return;
     }

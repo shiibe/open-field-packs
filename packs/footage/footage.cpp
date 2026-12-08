@@ -1,13 +1,14 @@
 #include "build_r6e_card.h"
 #include "footage_dsp.h"
 #include "footage_shape.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
 extern "C" const Op1fCard op1f_card_footage OP1F_NAMED("op1f_card_footage");
 
 enum { ASK = 0, KNOBS = 4, BLOCK_LEVEL_8 = 44, FRAME_LEVEL_4 = 40, INPUT_LEVEL_2 = 36, Q = 1024, QUIET = 64 };
-enum { CELLS = 3, SPECKS = 10, STEP = 2, UNHEARD = -1000, TEXT = 48 };
+enum { CELLS = 3, SPECKS = 10, UNHEARD = -1000, TEXT = 48 };
 
 static const char KEY[] = "footage_shift";
 
@@ -30,7 +31,8 @@ enum { MOONS = 5, CLOCK = 5, WALK = 2147484, STRIDES = 12, LOOK = 85, AGAIN = 2,
 enum { LEG_N, LEG_F, ARM_N, ARM_F, EYES, EYE_SIDE, LIMBS };
 
 static volatile u32 shown_where, shown_how, loaded[3];
-static volatile int mode_ticks, shift_ticks[KNOBS];
+static volatile int knob_ticks[KNOBS], shift_ticks[KNOBS];
+static u32 turned_ms[KNOBS];
 static struct {
     u32 stood, refusal_said, asked, up, whole, tick, walk, stride, band, band_on, heard, read_all, frames;
     int cell[KNOBS], clock[CLOCK];
@@ -391,33 +393,30 @@ static void paint(u32 where, u32 how, u32 layer) {
     show(idx_band, glitching && page.band_on);
 }
 
-// Mode moves one step a tick; rate turns smoothly, its left half a free speed, its right half locked to the tempo; with shift, the four knobs turn tone, hiss, track and width, which the pack keeps.
+// Every knob moves by its speed (../knob.h) but mode, one a detent: mode, rate, depth and mix, and with shift tone, hiss, track and width, which the pack keeps.
 extern "C" int footage_input(const Op1fInput* e) OP1F_NAMED("footage_input");
 extern "C" int footage_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= (u32)KNOBS) return 0;
-    int tick = e->turn >> 10;
-    if (e->shift) {
-        shift_ticks[e->key] = shift_ticks[e->key] + tick;
-        return 1;
-    }
-    if (e->key != 0u) return 0;
-    mode_ticks = mode_ticks + tick;
+    int steps = e->shift || e->key != 0u ? knob_steps(e->turn, &turned_ms[e->key]) : e->turn >> 10;
+    volatile int* ticks = e->shift ? shift_ticks : knob_ticks;
+    ticks[e->key] = ticks[e->key] + steps;
     return 1;
 }
 
 static void step_knobs(u32 where) {
-    int ticks = mode_ticks, now = 0;
-    if (ticks) {
-        mode_ticks = mode_ticks - ticks;
-        if (op1f_param_get(&op1f_card_footage, ASK, where, VH_MODE, &now) == 0)
-            op1f_param_set(&op1f_card_footage, ASK, where, VH_MODE, vh_pick(now + ticks, 0, VH_MODES - 1));
+    for (int k = 0; k < KNOBS; ++k) {
+        int ticks = knob_ticks[k], now = 0;
+        if (!ticks) continue;
+        knob_ticks[k] = knob_ticks[k] - ticks;
+        if (op1f_param_get(&op1f_card_footage, ASK, where, (u32)k, &now) == 0)
+            op1f_param_set(&op1f_card_footage, ASK, where, (u32)k, vh_pick(now + ticks, 0, k == 0 ? VH_MODES - 1 : 100));
     }
     int changed = 0;
     for (int k = 0; k < KNOBS; ++k) {
         int ticks = shift_ticks[k];
         if (!ticks || where >= (u32)VH_PLACES) continue;
         shift_ticks[k] = shift_ticks[k] - ticks;
-        vh_extra[where][k] = vh_pick(vh_extra_of(where, k) + ticks * STEP, 0, 100) + 1;
+        vh_extra[where][k] = vh_pick(vh_extra_of(where, k) + ticks, 0, 100) + 1;
         changed = 1;
     }
     if (changed) write_kept(where);
@@ -530,8 +529,7 @@ extern "C" void footage_frame(const Op1fFrame* now) {
     }
     u32 how = shown_how, where = shown_where;
     if (!page.document || now->page != &op1f_card_footage || !(how & (u32)OP1F_SHOWN_UP)) {
-        mode_ticks = 0;
-        for (int k = 0; k < KNOBS; ++k) shift_ticks[k] = 0;
+        for (int k = 0; k < KNOBS; ++k) knob_ticks[k] = shift_ticks[k] = 0;
         page.up = 0;
         rect_count = 0;
         return;

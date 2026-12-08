@@ -12,6 +12,11 @@ struct Op1fVoiceBlock { unsigned bytes, slot, voice, frames, rate; int* out; con
 extern "C" void op1f_paint_box(void* canvas, int x, int y, int w, int h, unsigned colour);
 extern "C" void op1f_paint_line(void* canvas, int x0, int y0, int x1, int y1, int width, unsigned colour);
 extern "C" int op1f_paint_text(void* canvas, int x, int y, const char* text, unsigned colour, int scale);
+enum { OP1F_TURN = 4 };
+struct Op1fInput { unsigned bytes, what, key; int turn; unsigned mode, screen, shift, mine; const unsigned* record; unsigned thread; };
+extern "C" unsigned op1f_ms();
+extern "C" int op1f_param_get(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);
+extern "C" int op1f_param_set(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int value);
 extern "C" int op1f_param_heard(const Op1fCard* card, unsigned ask, unsigned place, unsigned index, int* out);
 extern "C" int op1f_page_stand_in(const Op1fCard* card, unsigned ask, void* document);
 extern "C" void op1f_log(int level, const char* file, int line, const char* format, ...);

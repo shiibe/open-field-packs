@@ -34,7 +34,11 @@ extern "C" void* op1f_node(void*, const char* name) {
 }
 extern "C" void op1f_move(void* p, const int* m) { memcpy(mats[names[p]].data(), m, sizeof(int) * 9); changed.push_back(names[p]); }
 extern "C" void op1f_show(void* p, int on) { shown_now[names[p]] = on; changed.push_back(names[p]); }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
 extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
 extern "C" int op1f_page_parts(const Op1fCard*) { asked = 1; return 1; }
@@ -160,15 +164,15 @@ int main(int argc, char** argv) {
     assert(laundromat_input(&turn) == 1 && laundromat_input(&turn) == 1);
     frame(1, 0);
     printf("two ticks of tumble: %s, kept %s\n", dials().c_str(), kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)].c_str());
-    assert(dials() == "^58 ^20 ^load0 ^4" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] == "[55,20,0,4,0]");
+    assert(dials() == "^58 ^20 ^load0 ^2" && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] == "[55,20,0,2,0]" && "one a detent");
     turn.turn = 3072;
     laundromat_input(&turn);
     frame(1, 0);
-    assert(dials() == "^58 ^20 ^load0 ^10" && "a turn of three steps in one event moves three");
+    assert(dials() == "^58 ^20 ^load0 ^5" && "a turn of three steps in one event moves three");
     turn.turn = -3072;
     laundromat_input(&turn);
     frame(1, 0);
-    assert(dials() == "^58 ^20 ^load0 ^4");
+    assert(dials() == "^58 ^20 ^load0 ^2");
 
     shift_held = 0;
     Op1fInput click = {40, OP1F_DOWN, SPIN_CLICK, 0, 0, 0, 0, 1, nullptr, 1};
@@ -177,7 +181,7 @@ int main(int argc, char** argv) {
     assert(laundromat_input(&click) == 1);
     frame(1, 0);
     printf("a click of the orange knob: kept %s, eyes dizzy %d\n", kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)].c_str(), shown_now["eye_0_3"]);
-    assert(la_extra_of(PLACE, LA_SPIN - LA_TEMP) == 1 && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] == "[55,20,0,4,1]");
+    assert(la_extra_of(PLACE, LA_SPIN - LA_TEMP) == 1 && kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] == "[55,20,0,2,1]");
     for (int i = 0; i < 4; ++i) frame(1, 0);
     assert(shown_now["eye_0_3"] && shown_now["water_0_6_0"] && "spin: the washers get dizzy and drain");
     assert(shown_now["spin_on"] && !shown_now["name_3_0"] && "rinse's name reads spin while it's on");
@@ -190,7 +194,9 @@ int main(int argc, char** argv) {
     assert(!shown_now["spin_on"] && shown_now["name_3_0"]);
     turn.shift = 0;
     turn.key = 3;
-    assert(laundromat_input(&turn) == 0 && "rinse turns through the firmware");
+    assert(laundromat_input(&turn) == 1 && "the pack turns rinse too");
+    turn.turn = -turn.turn;
+    laundromat_input(&turn);
 
     kept_text[slot(OP1F_KEEP_SYNTH, PLACE, KEY)] = "[30,40,2,1]";
     laundromat_changed(OP1F_KEEP_SYNTH, PLACE, 1);

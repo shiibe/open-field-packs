@@ -38,6 +38,8 @@ extern "C" int op1f_text_set(void*, const char* part, const char* text, int, uns
     return 1;
 }
 extern "C" void* op1f_text_node(void*, const char* part) { return op1f_node(nullptr, part); }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
 extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
@@ -210,7 +212,10 @@ int main(int argc, char** argv) {
     play(1, 0);
     assert(knobs[1] == 0 && shown_value(1) == "1 bar" && "it stops at 1 bar");
     tick.key = 0;
-    assert(pump_input(&tick) == 0 && "the other knobs go on to the firmware");
+    tick.turn = 1024;
+    assert(pump_input(&tick) == 1 && "the pack turns depth too");
+    tick.turn = -1024;
+    pump_input(&tick);
     printf("rate knob: one rate a tick, held at the ends\n");
     knobs[1] = 2;
 

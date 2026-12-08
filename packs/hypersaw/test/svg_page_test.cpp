@@ -67,7 +67,11 @@ extern "C" int op1f_text_set(void*, const char* part, const char* text, int, uns
     changed.push_back(part);
     return 1;
 }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
 extern "C" int op1f_page_parts(const Op1fCard*) { return 1; }
 extern "C" int op1f_page_redraw(const Op1fCard*, int x, int y, int w, int h, void* const* parts, unsigned count) {
@@ -284,6 +288,23 @@ int main(int argc, char** argv) {
     assert(comets >= 2 && comets <= 6);
     printf("whole frames: %d\n", whole_frames);
     for (auto& t : texts) printf("text %s = '%s'\n", t.first.c_str(), t.second.c_str());
+    int saws = knobs[HS_COUNT], noise = knobs[HS_NOISE], detune = knobs[HS_DETUNE];
+    Op1fInput turn = {40, OP1F_TURN, 3, -1024, 0, 0, 0, 1, nullptr, 0};
+    assert(hypersaw_input(&turn) == 1 && "the pack turns its knobs");
+    turn.key = 1, turn.shift = 1;
+    hypersaw_input(&turn);
+    turn.key = 0, turn.shift = 0;
+    hypersaw_input(&turn);
+    ms_each = 10;
+    hypersaw_input(&turn), hypersaw_input(&turn);
+    turn.key = 3;
+    hypersaw_input(&turn);
+    ms_each = 1000;
+    frame();
+    printf("knobs turned: saws %d, noise %d, detune %d\n", knobs[HS_COUNT] - saws, knobs[HS_NOISE] - noise, knobs[HS_DETUNE] - detune);
+    assert(knobs[HS_COUNT] == saws - 2 && "saws moves one a detent, cranked or not");
+    assert(knobs[HS_NOISE] == noise - 1 && "with shift the knobs turn values 5 to 8, one a detent turned slowly");
+    assert(knobs[HS_DETUNE] == detune - 1 - 8 && "four a detent cranked");
     puts("ok: every change is redrawn and every part the page uses is in the picture");
     return 0;
 }

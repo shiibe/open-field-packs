@@ -34,7 +34,11 @@ extern "C" void* op1f_node(void*, const char* name) {
 static std::map<std::string, std::vector<int>> mats;
 extern "C" void op1f_move(void* p, const int* m) { assert(p); mats[names[p]] = std::vector<int>(m, m + 9); }
 extern "C" void op1f_show(void* p, int v) { assert(p); on[names[p]] = v; }
+static unsigned ms_now = 0, ms_each = 1000;
+extern "C" unsigned op1f_ms() { return ms_now += ms_each; }
 extern "C" int op1f_param_heard(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_get(const Op1fCard*, unsigned, unsigned, unsigned i, int* out) { *out = knobs[i]; return 0; }
+extern "C" int op1f_param_set(const Op1fCard*, unsigned, unsigned, unsigned i, int v) { knobs[i] = v; return 0; }
 extern "C" int op1f_page_stand_in(const Op1fCard*, unsigned, void* document) { assert(document); return 1; }
 extern "C" void op1f_log(int, const char*, int, const char*, ...) {}
 extern "C" int op1f_page_parts(const Op1fCard*) { ++asked; return 1; }
@@ -239,5 +243,17 @@ int main(int argc, char** argv) {
     assert(!visible("name_wave_0") && !visible("name_wave_1") && !visible("name_wave_2") && "flavour's shape leaves with its name");
     frame(ms += 16, 0); frame(ms += 16, 0);
 
+    int fizz = knobs[SD_FIZZ], flavour = knobs[SD_FLAVOUR];
+    Op1fInput turn = {40, OP1F_TURN, 3, -1024, 0, 0, 1, 1, nullptr, 0};
+    assert(soda_input(&turn) == 1 && "the pack turns its knobs");
+    turn.key = 0, turn.shift = 0, turn.turn = 1024;
+    soda_input(&turn);
+    ms_each = 10;
+    soda_input(&turn), soda_input(&turn);
+    ms_each = 1000;
+    frame(ms += 16);
+    printf("knobs turned: fizz %d, flavour %d\n", knobs[SD_FIZZ] - fizz, knobs[SD_FLAVOUR] - flavour);
+    assert(knobs[SD_FIZZ] == fizz - 1 && "with shift the knobs turn values 5 to 8, one a detent turned slowly");
+    assert(knobs[SD_FLAVOUR] == flavour + 1 + 8 && "four a detent cranked");
     puts("soda page: all checks passed");
 }

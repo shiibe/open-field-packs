@@ -223,6 +223,7 @@ __attribute__((always_inline)) static inline void pn_render(PnVoice& v, const pn
     } else {
         for (pn_u32 k = 0; k < (pn_u32)PN_FRAMES; ++k) acc[k] = 0;
     }
+    // pn_pairs stores one word before slow[0]; pad takes it.
     int pad[PN_SLOW + 1];
     int* slow = pad + 1;
     for (pn_u32 j = 0; j < (pn_u32)PN_SLOW; ++j) slow[j] = 0;

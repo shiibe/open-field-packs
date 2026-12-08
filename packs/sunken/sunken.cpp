@@ -62,7 +62,7 @@ extern "C" void sunken_render(const Op1fVoiceBlock* now) {
     if (i >= (u32)VOICES) return;
     int a = v->att[0] < v->att[1] ? v->att[0] : v->att[1];
     pv_step[i] = now->step;
-    pv_level[i] = (u32)(a >> 16);
+    pv_level[i] = (u32)((a + v->damp) >> 16);
     pv_flags[i] = (v->on && v->parts ? PV_ON : 0) | (v->held ? PV_HELD : 0);
     pv_slot[i] = now->slot;
     if (begins) pv_born[i] = pv_born[i] + 1u;

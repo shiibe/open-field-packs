@@ -30,3 +30,6 @@ packs/footage/footage_shape.h
 packs/flamingo/flamingo_shape.h
 packs/*/test/sf2go_test
 packs/sunken/sunken_shape.h
+packs/*/test/check
+packs/*/test/render
+packs/*/test/phrase

@@ -1,23 +1,4 @@
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
-#include "../sunken_core.h"
-
-extern "C" void pn_pairs(int* acc, const PnJob* job) {
-    for (pn_u32 q = 0; q < job->pairs; ++q) {
-        pn_u32 a = job->ph[2 * q], b = job->ph[2 * q + 1], sa = job->st[2 * q], sb = job->st[2 * q + 1], g = job->amps[q];
-        int ga = (short)(g & 0xffffu), gb = (short)(g >> 16);
-        for (int j = 0; j < PN_SLOW; ++j) {
-            long long m = (long long)job->tab[a >> 22] * ga + (long long)job->tab[b >> 22] * gb;
-            if (m > 0x7fffffffLL) m = 0x7fffffffLL;
-            if (m < -0x80000000LL) m = -0x80000000LL;
-            acc[j] += (int)m;
-            a += sa; b += sb;
-        }
-        job->ph[2 * q] = a; job->ph[2 * q + 1] = b;
-    }
-}
+#include "host.h"
 
 struct Ev { double at, len; int note, vel; };
 static const Ev SONG[] = {
@@ -29,9 +10,8 @@ static const Ev SONG[] = {
 
 int main(int argc, char** argv) {
     if (argc < 3) { fprintf(stderr, "phrase DATA OUT.wav [eight values]\n"); return 2; }
-    FILE* f = fopen(argv[1], "rb"); fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
-    std::vector<unsigned char> d(n); fread(d.data(), 1, n, f); fclose(f);
-    if (!pn_check(d.data(), (pn_u32)n)) { fprintf(stderr, "bad data\n"); return 1; }
+    std::vector<unsigned char> d = load(argv[1]);
+    if (!pn_check(d.data(), (pn_u32)d.size())) { fprintf(stderr, "bad data\n"); return 1; }
     int val[PN_VALUES] = {0, 16, 8, 4, 0, 0, 0, 0, 0};
     for (int i = 0; i < 8 && 3 + i < argc; ++i) val[i] = atoi(argv[3 + i]);
     const int EVS = sizeof(SONG) / sizeof(SONG[0]), BLOCKS = (int)(12.0 * 88200 / 128);
@@ -42,17 +22,13 @@ int main(int argc, char** argv) {
         for (int e = 0; e < EVS; ++e) {
             int start = (int)(SONG[e].at * 88200 / 128), stop = (int)((SONG[e].at + SONG[e].len) * 88200 / 128);
             if (b < start) continue;
-            pn_u32 step = (pn_u32)llround(440.0 * pow(2, (SONG[e].note - 69) / 12.0) / 88200.0 * 4294967296.0);
+            pn_u32 step = step_of(SONG[e].note);
             int out[PN_FRAMES];
             pn_render(v[e], d.data(), step, SONG[e].vel << 24, b == start, b == stop, val, out);
             for (int k = 0; k < PN_FRAMES; ++k) mix[k] += out[k] >> 16;
         }
         for (int k = 0; k < PN_FRAMES; ++k) { long long x = mix[k] / 2; pcm.push_back((short)(x > 32767 ? 32767 : x < -32768 ? -32768 : x)); }
     }
-    FILE* o = fopen(argv[2], "wb");
-    unsigned dl = pcm.size() * 2, rl = 36 + dl, sr = 88200, br = sr * 2; unsigned short fmt[] = {1, 1}, ba[] = {2, 16};
-    fwrite("RIFF", 1, 4, o); fwrite(&rl, 4, 1, o); fwrite("WAVEfmt ", 1, 8, o); unsigned l16 = 16; fwrite(&l16, 4, 1, o);
-    fwrite(fmt, 2, 2, o); fwrite(&sr, 4, 1, o); fwrite(&br, 4, 1, o); fwrite(ba, 2, 2, o); fwrite("data", 1, 4, o); fwrite(&dl, 4, 1, o);
-    fwrite(pcm.data(), 2, pcm.size(), o); fclose(o);
+    write_wav(argv[2], pcm);
     return 0;
 }

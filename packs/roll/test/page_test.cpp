@@ -109,7 +109,7 @@ static void tick(unsigned clock, int start = 0, unsigned skip = 0) {
 static bool shows(const char* s) { for (auto& t : said) if (t == s) return true; return false; }
 static void turn(int k, int n, int shift = 0) {
     Op1fInput e = {36, OP1F_TURN, (unsigned)k, n < 0 ? -1024 : 1024, 0, 0, (unsigned)shift, 1, nullptr, 0};
-    for (int i = 0; i < (n < 0 ? -n : n); ++i) roll_input(&e);
+    for (int i = 0; i < (n < 0 ? -n : n); ++i) { ms += 100; roll_input(&e); }
     frame();
 }
 static void click(int k, int shift = 0) {
@@ -341,8 +341,24 @@ int main(int argc, char** argv) {
     assert(shows("shape split none"));
     click(0);
     assert(ro_count(&pat()) == 4 && "split none: the notes stay whole");
+    int g0 = at(pat(), 0, 60).gate;
+    turn(2, -1, 1);
+    assert(st.curve == -1 && shows("gate ramp in") && shows("4 chosen: velocity down, eased in") && at(pat(), 0, 60).gate == g0 && "shift + grey: the curve, nothing changed yet");
+    turn(2, -3, 1);
+    assert(st.curve == -1);
+    turn(0, 9);
+    assert(st.preset == RO_BUILD && shows("build") && shows("4 chosen, built to 16: closer together, louder, eased in"));
+    click(0);
+    assert(shows("build on 16 notes") && ro_count(&pat()) == 16 && st.sel.count == 16 && "blue click: each note built");
+    assert(at(pat(), 0, 60).vel == 30 && at(pat(), 51, 63).vel == 127 && at(pat(), 51, 63).len == 1);
+    press(KEY_UNDO);
+    assert(ro_count(&pat()) == 4 && at(pat(), 0, 60).len == 4 && "the build undoes in one go");
+    turn(2, 5, 1);
+    assert(st.curve == 1 && shows("gate ramp out"));
+    turn(2, -1, 1);
+    assert(st.curve == 0 && shows("gate ramp"));
     forget();
-    puts("shape: presets on blue, every gate on ochre, ramps on grey and orange, full gates, even out, vary");
+    puts("shape: presets on blue, build, every gate on ochre, ramps on grey and orange, the curve on shift + grey, full gates, even out, vary");
 
     tap(KEY_T4);
     assert(st.page == PAGE_AUTO && st.lane == RO_LANE_GATE && shows("gate") && shows("none"));
@@ -728,11 +744,28 @@ int main(int argc, char** argv) {
         home();
         int was = st.step;
         Op1fInput e = {36, OP1F_TURN, 0, 3 * 1024, 0, 0, 0, 1, nullptr, 0};
+        ms += 1000;
         roll_input(&e);
         frame();
-        assert(st.step == was + 3 * GRIDS[st.grid] && "three steps handed at once move three");
+        assert(st.step == was + 3 * GRIDS[st.grid] && "three steps handed at once, slowly, move three");
+        was = st.step;
+        e.turn = 1024;
+        for (int i = 0; i < 4; ++i) { ms += 10; roll_input(&e); }
+        frame();
+        assert(st.step == was + 15 * GRIDS[st.grid] && "cranked, the cursor moves up to four a detent (three, then four)");
+        st.zoom = 0;
+        e.key = 1; e.shift = 1; e.turn = -1024;
+        for (int i = 0; i < 2; ++i) { ms += 10; roll_input(&e); }
+        frame();
+        assert(st.zoom == 2 && "zoom moves one a detent, however fast");
+        st.zoom = 1;
+        e.shift = 0;
+        e.turn = -1024;
+        e.key = 0;
+        for (int i = 0; i < 4; ++i) { ms += 10; roll_input(&e); }
+        frame();
     }
-    puts("shift + arrows move a bar; the strip of 16 bars follows; help on every page");
+    puts("shift + arrows move a bar; the strip of 16 bars follows; help on every page; long knobs speed up cranked, the others step");
 
     roll_shown(1, OP1F_SHOWN_UP);
     frame();

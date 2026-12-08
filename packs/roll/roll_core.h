@@ -654,8 +654,8 @@ static inline int ro_snap_feel(RoPattern* p) {
 }
 
 // Shapes on the chosen notes, `order` their slots in time order (from ro_in_order). A ramp leaves the first note as it
-// is and moves the last by `d` steps (gates by 2, velocities by 10), the ones between in proportion.
-enum { RO_STUTTER, RO_CHOKE, RO_SWELL, RO_FADE, RO_ACCENT, RO_GALLOP, RO_STACCATO, RO_SHAPES };
+// is and moves the last by `d` steps (gates by 2, velocities by 10), the ones between along the curve.
+enum { RO_STUTTER, RO_CHOKE, RO_SWELL, RO_FADE, RO_ACCENT, RO_GALLOP, RO_STACCATO, RO_BUILD, RO_SHAPES };
 
 // Splits each chosen note longer than `step` into notes `step` long (the last what's left over), all of them chosen.
 // Answers 0 when the pattern filled up on the way (the caller puts the pattern back).
@@ -674,32 +674,88 @@ static inline int ro_slice(RoPattern* p, RoGrab* g, int step) {
     return 1;
 }
 
-static inline int ro_share(int i, int n, int span) { return n > 1 ? ro_round_div(span * i, n - 1) : 0; }
+// Build: a note's length in four quarters, played as 1, 2, 4 and 8 even notes (at least a step long), so they come
+// closer together. Where piece j of quarter q starts, `len` into the note; j = 2^q is the quarter's end.
+static inline int ro_build_edge(int len, int q, int j) {
+    int from = (len * q) >> 2, to = (len * (q + 1)) >> 2;
+    return from + (((to - from) * j) >> q);
+}
 
-static inline void ro_shape(RoPattern* p, const ro_u32* order, int n, int shape) {
-    for (int k = 0, third = 0; k < n; ++k, third = third == 2 ? 0 : third + 1) {
+// The piece starting `off` into a note `len` long: its length, or 0 when none starts there.
+static inline int ro_build_piece(int len, int off) {
+    for (int q = 0; q < 4; ++q)
+        for (int j = 0; j < 1 << q; ++j) {
+            int a = ro_build_edge(len, q, j), b = ro_build_edge(len, q, j + 1);
+            if (a == off && b > a) return b - a;
+        }
+    return 0;
+}
+
+static inline int ro_build_count(int len) {
+    int m = 0;
+    for (int q = 0; q < 4; ++q)
+        for (int j = 0; j < 1 << q; ++j) m += ro_build_edge(len, q, j + 1) > ro_build_edge(len, q, j);
+    return m;
+}
+
+// Builds each note of `order`, the pieces all chosen. Answers 0 when the pattern filled up on the way.
+static inline int ro_build(RoPattern* p, RoGrab* g, const ro_u32* order, int n) {
+    for (int k = 0; k < n; ++k) {
+        RoNote o = p->note[order[k]];
+        for (int q = 0; q < 4; ++q)
+            for (int j = 0; j < 1 << q; ++j) {
+                int a = ro_build_edge(o.len, q, j), b = ro_build_edge(o.len, q, j + 1);
+                if (b <= a) continue;
+                if (!a) { p->note[order[k]].len = b; continue; }
+                int i = ro_put(p, o.start + a, b - a, o.pitch, o.vel, 0, o.gate);
+                if (i < 0) return 0;
+                ro_hold(g, i);
+            }
+    }
+    return 1;
+}
+
+// Where the k-th of n lands on a ramp `span` long: in a straight line, or eased in (slow, then fast) when `curve` is
+// below 0, eased out above.
+static inline int ro_curve(int k, int n, int span, int curve) {
+    if (n < 2) return 0;
+    int f = ro_round_div(k << 10, n - 1);
+    if (curve < 0) f = (f * f) >> 10;
+    if (curve > 0) f = 1024 - (((1024 - f) * (1024 - f)) >> 10);
+    return ro_round_div(span * f, 1024);
+}
+
+static inline void ro_shape_one(int shape, int k, int n, int start, int curve, int* gate, int* vel) {
+    if (shape == RO_STUTTER) *gate = 1 + ro_curve(k, n, 11, curve);
+    if (shape == RO_CHOKE) *gate = RO_GATE - ro_curve(k, n, 11, curve);
+    if (shape == RO_SWELL || shape == RO_BUILD) *vel = 30 + ro_curve(k, n, 97, curve);
+    if (shape == RO_FADE) *vel = 127 - ro_curve(k, n, 97, curve);
+    if (shape == RO_ACCENT) *vel = start & 15 ? 64 : 120;
+    if (shape == RO_GALLOP) *gate = k - 3 * (int)ro_udiv((ro_u32)k, 3u) ? 4 : RO_GATE;
+    if (shape == RO_STACCATO) *gate = 4;
+}
+
+static inline void ro_shape(RoPattern* p, const ro_u32* order, int n, int shape, int curve) {
+    for (int k = 0; k < n; ++k) {
         RoNote* w = &p->note[order[k]];
-        if (shape == RO_STUTTER) w->gate = (unsigned char)(1 + ro_share(k, n, 11));
-        if (shape == RO_CHOKE) w->gate = (unsigned char)(RO_GATE - ro_share(k, n, 11));
-        if (shape == RO_SWELL) w->vel = (unsigned char)(30 + ro_share(k, n, 97));
-        if (shape == RO_FADE) w->vel = (unsigned char)(127 - ro_share(k, n, 97));
-        if (shape == RO_ACCENT) w->vel = (unsigned char)(w->start & 15 ? 64 : 120);
-        if (shape == RO_GALLOP) w->gate = (unsigned char)(third ? 4 : RO_GATE);
-        if (shape == RO_STACCATO) w->gate = 4;
+        int gate = w->gate, vel = w->vel;
+        ro_shape_one(shape, k, n, w->start, curve, &gate, &vel);
+        w->gate = (unsigned char)gate;
+        w->vel = (unsigned char)vel;
     }
 }
 
-static inline void ro_gate_ramp(RoPattern* p, const ro_u32* order, int n, int d) {
+static inline void ro_gate_ramp(RoPattern* p, const ro_u32* order, int n, int d, int curve) {
     for (int k = 0; k < n; ++k) {
         RoNote* w = &p->note[order[k]];
-        w->gate = (unsigned char)ro_pick(w->gate + ro_share(k, n, d * 2), 1, RO_GATE);
+        w->gate = (unsigned char)ro_pick(w->gate + ro_curve(k, n, d * 2, curve), 1, RO_GATE);
     }
 }
 
-static inline void ro_vel_ramp(RoPattern* p, const ro_u32* order, int n, int d) {
+static inline void ro_vel_ramp(RoPattern* p, const ro_u32* order, int n, int d, int curve) {
     for (int k = 0; k < n; ++k) {
         RoNote* w = &p->note[order[k]];
-        w->vel = (unsigned char)ro_pick(w->vel + ro_share(k, n, d * 10), 1, 127);
+        w->vel = (unsigned char)ro_pick(w->vel + ro_curve(k, n, d * 10, curve), 1, 127);
     }
 }
 

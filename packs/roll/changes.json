@@ -6,12 +6,12 @@
       "items": [
         "Five pages, stepped with T3 and T4: loop, roll, shape, auto and files.",
         "Gate: how much of each note sounds, on shift + orange.",
-        "Shape page: presets and gate and velocity ramps for the chosen notes, splitting long notes first if you like.",
+        "Shape page: presets for the chosen notes, build among them (closer and louder), gate and velocity ramps eased in or out, long notes split first if you like.",
         "Auto page: gate and velocity lanes across the loop.",
         "Patterns are .mid files that save themselves, and each tape remembers its files. A file roll can't read is left alone.",
         "Up to 1,000 notes, loops longer than 8 bars, and a grid down to 1/64.",
         "Select mode: T1 chooses one note, a box, the bar, a row or all, set with the orange click.",
-        "UI/UX improvements."
+        "Knobs speed up when cranked, and UI/UX improvements."
       ]
     },
     {

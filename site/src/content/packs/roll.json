@@ -61,8 +61,8 @@
 				"knobs": [
 					[
 						"shape",
-						"picks a preset: stutter, choke, swell, fade, accent, gallop or staccato. With shift: the split size, 1/64 to 1/4 or none.",
-						"splits the chosen notes at the split size, then puts the shape on."
+						"picks a preset: stutter, choke, swell, fade, accent, gallop, staccato or build. With shift: the split size, 1/64 to 1/4 or none.",
+						"splits the chosen notes at the split size, then puts the shape on. Build makes its own notes, closer and closer together and getting louder."
 					],
 					[
 						"gate",
@@ -70,7 +70,7 @@
 					],
 					[
 						"gate ramp",
-						"gates from short to long across the chosen notes, or long to short.",
+						"gates from short to long across the chosen notes, or long to short. With shift: the curve, eased in, straight or eased out.",
 						"full gates."
 					],
 					[
@@ -263,7 +263,7 @@
 			[
 				"Choose notes with `T1` on the roll page.",
 				"Press `T4` for the shape page. Each chosen note shows as a block: its height is the velocity, its fill the gate.",
-				"Turn `blue` to pick a shape. Outlines show what it will do. Shift + turn `blue` to set the split size (none keeps the notes whole). Click `blue` to put it on.",
+				"Turn `blue` to pick a shape. Outlines show what it will do. Shift + turn `blue` to set the split size (none keeps the notes whole), and shift + turn `grey` to ease the ramps in or out. Click `blue` to put it on.",
 				"Turn `ochre`, `grey` and `orange` to change every gate, ramp the gates or ramp the velocities."
 			],
 			"Each change is one undo. With no notes chosen, the page says so."
@@ -377,12 +377,12 @@
 			[
 				"Five pages, stepped with T3 and T4: loop, roll, shape, auto and files.",
 				"Gate: how much of each note sounds, on shift + orange.",
-				"Shape page: presets and gate and velocity ramps for the chosen notes, splitting long notes first if you like.",
+				"Shape page: presets for the chosen notes, build among them (closer and louder), gate and velocity ramps eased in or out, long notes split first if you like.",
 				"Auto page: gate and velocity lanes across the loop.",
 				"Patterns are .mid files that save themselves, and each tape remembers its files. A file roll can't read is left alone.",
 				"Up to 1,000 notes, loops longer than 8 bars, and a grid down to 1/64.",
 				"Select mode: T1 chooses one note, a box, the bar, a row or all, set with the orange click.",
-				"UI/UX improvements."
+				"Knobs speed up when cranked, and UI/UX improvements."
 			]
 		],
 		[

@@ -36,9 +36,9 @@ hold `shift`
 
 Works on the notes chosen with `T1`.
 
-- `blue` **shape**: picks a preset: stutter, choke, swell, fade, accent, gallop or staccato. Shift: the split size, 1/64 to 1/4 or none. Click: splits the chosen notes at the split size (a whole note at 1/16 becomes 16), then puts it on.
+- `blue` **shape**: picks a preset: stutter, choke, swell, fade, accent, gallop, staccato or build. Shift: the split size, 1/64 to 1/4 or none. Click: splits the chosen notes at the split size (a whole note at 1/16 becomes 16), then puts it on. Build makes its own notes, closer and closer together and getting louder, like a roll before a drop.
 - `ochre` **gate**: makes every chosen gate shorter or longer.
-- `grey` **gate ramp**: gates from short to long across the chosen notes, or long to short. Click: full gates.
+- `grey` **gate ramp**: gates from short to long across the chosen notes, or long to short. Shift: the curve, eased in, straight or eased out. Click: full gates.
 - `orange` **vel ramp**: velocities up or down across the chosen notes. Click: evens them out. With shift: varies them a little.
 
 ## Auto page
@@ -131,7 +131,7 @@ Two lanes across the loop, gate and velocity, with a point every 1/16. They scal
 
 1. Choose notes with `T1` on the roll page.
 2. Press `T4` for the shape page. Each chosen note shows as a block: its height is the velocity, its fill the gate.
-3. Turn `blue` to pick a shape. Outlines show what it will do. Shift + turn `blue` to set the split size (none keeps the notes whole). Click `blue` to put it on.
+3. Turn `blue` to pick a shape. Outlines show what it will do. Shift + turn `blue` to set the split size (none keeps the notes whole), and shift + turn `grey` to ease the ramps in or out. Click `blue` to put it on.
 4. Turn `ochre`, `grey` and `orange` to change every gate, ramp the gates or ramp the velocities.
 
 > Each change is one undo. With no notes chosen, the page says so.

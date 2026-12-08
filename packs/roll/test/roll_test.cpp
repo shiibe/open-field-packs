@@ -315,20 +315,59 @@ int main() {
         for (int k = 0; k < 8; ++k) ro_hold(&grab, ro_put(&q, (7 - k) * 8, 4, 60 + k, 100));
         int n = ro_in_order(&q, &grab, keys, room);
         assert(n == 8 && q.note[keys[0]].start == 0 && q.note[keys[7]].start == 56 && "the chosen notes in time order, whatever their slots");
-        ro_shape(&q, keys, n, RO_STUTTER);
+        ro_shape(&q, keys, n, RO_STUTTER, 0);
         assert(q.note[keys[0]].gate == 1 && q.note[keys[7]].gate == 12 && q.note[keys[3]].gate == 6);
-        ro_shape(&q, keys, n, RO_FADE);
+        ro_shape(&q, keys, n, RO_FADE, 0);
         assert(q.note[keys[0]].vel == 127 && q.note[keys[7]].vel == 30);
-        ro_shape(&q, keys, n, RO_ACCENT);
+        ro_shape(&q, keys, n, RO_ACCENT, 0);
         assert(q.note[keys[0]].vel == 120 && q.note[keys[1]].vel == 64 && q.note[keys[2]].vel == 120);
-        ro_shape(&q, keys, n, RO_GALLOP);
+        ro_shape(&q, keys, n, RO_GALLOP, 0);
         assert(q.note[keys[0]].gate == 12 && q.note[keys[1]].gate == 4 && q.note[keys[2]].gate == 4 && q.note[keys[3]].gate == 12);
-        ro_gate_ramp(&q, keys, n, 1);
+        ro_gate_ramp(&q, keys, n, 1, 0);
         assert(q.note[keys[0]].gate == 12 && q.note[keys[1]].gate == 4 && q.note[keys[7]].gate == 6 && "a ramp leaves the first and moves the last most");
-        ro_vel_ramp(&q, keys, n, -1);
+        ro_vel_ramp(&q, keys, n, -1, 0);
         assert(q.note[keys[0]].vel == 120 && q.note[keys[7]].vel == 54);
     }
     puts("shapes and ramps run over the chosen notes in time order");
+
+    {
+        assert(ro_curve(0, 9, 96, -1) == 0 && ro_curve(8, 9, 96, -1) == 96 && ro_curve(8, 9, 96, 1) == 96);
+        assert(ro_curve(4, 9, 96, 0) == 48 && ro_curve(4, 9, 96, -1) == 24 && ro_curve(4, 9, 96, 1) == 72 && "eased in starts slow, eased out fast");
+        assert(ro_curve(2, 9, -96, -1) < 0 && ro_curve(3, 1, 96, 1) == 0);
+        for (int k = 1; k < 9; ++k) assert(ro_curve(k, 9, 96, -1) >= ro_curve(k - 1, 9, 96, -1) && ro_curve(k, 9, 96, 1) >= ro_curve(k - 1, 9, 96, 1));
+        fresh(&q, 1);
+        ro_let_all_go(&grab);
+        ro_hold(&grab, ro_put(&q, 64, 64, 60, 90, 0, 9));
+        int n = ro_in_order(&q, &grab, keys, room);
+        assert(ro_build_count(64) == 15 && ro_build(&q, &grab, keys, n) && ro_count(&q) == 15 && grab.count == 15);
+        n = ro_in_order(&q, &grab, keys, room);
+        static const int STARTS[15] = {64, 80, 88, 96, 100, 104, 108, 112, 114, 116, 118, 120, 122, 124, 126};
+        for (int k = 0; k < 15; ++k) {
+            const RoNote* w = &q.note[keys[k]];
+            assert(w->start == STARTS[k] && w->len == (k < 1 ? 16 : k < 3 ? 8 : k < 7 ? 4 : 2) && w->pitch == 60 && w->gate == 9);
+        }
+        ro_shape(&q, keys, n, RO_BUILD, -1);
+        assert(q.note[keys[0]].vel == 30 && q.note[keys[14]].vel == 127 && q.note[keys[7]].vel < 30 + 97 / 2 && "build gets louder, eased in");
+        assert(ro_build_count(1) == 1 && ro_build_count(2) == 2 && ro_build_count(10) == ro_build_count(10));
+        for (int len = 1; len < 200; ++len) {
+            int m = 0, covered = 0;
+            for (int off = 0; off < len; ++off) { int l = ro_build_piece(len, off); if (l) { ++m; assert(off == covered); covered += l; } }
+            assert(covered == len && m == ro_build_count(len) && "the pieces cover the note end to end");
+            for (int q = 0; q < 4; ++q)
+                for (int j = 1; j < 1 << q; ++j) {
+                    int was = ro_build_edge(len, q, j) - ro_build_edge(len, q, j - 1), now = ro_build_edge(len, q, j + 1) - ro_build_edge(len, q, j);
+                    assert((!was || !now || (was - now <= 1 && now - was <= 1)) && "a quarter's pieces are even, no flams");
+                }
+        }
+        assert(ro_build_piece(52, 13) == 6 && ro_build_piece(52, 19) == 7 && ro_build_count(52) == 15);
+        fresh(&q, 1);
+        ro_let_all_go(&grab);
+        for (int k = 0; k < RO_NOTES - 5; ++k) ro_put(&q, k, 1, 30, 100);
+        ro_hold(&grab, ro_put(&q, RO_STEPS - 64, 64, 61, 100));
+        n = ro_in_order(&q, &grab, keys, room);
+        assert(!ro_build(&q, &grab, keys, n) && "a full pattern stops the build");
+    }
+    puts("curves ease in and out; build puts closer notes end to end");
 
     {
         const char* v2 = "{\"v\":2,\"bars\":3,\"feel\":\"GMB\",\"n\":\"AAAAA\",\"o\":\"a\"}";

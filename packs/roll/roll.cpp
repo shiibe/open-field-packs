@@ -1,5 +1,6 @@
 #include "build_r6e_card.h"
 #include "roll_core.h"
+#include "../knob.h"
 
 typedef unsigned int u32;
 
@@ -34,9 +35,10 @@ static const int GRIDS[GRIDS_N] = {1, 2, 4, 8, 16};
 static const char* const GRID_NAME[GRIDS_N] = {"1/64", "1/32", "1/16", "1/8", "1/4"};
 static const char NOTE_NAMES[12][3] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char* const PERCENT[RO_GATE + 1] = {"0%", "8%", "17%", "25%", "33%", "42%", "50%", "58%", "67%", "75%", "83%", "92%", "100%"};
-static const char* const SHAPE_NAME[RO_SHAPES] = {"stutter", "choke", "swell", "fade", "accent", "gallop", "staccato"};
+static const char* const SHAPE_NAME[RO_SHAPES] = {"stutter", "choke", "swell", "fade", "accent", "gallop", "staccato", "build"};
 static const char* const SHAPE_WHAT[RO_SHAPES] = {"gates short to long", "gates long to short", "velocity up", "velocity down",
-                                                  "beats loud, the rest soft", "long, short, short", "every gate a third"};
+                                                  "beats loud, the rest soft", "long, short, short", "every gate a third",
+                                                  "closer together, louder"};
 
 #define C OP1F_COLOUR
 static const unsigned PASTEL[12] = {C(0xf4, 0xa3, 0xa3), C(0xf7, 0xbe, 0x9e), C(0xf3, 0xdc, 0x97), C(0xdd, 0xeb, 0xa2), C(0xae, 0xe5, 0xbe), C(0xa3, 0xde, 0xd2),
@@ -67,6 +69,10 @@ static Memory* volatile mem;
 static RoPlayer player[HOSTS];
 static volatile u32 running[HOSTS], ticking;              // the instrument's pattern plays; the tape (or MIDI clock) runs
 static volatile u32 shown_where, shown_how, reload, reload_made, page_now = PAGE_ROLL;
+// Which knobs move by their speed (../knob.h), by page and shift: the ones over a long range; the rest one a detent.
+static const unsigned char SPEEDY[PAGES][2][KNOBS] = {{{1, 0, 0, 0}, {1, 0, 0, 0}}, {{1, 1, 1, 1}, {1, 0, 0, 0}},
+                                                      {{0, 0, 0, 0}, {0, 0, 0, 0}}, {{1, 0, 0, 0}, {1, 0, 0, 0}}, {{0, 1, 0, 0}, {0, 0, 0, 0}}};
+static u32 turned_ms[KNOBS];
 static volatile int turned[2][KNOBS], clicked[2][KNOBS];  // the knobs' steps and clicks, shift or not, since the frame took them
 // Lift lifts the cursor's bar out (shift: the whole pattern), Drop drops it back over the cursor's bar, the scissors split
 // the note under the cursor (shift: join it with the next).
@@ -272,7 +278,7 @@ extern "C" int roll_input(const Op1fInput* e) {
     }
     if (!e->mine) return 0;
     if (e->what == (u32)OP1F_TURN && e->key < (u32)KNOBS) {
-        int tick = e->turn >> 10;                         // 1024 a step; a busy key thread hands several at once
+        int tick = page_now < (u32)PAGES && SPEEDY[page_now][e->shift ? 1 : 0][e->key] ? knob_steps(e->turn, &turned_ms[e->key]) : e->turn >> 10;
         if (t1_down && page_now == (u32)PAGE_ROLL) {     // T1 held: blue and ochre (shift: octaves) move the chosen notes; grey the length, orange the velocity (shift: the gate)
             if (e->key == 3u && e->shift) reshapes[2] = reshapes[2] + tick;
             else if (e->key >= 2u) reshapes[e->key - 2u] = reshapes[e->key - 2u] + tick;
@@ -347,7 +353,7 @@ static struct {
     u32 started, ready, shift, stood, refusal_said, disk, seed, ms, said_at, key_at, follow, grab, sel_h, take, take_h, ticks_seen, ticked_at, too_large_said;
     u32 dirty[HOSTS], dirty_at[HOSTS], tell[HOSTS], publish[HOSTS];
     int page, step, pitch, view, low, grid, len, vel, gate, zoom, lifted, key_step, map_at, row_end;
-    int files, file, tab, ask, ask_yes, looks, look_dirty, cut, preset, split, lane, lcur, pick, corner, corner_step, corner_pitch;
+    int files, file, tab, ask, ask_yes, looks, look_dirty, cut, preset, split, curve, lane, lcur, pick, corner, corner_step, corner_pitch;
     char names[LIST_ROOM], said_text[64], name[HOSTS][NAME_ROOM], text[VALUE_ROOM];
     const char* name_at[FILES_MOST];
     int rec_at[KEYS], rec_note[KEYS], rec_vel[KEYS];
@@ -681,29 +687,30 @@ static void page_shape(u32 h, u32 ms, int d[2][KNOBS], int c[2][KNOBS]) {
     RoPattern* p = &mem->pat[h];
     if (d[0][0]) st.preset = ro_pick(st.preset + d[0][0], 0, RO_SHAPES - 1);
     if (d[1][0]) st.split = ro_pick(st.split + d[1][0], 0, GRIDS_N);   // shift + blue: the split size, 1/64 to 1/4, or none
+    if (d[1][2]) st.curve = ro_pick(st.curve + d[1][2], -1, 1);         // shift + grey: ramps eased in, straight or eased out
     int any = 0;
-    for (int k = 0; k < KNOBS; ++k) any |= (k && (d[0][k] || d[1][k])) || c[0][k] || c[1][k];
+    for (int k = 0; k < KNOBS; ++k) any |= (k && (d[0][k] || (k != 2 && d[1][k]))) || c[0][k] || c[1][k];
     if (!any) return;
     int n = chosen(h);
     if (!n) { say("choose notes first"); return; }
-    int gates = d[0][1] + d[1][1], gramp = d[0][2] + d[1][2], vramp = d[0][3] + d[1][3];
+    int gates = d[0][1] + d[1][1], gramp = d[0][2], vramp = d[0][3] + d[1][3];
     if (gates) {
         before(h);
         for (int k = 0; k < n; ++k) { RoNote* w = &p->note[mem->keys[k]]; w->gate = (unsigned char)ro_pick(w->gate + gates, 1, RO_GATE); }
         did(h, DID_GATES, ms);
     }
-    if (gramp) { before(h); ro_gate_ramp(p, mem->keys, n, gramp); did(h, DID_GATE_RAMP, ms); }
-    if (vramp) { before(h); ro_vel_ramp(p, mem->keys, n, vramp); did(h, DID_VEL_RAMP, ms); }
-    if (c[0][0] || c[1][0]) {                             // blue click: the notes split at the split size, then shaped
+    if (gramp) { before(h); ro_gate_ramp(p, mem->keys, n, gramp, st.curve); did(h, DID_GATE_RAMP, ms); }
+    if (vramp) { before(h); ro_vel_ramp(p, mem->keys, n, vramp, st.curve); did(h, DID_VEL_RAMP, ms); }
+    if (c[0][0] || c[1][0]) {                             // blue click: the notes split at the split size (or built), then shaped
         before(h);
-        if (st.split < GRIDS_N && !ro_slice(p, &st.sel, GRIDS[st.split])) {
+        if (st.preset == RO_BUILD ? !ro_build(p, &st.sel, mem->keys, n) : st.split < GRIDS_N && !ro_slice(p, &st.sel, GRIDS[st.split])) {
             ro_copy(p, &mem->before, sizeof *p);
             ro_let_gone_go(p, &st.sel);
             full();
             return;
         }
         n = chosen(h);
-        ro_shape(p, mem->keys, n, st.preset);
+        ro_shape(p, mem->keys, n, st.preset, st.curve);
         did(h, DID_SHAPE, ms);
         int at = put(st.said_text, 0, SHAPE_NAME[st.preset]);
         at = put_num(st.said_text, put(st.said_text, at, " on "), n);
@@ -1354,7 +1361,7 @@ static const Help HELP[PAGES] = {
     {{{"time", "add / remove", "scroll", "to playhead"}, {"pitch", "next note", "zoom", "note before"}, {"length", "follow", "grid", 0}, {"velocity", "what T1 picks", "gate", 0}},
      {{"T1", "choose"}, {"hold T1", "knobs move them"}, {"shift T1", "let all go"}, {"T2", "undo"}, {"lift drop cut", "bar or chosen"}, {"shift key", "step a note in"}, {"REC", "record"}},
      "hold T1 + a knob: move or change the chosen notes"},
-    {{{"preset", "split, put it on", "split size", 0}, {"every gate", 0, 0, 0}, {"gate ramp", "full gates", 0, 0}, {"velocity ramp", "even out", 0, "vary"}}, {{"T1", "choose on roll"}, {"T2", "undo"}, {"REC", "record"}}, "works on the notes T1 chose"},
+    {{{"preset", "split, put it on", "split size", 0}, {"every gate", 0, 0, 0}, {"gate ramp", "full gates", "ramp curve", 0}, {"velocity ramp", "even out", 0, "vary"}}, {{"T1", "choose on roll"}, {"T2", "undo"}, {"REC", "record"}}, "works on the notes T1 chose"},
     {{{"along the loop", 0, "draw as it goes", 0}, {"the lane", 0, 0, 0}, {"the point", "clear it", 0, "clear the lane"}, {"ramp to it", 0, 0, 0}}, {{"T2", "undo"}, {"REC", "record"}}, "the lanes scale what plays; notes stay"},
     {{{"open new copy del", 0, 0, 0}, {"the file", 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}, {}, "the open file saves itself as you edit"},
 };
@@ -1486,38 +1493,32 @@ static void paint_roll(void* c, u32 h) {
     paint_knobs(c, NAMES[st.shift], v);
 }
 
-static void shape_one(int shape, int k, int n, int start, int* gate, int* vel) {
-    if (shape == RO_STUTTER) *gate = 1 + ro_share(k, n, 11);
-    if (shape == RO_CHOKE) *gate = RO_GATE - ro_share(k, n, 11);
-    if (shape == RO_SWELL) *vel = 30 + ro_share(k, n, 97);
-    if (shape == RO_FADE) *vel = 127 - ro_share(k, n, 97);
-    if (shape == RO_ACCENT) *vel = start & 15 ? 64 : 120;
-    if (shape == RO_GALLOP) *gate = k - 3 * (int)ro_udiv((u32)k, 3u) ? 4 : RO_GATE;
-    if (shape == RO_STACCATO) *gate = 4;
-}
+static void shape_one(int shape, int k, int n, int start, int* gate, int* vel) { ro_shape_one(shape, k, n, start, st.curve, gate, vel); }
 
 // Shape: the presets as cards across the top, each with what it does to eight even notes; below, each chosen note a
 // block as tall as its velocity and filled as far as its gate, and blue outlines what a blue click gives.
 static void paint_shape(void* c, u32 h) {
     RoPattern* p = &mem->pat[h];
     op1f_paint_box(c, 0, RULER, PAGE_W, KNOB_Y - RULER, BLACK);
-    for (int s = 0; s < RO_SHAPES; ++s) {
-        int x = 6 + s * 67, on = s == st.preset;
-        op1f_paint_box(c, x, 17, 64, 44, on ? HILITE : FAINTER);
-        if (on) op1f_paint_box(c, x, 59, 64, 2, KNOB[0]);
-        for (int k = 0; k < 8; ++k) {
-            int gate = RO_GATE, vel = 100;
-            shape_one(s, k, 8, k * 16, &gate, &vel);
-            int vh = ro_pick((vel * 24) >> 7, 1, 24), w = ro_pick((int)ro_udiv((u32)(7 * gate), RO_GATE) - 1, 1, 6);
-            op1f_paint_box(c, x + 5 + k * 7, 20 + 24 - vh, w, vh, on ? CURSOR : LANE_OFF);
+    for (int s = 0; s < RO_SHAPES; ++s) {                // each card: eight even notes shaped, or a note 32 steps long built
+        int x = 6 + s * 59, on = s == st.preset, m = s == RO_BUILD ? ro_build_count(32) : 8;
+        op1f_paint_box(c, x, 17, 56, 44, on ? HILITE : FAINTER);
+        if (on) op1f_paint_box(c, x, 59, 56, 2, KNOB[0]);
+        for (int k = 0, at = 0; k < m; ++k) {
+            int gate = RO_GATE, vel = 100, len = s == RO_BUILD ? ro_build_piece(32, at) : 4;
+            while (!len) len = ro_build_piece(32, ++at);
+            shape_one(s, k, m, k * 16, &gate, &vel);
+            int vh = ro_pick((vel * 24) >> 7, 1, 24), w = ro_pick((int)ro_udiv((u32)(len * 3 * gate >> 1), RO_GATE) - 1, 1, 5);
+            op1f_paint_box(c, x + 4 + ((at * 3) >> 1), 20 + 24 - vh, w, vh, on ? CURSOR : LANE_OFF);
+            at += len;
         }
-        op1f_paint_text(c, x + 5, 48, SHAPE_NAME[s], on ? FLASH : MID, 1);
+        op1f_paint_text(c, x + 4, 48, SHAPE_NAME[s], on ? FLASH : MID, 1);
     }
     int n = chosen(h);
-    char t[64], v[KNOBS][24];
+    char t[96], v[KNOBS][24];
     char blue_name[24];
     put(blue_name, put(blue_name, 0, "shape split "), st.split < GRIDS_N ? GRID_NAME[st.split] : "none");
-    const char* const NAMES[KNOBS] = {blue_name, "gate", "gate ramp", "vel ramp"};
+    const char* const NAMES[KNOBS] = {blue_name, "gate", st.curve ? st.curve < 0 ? "gate ramp in" : "gate ramp out" : "gate ramp", "vel ramp"};
     put(v[0], 0, SHAPE_NAME[st.preset]);
     if (!n) {
         op1f_paint_text(c, 12, 100, "choose notes first (T1 on the roll)", MID, 1);
@@ -1525,25 +1526,36 @@ static void paint_shape(void* c, u32 h) {
         paint_knobs(c, NAMES, v);
         return;
     }
-    int step = st.split < GRIDS_N ? GRIDS[st.split] : RO_STEPS, m = 0, sum = 0;            // what a blue click makes: the notes split onto the grid, in time order
-    for (int k = 0; k < n; ++k) { int len = p->note[mem->keys[k]].len; m += len > step ? (int)ro_udiv((u32)(len + step - 1), (u32)step) : 1; }
+    int build = st.preset == RO_BUILD, step = st.split < GRIDS_N ? GRIDS[st.split] : RO_STEPS, m = 0, sum = 0;   // what a blue click makes: the notes split onto the grid (or built), in time order
+    for (int k = 0; k < n; ++k) {
+        int len = p->note[mem->keys[k]].len;
+        m += build ? ro_build_count(len) : len > step ? (int)ro_udiv((u32)(len + step - 1), (u32)step) : 1;
+    }
     int split = ro_count(p) - n + m <= RO_NOTES;
     int at = put(t, put_num(t, 0, n), " chosen");
-    if (m > n) at = split ? put_num(t, put(t, at, ", split to "), m) : put(t, at, ", too many to split");
-    if (!split) { step = RO_STEPS; m = n; }
-    put(t, put(t, at, ": "), SHAPE_WHAT[st.preset]);
+    if (m > n) at = split ? put_num(t, put(t, at, build ? ", built to " : ", split to "), m) : put(t, at, build ? ", too many to build" : ", too many to split");
+    if (!split) { step = RO_STEPS; m = n; build = 0; }
+    at = put(t, put(t, at, ": "), SHAPE_WHAT[st.preset]);
+    if (st.curve) put(t, at, st.curve < 0 ? ", eased in" : ", eased out");
     op1f_paint_text(c, 8, 66, t, MID, 1);
     ro_u32* piece = mem->room;                            // each piece: its start, and which chosen note it is of
     for (int k = 0, q = 0; k < n; ++k) {
         const RoNote* note = &p->note[mem->keys[k]];
         sum += note->gate;
-        for (int j = 0; j < note->len; j += step) piece[q++] = (ro_u32)(note->start + j) << 10 | (ro_u32)k;
+        if (!build)
+            for (int j = 0; j < note->len; j += step) piece[q++] = (ro_u32)(note->start + j) << 10 | (ro_u32)k;
+        for (int r = 0; build && r < 4; ++r)
+            for (int j = 0; j < 1 << r; ++j) {
+                int a = ro_build_edge(note->len, r, j);
+                if (ro_build_edge(note->len, r, j + 1) > a) piece[q++] = (ro_u32)(note->start + a) << 10 | (ro_u32)k;
+            }
     }
     piece = ro_sort(piece, mem->room + RO_NOTES, m);
     int slot = (int)ro_udiv(464u, (u32)m), w = ro_pick(slot - 3, 1, 40);
     for (int q = 0; q < m; ++q) {
         const RoNote* note = &p->note[mem->keys[piece[q] & 1023u]];
-        int start = (int)(piece[q] >> 10), len = note->start + note->len - start < step ? note->start + note->len - start : step;
+        int start = (int)(piece[q] >> 10), len = build ? ro_build_piece(note->len, start - note->start)
+                                                       : note->start + note->len - start < step ? note->start + note->len - start : step;
         int x = 8 + (slot > 0 ? q * slot : (int)ro_udiv((u32)(q * 464), (u32)m)), hh = ro_pick((note->vel * 92) >> 7, 1, 92);
         int sounds = (int)ro_udiv((u32)(note->len * note->gate), RO_GATE) - (start - note->start);   // 64ths of this piece the note sounds as it is
         op1f_paint_box(c, x, 170 - hh, w, hh, DIM[pclass(note->pitch)]);

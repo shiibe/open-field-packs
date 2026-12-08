@@ -1,0 +1,61 @@
+{
+  "about": "sf2go: plays any .sf2 SoundFont in its folder. PocketSongsGM (CC0, by Vini) comes with it. Blue picks the sound, brown the folder, grey the tone and red the release; with shift, the disk, the bank, bits and copy. T1 shows a little 90s desktop.",
+  "name": "sf2go",
+  "version": 1,
+  "interface": 1,
+  "build": "sf2go",
+  "sources": [
+    "../packs/sf2go/sf2go.cpp",
+    "../packs/sf2go/sf2go_card.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 9,
+    "frame": "sf2go_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "sf2go_input",
+    "folders": [
+      {}
+    ],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "sf2go",
+        "stereo": true,
+        "cycles": 40000,
+        "voice_bytes": 112,
+        "voice_align": 4,
+        "render": "sf2go_render",
+        "reset": null,
+        "shown": "sf2go_shown",
+        "params": [
+          {"name": "sound", "low": 0, "high": 127, "start": 0},
+          {"name": "folder", "low": 0, "high": 16, "start": 0},
+          {"name": "tone", "low": 0, "high": 100, "start": 100},
+          {"name": "release", "low": 0, "high": 100, "start": 50},
+          {"name": "disk", "low": 0, "high": 63, "start": 0},
+          {"name": "bank", "low": 0, "high": 127, "start": 0},
+          {"name": "bits", "low": 0, "high": 100, "start": 0},
+          {"name": "copy", "low": 0, "high": 100, "start": 0}
+        ],
+        "sounds": []
+      },
+      {"kind": "memory", "name": "sf2go_pool", "bytes": 16777216, "align": 4},
+      {"kind": "memory", "name": "sf2go_table", "bytes": 1048576, "align": 4},
+      {
+        "kind": "keeps",
+        "name": "sf2go",
+        "changed": "sf2go_changed",
+        "keys": [{"name": "sf2go_disk", "files": ["synth"]}]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

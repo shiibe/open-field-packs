@@ -28,3 +28,4 @@ packs/*/test/soda_test
 packs/pump/pump_shape.h
 packs/footage/footage_shape.h
 packs/flamingo/flamingo_shape.h
+packs/*/test/sf2go_test

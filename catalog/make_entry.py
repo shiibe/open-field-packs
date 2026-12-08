@@ -36,7 +36,7 @@ FACTS = {
     },
     "roll": {
         "categories": ["sequencing"],
-        "description": "A piano roll sequencer for the synth and the drum.",
+        "description": "A piano roll sequencer for the synth and the drum, with shapes, builds and automation.",
     },
     "soda": {
         "categories": ["synths"],

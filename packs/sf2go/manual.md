@@ -35,7 +35,7 @@ hold `shift`
 5. Disconnect and restart the unit.
 6. On sf2go's page, hold `shift` and turn `blue` to pick the file. It loads when you let go of `shift`.
 
-> A file has to fit in 16 MB.
+> There is a 16MB filesize limit on SF2 files.
 
 ## Good to know
 

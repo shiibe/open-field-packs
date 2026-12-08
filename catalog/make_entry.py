@@ -42,6 +42,11 @@ FACTS = {
         "categories": ["synths"],
         "description": "A cute synth that goes from a soft square to a saw to a glassy bell, with 12 presets.",
     },
+    "sf2go": {
+        "categories": ["synths"],
+        "description": "A synth that plays SF2 files, like the sound banks of 90s games. Comes with PocketSongsGM, a free General MIDI set.",
+        "files": [{"path": "packs/sf2go/fonts/PocketSongsGM.sf2", "to": "sf2go/PocketSongsGM.sf2"}],
+    },
     "laundromat": {
         "categories": ["effects"],
         "description": "A delay where each echo comes back a little more washed out than the last, until the tail turns into reverb.",
@@ -180,6 +185,8 @@ def main():
         "changes": {"path": changes_path(name)},
         "manual": {"path": manual_path(name)},
     }
+    if "files" in FACTS[name]:
+        entry["files"] = [{"path": f["path"], **committed(f["path"], draft), "to": f["to"]} for f in FACTS[name]["files"]]
     assert len(entry["description"]) <= 140 and entry["description"].isascii()
     out = os.path.join(ROOT, "catalog", "%s.json" % name)
     with open(out, "w") as f:

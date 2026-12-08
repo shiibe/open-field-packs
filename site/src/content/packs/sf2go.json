@@ -1,0 +1,61 @@
+{
+	"kind": "synth",
+	"page": "sf2go.svg",
+	"colour": "#cba6f7",
+	"alt": "The sf2go T1 page: a little 90s desktop with overlapping windows and a purple gorilla",
+	"blurb": "Synth that plays SF2 files.",
+	"firmware": "1.7.3",
+	"story": "Please insert disk.",
+	"lede": "A synth that plays SF2 files, the sound banks behind 90s games and sound cards. Drop any .sf2 into its folder and pick it from the Disks window. It comes with PocketSongsGM by Vini, a free General MIDI set with 128 instruments and a drum kit that sounds like a SNES or a cheap keyboard. Bits crunches it down like an old sampler, and copy doubles each note a little out of tune.",
+	"where": "It's a synth engine: pick a synth, press <b>T1</b> and choose <b>sf2go</b>. Your own .sf2 files go in its <b>sf2go</b> folder in disk mode.",
+	"knobs": [
+		[
+			"sound",
+			"the instrument. Runs through every sound in the bank."
+		],
+		[
+			"folder",
+			"jumps a family at a time, like piano, organ or bass, then the kits."
+		],
+		[
+			"tone",
+			"dull at the bottom, as bright as the file at the top."
+		],
+		[
+			"release",
+			"shortens or stretches the file's own release."
+		]
+	],
+	"shift": [
+		[
+			"disk",
+			"picks an SF2 file from the folder. It loads when you let go of shift."
+		],
+		[
+			"bank",
+			"variations of the sound, where the file has them."
+		],
+		[
+			"bits",
+			"crunches it down, from an old 32 kHz sampler to 8-bit and lower."
+		],
+		[
+			"copy",
+			"adds a second copy a little out of tune, for a wider sound."
+		]
+	],
+	"notes": [
+		"A file has to fit in 16 MB.",
+		"It comes with two sounds, default and kits.",
+		"Turn portamento down on drum kits: with glide, a note can play the drum of the key before it.",
+		"PocketSongsGM is by Vini and free to use (CC0)."
+	],
+	"changelog": [
+		[
+			"v1",
+			[
+				"First release."
+			]
+		]
+	]
+}

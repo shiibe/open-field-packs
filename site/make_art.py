@@ -601,3 +601,51 @@ soda_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" v
 open(os.path.join(root, "thumbs/soda.svg"), "w").write(soda_tile)
 shutil.copy(os.path.join(root, "thumbs/soda.svg"), os.path.join(root, "site/public/thumbs/soda.svg"))
 print("wrote thumbs/soda.svg")
+
+# sf2go: its tile is the page's purple gorilla holding a floppy up over its head, in the page's own pixels and colours.
+SF_COLOURS = {"k": "#11111B", "p": "#CBA6F7", "d": "#9C7FD0", "f": "#F5E0DC", "w": "#CDD6F4", "b": "#89B4FA", "s": "#BAC2DE",
+              "n": "#45475A", "l": "#F5E0DC", "r": "#585B70"}
+sf_rows = [
+    "......kkkkkkkkkkkkkkkk......",
+    "......kbbbbsssssssbbbk......",
+    "......kbbbbsssnnssbbbk......",
+    "......kbbbbsssnnssbbbk......",
+    "......kbbbbsssssssbbbk......",
+    "....kkkbbbbbbbbbbbbbbkkk....",
+    "....kfkbbbllllllllbbbkfk....",
+    "....kfkbbblrrrrrrlbbbkfk....",
+    "....kpkbbbllllllllbbbkpk....",
+    "....kpkbbblrrrrrrlbbbkpk....",
+    "....kpkbbbllllllllbbbkpk....",
+    "....kpkkkkkkkkkkkkkkkkpk....",
+    "....kpkkpffffffffffpkkpk....",
+    "....kpkfwwffffffwwfkkkpk....",
+    "....kpkfwkffffffwkfkkkpk....",
+    "....kkkkpffffffffffpkkkk....",
+    "......kkpffkkkkkkffpkk......",
+    "........kppffffffppk........",
+    "........kppppppppppk........",
+    "........kpddddddddpk........",
+    "........kpddddddddpk........",
+    "........kppppppppppk........",
+    "........kpppkkkkpppk........",
+    "........kfffk..kfffk........",
+    "........kkkkk..kkkkk........",
+]
+px = 4
+ox, oy = (150 - px * len(sf_rows[0])) / 2, (120 - px * len(sf_rows)) / 2
+sf_rects = []
+for y, row in enumerate(sf_rows):
+    x = 0
+    while x < len(row):
+        ch, end = row[x], x
+        while end < len(row) and row[end] == ch:
+            end += 1
+        if ch != ".":
+            sf_rects.append('<rect x="%g" y="%g" width="%g" height="%g" fill="%s"/>' % (ox + x * px, oy + y * px, (end - x) * px, px, SF_COLOURS[ch]))
+        x = end
+sf_tile = ('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 150 120" shape-rendering="crispEdges">'
+           + "".join(sf_rects) + "</svg>\n")
+open(os.path.join(root, "thumbs/sf2go.svg"), "w").write(sf_tile)
+shutil.copy(os.path.join(root, "thumbs/sf2go.svg"), os.path.join(root, "site/public/thumbs/sf2go.svg"))
+print("wrote thumbs/sf2go.svg")

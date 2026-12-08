@@ -48,7 +48,7 @@ extern "C" int sf2go_input(const Op1fInput* e) OP1F_NAMED("sf2go_input");
 extern "C" int sf2go_input(const Op1fInput* e) {
     if (e->bytes < (u32)INPUT_LEVEL_2 || !e->mine || e->what != (u32)OP1F_TURN || e->key >= 4u) return 0;
     u32 i = e->key + (e->shift ? 4u : 0u);
-    knob_ticks[i] = knob_ticks[i] + knob_steps(e->turn, &turned_ms[e->key]);
+    knob_ticks[i] = knob_ticks[i] + (e->key < 2u ? e->turn >> 10 : knob_steps(e->turn, &turned_ms[e->key]));
     return 1;
 }
 
@@ -181,8 +181,11 @@ static void set(u32 slot, int i, int value) { op1f_param_set(&op1f_card_sf2go, A
 static void step_knobs(u32 slot, int* v) {
     for (int k = 0; k < VALUES; ++k) {
         int ticks = knob_ticks[k];
+        // the lists move one row every two detents
+        if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks = ticks >= 0 ? (ticks >> 1) << 1 : -(((-ticks) >> 1) << 1);
         if (!ticks) continue;
         knob_ticks[k] = knob_ticks[k] - ticks;
+        if (k == SG_SOUND || k == SG_FOLDER || k == SG_DISK || k == SG_BANK) ticks >>= 1;
         int dir = ticks > 0 ? 1 : -1, n = ticks > 0 ? ticks : -ticks;
         if (k == SG_SOUND) {
             int p = v[SG_SOUND];

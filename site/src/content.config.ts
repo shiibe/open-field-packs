@@ -20,8 +20,31 @@ const packs = defineCollection({
 		where: z.string(),
 		knobs: z.array(knob).length(4),
 		shift: z.array(knob).length(4).optional(),
+		pages: z
+			.object({
+				text: z.string(),
+				picture: z.string(),
+				alt: z.string(),
+				list: z.array(
+					z.object({
+						name: z.string(),
+						picture: z.string(),
+						alt: z.string(),
+						text: z.string().optional(),
+						knobs: z.array(knob).min(1).max(4),
+					}),
+				),
+			})
+			.optional(),
 		keys: z.array(pair).optional(),
-		guide: z.array(z.union([z.tuple([z.string(), z.array(z.string())]), z.tuple([z.string(), z.array(z.string()), z.string()])])).optional(),
+		guide: z
+			.array(
+				z.union([
+					z.tuple([z.string(), z.array(z.string())]),
+					z.tuple([z.string(), z.array(z.string()), z.string()]),
+				]),
+			)
+			.optional(),
 		notes: z.array(z.string()).optional(),
 		changelog: z.array(z.tuple([z.string(), z.array(z.string())])),
 	}),

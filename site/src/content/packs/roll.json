@@ -50,6 +50,108 @@
 			"how much of the next note sounds, in twelfths. Hold T1 for the chosen notes."
 		]
 	],
+	"pages": {
+		"text": "<b>T3</b> and <b>T4</b> step through the pages: loop, roll, shape, auto and files. The row along the top shows where you are. Hold <b>help</b> on any page for its controls.",
+		"picture": "shots/roll/help.png",
+		"alt": "Help held on the roll page: each knob's controls over it, the keys along the top",
+		"list": [
+			{
+				"name": "shape",
+				"picture": "shots/roll/shape.png",
+				"alt": "The shape page: preset cards, and the chosen notes split into the pieces a blue click makes",
+				"text": "Works on the notes chosen with T1.",
+				"knobs": [
+					[
+						"shape",
+						"picks a preset: stutter, choke, swell, fade, accent, gallop or staccato. With shift: the split size, 1/64 to 1/4 or none.",
+						"splits the chosen notes at the split size, then puts the shape on."
+					],
+					[
+						"gate",
+						"makes every chosen gate shorter or longer."
+					],
+					[
+						"gate ramp",
+						"gates from short to long across the chosen notes, or long to short.",
+						"full gates."
+					],
+					[
+						"vel ramp",
+						"velocities up or down across the chosen notes.",
+						"evens them out. With shift: varies them a little."
+					]
+				]
+			},
+			{
+				"name": "auto",
+				"picture": "shots/roll/auto.png",
+				"alt": "The auto page: the notes small on top, the gate and velocity lanes under them",
+				"text": "Two lanes across the loop, gate and velocity, with a point every 1/16. They scale what plays and leave the notes as they are.",
+				"knobs": [
+					[
+						"at",
+						"moves along the loop. With shift: draws the point as it goes."
+					],
+					[
+						"lane",
+						"gate or velocity."
+					],
+					[
+						"point",
+						"sets the point.",
+						"clears it. With shift: clears the lane."
+					],
+					[
+						"ramp from",
+						"sets the point and draws a ramp to it from the last one."
+					]
+				]
+			},
+			{
+				"name": "loop",
+				"picture": "shots/roll/loop.png",
+				"alt": "The loop page: the notes where they sound, and the loop's bars, quantize and swing",
+				"knobs": [
+					[
+						"bars",
+						"how long the loop is. With shift: scrolls.",
+						"doubles it, notes and all."
+					],
+					[
+						"quantize",
+						"how close notes sit to the grid.",
+						"snaps every note onto it for good."
+					],
+					[
+						"swing",
+						"50% to 75%."
+					],
+					[
+						"swing on",
+						"1/16 or 1/8.",
+						"prints one take."
+					]
+				]
+			},
+			{
+				"name": "files",
+				"picture": "shots/roll/files.png",
+				"alt": "The files page: the tabs, the .mid files with the open one marked, and what the chosen file holds",
+				"text": "The open file saves itself as you edit.",
+				"knobs": [
+					[
+						"tab",
+						"open, new, copy or delete."
+					],
+					[
+						"file",
+						"picks the file.",
+						"does what the tab says."
+					]
+				]
+			}
+		]
+	},
 	"keys": [
 		[
 			"shift+keys",
@@ -265,6 +367,7 @@
 		"The loop always starts from its first step when the tape starts, wherever the tape is.",
 		"A pattern holds up to 1,000 notes. A .mid file with more loads its first 1,000.",
 		"A tape remembers its files by name. If one is renamed or deleted on a computer, roll says it's missing and starts empty.",
+		"A file roll can't read is left alone: roll says so and starts empty.",
 		"A tape copied on the unit gets its own copies of the files.",
 		"A tape moved to a computer or another unit needs its .mid files copied along.",
 		"Edits made while disk mode is open are saved when it closes, so turning the unit off before then loses them. When disk mode closes, roll reloads its files in case a computer changed them.",

@@ -104,7 +104,7 @@ Two lanes across the loop, gate and velocity, with a point every 1/16. They scal
 
 > Press `T1` on notes that are all chosen to let them go. `shift` + `T1` lets everything go.
 
-## Choose a box
+### Choose a box
 
 1. Click `orange` until the top right shows `T1: box`.
 2. Put the cursor on one corner and press `T1`.
@@ -136,7 +136,7 @@ Two lanes across the loop, gate and velocity, with a point every 1/16. They scal
 
 > Each change is one undo. With no notes chosen, the page says so.
 
-## Velocity
+### Velocity
 
 1. Choose notes with `T1`, then go to the shape page.
 2. Click `orange` to give them all the first note's velocity.
@@ -159,7 +159,7 @@ Two lanes across the loop, gate and velocity, with a point every 1/16. They scal
 
 > To copy, press `drop` right after `lift` to put them back, then move and `drop` again. `shift` + `lift` takes the whole pattern.
 
-## Split and join
+### Split and join
 
 1. Put the cursor inside a note and press `split` to cut it in two there.
 2. Press `shift` + `split` to join a note to the next one.
@@ -218,6 +218,7 @@ Two lanes across the loop, gate and velocity, with a point every 1/16. They scal
 - The loop always starts from its first step when the tape starts, wherever the tape is.
 - A pattern holds up to 1,000 notes. A .mid file with more loads its first 1,000.
 - A tape remembers its files by name. If one is renamed or deleted on a computer, roll says it's missing and starts empty.
+- A file roll can't read is left alone: roll says so and starts empty.
 - A tape copied on the unit gets its own copies of the files.
 - A tape moved to a computer or another unit needs its .mid files copied along.
 - Edits made while disk mode is open are saved when it closes, so turning the unit off before then loses them. When disk mode closes, roll reloads its files in case a computer changed them.

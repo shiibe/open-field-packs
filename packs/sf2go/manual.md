@@ -8,7 +8,7 @@ A synth that plays SF2 files, the sound banks behind 90s games and sound cards. 
 
 `T1`
 
-It's a synth engine: pick a synth, press **T1** and choose **sf2go**. Your own .sf2 files go in its **sf2go** folder in disk mode.
+It's a synth engine: pick a synth, press **T1** and choose **sf2go**.
 
 ## Knobs
 
@@ -26,9 +26,16 @@ hold `shift`
 - `grey` **bits**: crunches it down, from an old 32 kHz sampler to 8-bit and lower.
 - `orange` **copy**: adds a second copy a little out of tune, for a wider sound.
 
+## Add your own SF2 files
+
+1. Connect the unit to your computer with a USB cable.
+2. Press `shift` + `COM`, then `T4` for disk mode. The unit shows up as a drive.
+3. Copy your .sf2 files into the sf2go folder.
+4. Eject the drive and leave disk mode.
+5. On sf2go's page, hold `shift` and turn `blue` to pick the file. It loads when you let go of `shift`.
+
+> A file has to fit in 16 MB.
+
 ## Good to know
 
-- A file has to fit in 16 MB.
-- It comes with two sounds, default and kits.
 - Turn portamento down on drum kits: with glide, a note can play the drum of the key before it.
-- PocketSongsGM is by Vini and free to use (CC0).

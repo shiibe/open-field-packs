@@ -28,11 +28,12 @@ hold `shift`
 
 ## Add your own SF2 files
 
-1. Connect the unit to your computer with a USB cable.
-2. Press `shift` + `COM`, then `T4` for disk mode. The unit shows up as a drive.
-3. Copy your .sf2 files into the sf2go folder.
-4. Eject the drive and leave disk mode.
-5. On sf2go's page, hold `shift` and turn `blue` to pick the file. It loads when you let go of `shift`.
+1. Turn the unit off, then hold `COM` while you turn it on.
+2. Press `3` for the dev menu, then `2` for drive mode, and connect it to your computer with USB.
+3. Open the unit's drive. Windows shows it as a drive; on a Mac, use an MTP app like OpenMTP.
+4. Copy your .sf2 files into user/pf/sf2go.
+5. Disconnect and restart the unit.
+6. On sf2go's page, hold `shift` and turn `blue` to pick the file. It loads when you let go of `shift`.
 
 > A file has to fit in 16 MB.
 

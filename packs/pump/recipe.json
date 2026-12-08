@@ -1,7 +1,7 @@
 {
   "about": "pump: a tempo-synced volume pump, in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). Every beat division the sound ducks and swells back: depth, rate (1 bar to 1/16, triplets included), curve (smooth to punchy) and swing on the knobs. It stands on punch, keeps one bar-long clock in a few bytes of its own, restarts the bar when the tape starts and joins the running bar when picked mid-song. T3 shows a sump pump in its pit: the water drops on every duck, the pump shudders and spits it out up the pipe, with the four values in the corners, drawn as the pack's own picture.",
   "name": "pump",
-  "version": 4,
+  "version": 3,
   "interface": 1,
   "build": "pump",
   "sources": [

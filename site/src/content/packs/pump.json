@@ -14,5 +14,5 @@
 		["curve", "a smooth swell back, or a sharp snap."],
 		["swing", "pushes every other dip a little late, for a groovier feel."]
 	],
-	"changelog": [["v4", ["Knobs step by one turned slowly and speed up when cranked."]], ["v3", ["Fix fast knob turns skipping steps."]], ["v2", ["Use partial redraws on the T3 screen for better performance.", "Fix parts of the T3 screen that could flicker after the page came up.", "Rate changes stay locked to the bar.", "Picking pump mid-song joins the running beat instead of restarting it.", "Fix beat drift against the tempo on long takes.", "Depth now tapers evenly in dB.", "Add triplet rates: 1/4t, 1/8t and 1/16t."]], ["v1", ["First release."]]]
+	"changelog": [["v3", ["Knobs step by one turned slowly and speed up when cranked."]], ["v2", ["Use partial redraws on the T3 screen for better performance.", "Fix parts of the T3 screen that could flicker after the page came up.", "Rate changes stay locked to the bar.", "Picking pump mid-song joins the running beat instead of restarting it.", "Fix beat drift against the tempo on long takes.", "Depth now tapers evenly in dB.", "Add triplet rates: 1/4t, 1/8t and 1/16t."]], ["v1", ["First release."]]]
 }

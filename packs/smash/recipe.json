@@ -1,7 +1,7 @@
 {
   "about": "smash: a three-band upward and downward compressor in the unit's lists of effects (a sound's shift and T3, the master's on the mixer). The sound splits at 120 Hz and 2.5 kHz; each band is pushed down when it is loud and lifted when it is quiet. Downward, upward, attack (1 to 100 ms) and release (10 to 500 ms) on the knobs; with shift on its page, the low, mid and high bands' levels and the mix, which the pack keeps with the sound. T3 shows a diner's flat-top: a burger whose patty, cheese and tomato, and top bun squash and puff with the low, mid and high bands, under the cook's spatula, and the four values on the stove's dials.",
   "name": "smash",
-  "version": 4,
+  "version": 3,
   "interface": 1,
   "build": "smash",
   "sources": [

@@ -1,6 +1,6 @@
 # sf2go
 
-A synth that plays SF2 files, the sound banks behind 90s games and sound cards. Drop any .sf2 into its folder and pick it from the Disks window. It comes with PocketSongsGM by Vini, a free General MIDI set with 128 instruments and a drum kit that sounds like a SNES or a cheap keyboard. Bits crunches it down like an old sampler, and copy doubles each note a little out of tune.
+Drop any .sf2 into its folder, pick it from the Disks window and play its instruments bank by bank. It comes with PocketSongsGM by Vini, a free General MIDI set with 128 instruments and a drum kit that sounds like a SNES or a cheap keyboard. Bits crunches it down like an old sampler, and copy doubles each note a little out of tune.
 
 ![The sf2go page on the unit](page.png)
 

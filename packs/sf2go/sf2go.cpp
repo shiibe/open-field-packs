@@ -444,7 +444,7 @@ static void paint(const Op1fFrame* now, const int* v) {
     for (int j = 0; j < 8 && top + j < count; ++j) {
         int b = order[top + j], y = 41 + j * 13, sel = b == bsel;
         u32 ink = sel ? CRUST : TEXT;
-        if (sel) box(10, y - 2, 92, 13, PEACH);
+        if (sel) box(10, y - 2, count > 8 ? 83 : 92, 13, PEACH);
         box(13, y, 9, 9, ink);
         if (b >= SG_KITS) { box(14, y + 1, 7, 7, sel ? PEACH : YELLOW); box(16, y + 3, 3, 3, ink); }
         else { box(14, y + 1, 7, 7, sel ? PEACH : SURF1); for (int k = 0; k < 3; ++k) box(15 + 2 * k, y + 2, 1, 5, ink); }
@@ -452,12 +452,9 @@ static void paint(const Op1fFrame* now, const int* v) {
         bank_name(n, b);
         text(26, y + 1, n, ink);
         number(n, bank_size(bank_at(b)));
-        text(98 - width(n), y + 1, n, sel ? CRUST : SUB0);
+        text((count > 8 ? 89 : 98) - width(n), y + 1, n, sel ? CRUST : SUB0);
     }
-    for (int k = 0; k < 3; ++k) {
-        if (top > 0) box(96 - k, 40 + k, 2 * k + 1, 1, SUB0);
-        if (top + 8 < count) box(96 - k, 142 - k, 2 * k + 1, 1, SUB0);
-    }
+    scrollbar(95, 39, 104, 8, top, count);
     };
     auto disks = [&]() {
             win(340, 19, 136, 98, "Disks", active_win == W_DISKS);
@@ -465,7 +462,7 @@ static void paint(const Op1fFrame* now, const int* v) {
             int dtop = clamp((int)io.pick - 2, 0, io.disks > 5 ? (int)io.disks - 5 : 0);
             for (int j = 0; j < 5 && dtop + j < (int)io.disks; ++j) {
                 int i = dtop + j, y = 41 + j * 14, sel = i == (int)io.pick;
-                if (sel) box(346, y - 1, io.disks > 5 ? 114 : 124, 13, BLUE);
+                if (sel) box(346, y - 1, io.disks > 5 ? 115 : 124, 13, BLUE);
                 box(366, y + 1, 9, 9, CRUST); box(367, y + 2, 7, 7, sel ? CRUST : BLUE); box(368, y + 6, 5, 3, TEXT);
                 char n[16];
                 clip(n, io.disk[i], 13);
@@ -473,11 +470,7 @@ static void paint(const Op1fFrame* now, const int* v) {
                 text(379, y + 2, n, sel ? CRUST : TEXT);
                 if (i == (int)io.pick && io.loaded && same(io.disk[i], io.loaded_name)) box(349, y + 4, 3, 3, sel ? CRUST : YELLOW);
             }
-            if (io.disks > 5) {
-                box(461, 39, 9, 72, SURF1);
-                int span = (int)io.disks - 5, th = clamp(over(72 * 5, (int)io.disks), 10, 72), ty = 39 + over((72 - th) * dtop, span);
-                box(461, ty, 9, th, OVER2); box(462, ty + 1, 7, th - 2, LAV);
-            }
+            scrollbar(463, 40, 70, 5, dtop, (int)io.disks);
     };
     auto sounds = [&]() {
             int list[128], n = 0, cur = 0;

@@ -49,6 +49,32 @@
 }
 
 @layer components {
+	/* Browsers without ::details-content or interpolate-size open and close it at once. */
+	.fold {
+		interpolate-size: allow-keywords;
+	}
+
+	.fold::details-content {
+		block-size: 0;
+		overflow: clip;
+		opacity: 0;
+		transition:
+			block-size 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+			opacity 0.3s,
+			content-visibility 0.4s allow-discrete;
+	}
+
+	.fold[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fold::details-content {
+			transition: none;
+		}
+	}
+
 	[data-scrollbar] {
 		@apply fixed top-2 right-0 bottom-2 z-[80] w-[11px] [@media(hover:none)]:hidden;
 		background: linear-gradient(var(--color-rule), var(--color-rule)) center / 1px 100% no-repeat;

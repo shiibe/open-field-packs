@@ -225,7 +225,7 @@
 		[
 			"Choose notes",
 			[
-				"Click `orange` until the top right shows what `T1` takes: `T1: one`, `box`, `bar`, `row` or `all`.",
+				"Click `orange` until the top right shows what `T1` takes: one, box, bar, row or all.",
 				"Put the cursor on a note (or in a bar, or on a pitch) and press `T1`. Chosen notes are outlined and the top right says how many.",
 				"Move and press `T1` again to add more."
 			],

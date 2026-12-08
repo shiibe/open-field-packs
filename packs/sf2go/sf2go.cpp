@@ -26,11 +26,10 @@ extern "C" void sf2go_render(const Op1fVoiceBlock* now) {
     sounding = sg_held != was ? sounding | bit : sounding & ~bit;
 }
 
-static volatile u32 shown_where, shown_how, slot_now;
+static volatile u32 shown_how, slot_now;
 
 extern "C" void sf2go_shown(unsigned where, unsigned how) OP1F_NAMED("sf2go_shown");
 extern "C" void sf2go_shown(unsigned where, unsigned how) {
-    shown_where = where;
     shown_how = how;
     if (how) slot_now = where;
 }
@@ -115,7 +114,7 @@ static int disk_index(const char* name) {
 }
 
 static int kept_name(u32 slot, char* out) {
-    char json[NAME + 4];
+    char json[NAME + 2];
     int n = op1f_value_get(&op1f_card_sf2go, OP1F_KEEP_SYNTH, slot, "sf2go_disk", json, sizeof json);
     if (n < 3 || n >= (int)sizeof json || json[0] != '"' || json[n - 1] != '"') return 0;
     for (int i = 1; i < n - 1; ++i) out[i - 1] = json[i];
@@ -182,7 +181,7 @@ static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; 
 static int bank_at(int bank) {
     if (!io.loaded) return -1;
     for (u32 b = 0; b < font.banks; ++b)
-        if ((font.bank[b] > (sg_u16)SG_KITS ? SG_KITS : (int)font.bank[b]) == bank) return (int)b;
+        if (font.bank[b] == bank) return (int)b;
     return -1;
 }
 
@@ -201,7 +200,7 @@ static int bank_size(int b) {
 static int next_bank(int from, int dir) {
     int best = from;
     for (u32 b = 0; b < font.banks; ++b) {
-        int n = font.bank[b] > (sg_u16)SG_KITS ? SG_KITS : (int)font.bank[b];
+        int n = font.bank[b];
         if (dir > 0 ? n > from && (best == from || n < best) : n < from && (best == from || n > best)) best = n;
     }
     return best;

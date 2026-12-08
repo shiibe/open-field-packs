@@ -124,6 +124,7 @@ static int sg_parse(SgFont* f, const unsigned char* file, sg_u32 bytes, unsigned
     if (bytes < 12 || !sg_is(file, "RIFF") || !sg_is(file + 8, "sfbk")) return 0;
     sg_u32 size = sg_rd32(file + 4);
     if (size > bytes - 8) size = bytes - 8;
+    if (size < 4) return 0;
     const unsigned char* body = file + 12;
     size -= 4;
     SgChunk sdta = sg_find(body, size, "LIST", "sdta"), pdta = sg_find(body, size, "LIST", "pdta");
@@ -140,7 +141,7 @@ static int sg_parse(SgFont* f, const unsigned char* file, sg_u32 bytes, unsigned
     for (sg_u32 s = 0; s + 38 <= ph.size; s += 38) ++nph;
     for (sg_u32 s = 0; s + 22 <= in.size; s += 22) ++nin;
     for (sg_u32 s = 0; s + 46 <= sh.size; s += 46) ++nsh;
-    if (nph < 2 || nin < 2 || nsh < 2) return 0;
+    if (nph < 2 || nin < 2 || nsh < 2 || !npb || !nib) return 0;
     --nph; --nin; --nsh;
 
     sg_u32 most_presets = nph > 1024u ? 1024u : nph;
@@ -156,6 +157,7 @@ static int sg_parse(SgFont* f, const unsigned char* file, sg_u32 bytes, unsigned
         if (pb1 > npb - 1 || pb0 > pb1) continue;
         SgPreset* pr = &f->preset[f->presets];
         pr->bank = (sg_u16)sg_rd16(h + 22);
+        if (pr->bank > SG_KITS) pr->bank = SG_KITS;
         pr->program = (sg_u16)sg_rd16(h + 20);
         for (int k = 0; k < 20; ++k) pr->name[k] = (char)h[k];
         pr->name[19] = 0;

@@ -9,7 +9,7 @@ enum { E_DELAY, E_ATTACK, E_HOLD, E_DECAY, E_SUSTAIN, E_RELEASE, E_OFF };
 // again with a new number. A voice holding another number has nothing to play.
 static const SgFont* volatile sg_font;
 static volatile sg_u32 sg_number;
-static volatile sg_u32 sg_struck, sg_held;
+static volatile sg_u32 sg_held;
 
 struct SgVoice {
     sg_u32 number, zones, stage, count, released, amp, cb, gain, bits_phase;
@@ -129,7 +129,6 @@ static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u3
     if (events & (sg_u32)SG_BEGINS) {
         v->number = number;
         sg_begin(v, f, preset, step, velocity);
-        sg_struck = sg_struck + 1u;
     }
     if (events & (sg_u32)SG_ENDS) v->released = 1;
     if (!v->zones || v->number != number || v->stage == E_OFF) { sg_silence(out); return; }
@@ -173,6 +172,8 @@ static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u3
         g += ramp;
         l = ((((l >> 1) * g) >> 14) * level) >> 12;
         r = ((((r >> 1) * g) >> 14) * level) >> 12;
+        l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+        r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
         v->low[0] += ((l - v->low[0]) * a) >> 15;
         v->low[1] += ((r - v->low[1]) * a) >> 15;
         l = v->low[0]; r = v->low[1];
@@ -182,8 +183,6 @@ static inline void sg_render(SgVoice* v, const int* values, sg_u32 preset, sg_u3
             v->bits_phase = p;
             l = v->held[0]; r = v->held[1];
         }
-        l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
-        r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
         out[2 * k] = (int)((sg_u32)l << 16);
         out[2 * k + 1] = (int)((sg_u32)r << 16);
     }

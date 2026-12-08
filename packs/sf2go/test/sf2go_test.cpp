@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 static std::vector<unsigned char> load(const char* path) {
@@ -32,6 +33,75 @@ static void write_wav(const char* path, const std::vector<int16_t>& s) {
 }
 
 static std::vector<unsigned char> table(1 << 20);
+
+typedef std::vector<unsigned char> Bytes;
+static void le(Bytes& b, unsigned v, int n) { for (int i = 0; i < n; ++i) b.push_back(i < 4 ? (unsigned char)(v >> (8 * i)) : 0); }
+static void name(Bytes& b, const char* s) { for (int i = 0; i < 20; ++i) b.push_back(i < (int)strlen(s) ? (unsigned char)s[i] : 0); }
+static Bytes chunk(const char* id, const Bytes& body) {
+    Bytes b(id, id + 4);
+    le(b, (unsigned)body.size(), 4);
+    b.insert(b.end(), body.begin(), body.end());
+    if (body.size() & 1) b.push_back(0);
+    return b;
+}
+static Bytes list(const char* type, const Bytes& body) { Bytes b(type, type + 4); b.insert(b.end(), body.begin(), body.end()); return chunk("LIST", b); }
+static Bytes join(std::initializer_list<Bytes> parts) { Bytes b; for (const Bytes& p : parts) b.insert(b.end(), p.begin(), p.end()); return b; }
+
+// One preset, one instrument, one looped sample at middle C.
+static Bytes tiny(std::vector<short> smp, unsigned rate = 44100, unsigned bank = 0, bool empty_bag = false) {
+    Bytes smpl, phdr, pbag, pgen, inst, ibag, igen, shdr, none(10, 0);
+    for (short x : smp) le(smpl, (unsigned short)x, 2);
+    smpl.resize(smpl.size() + 92, 0);
+    name(phdr, "p"); le(phdr, 0, 2); le(phdr, bank, 2); le(phdr, 0, 2); le(phdr, 0, 12);
+    name(phdr, "EOP"); le(phdr, 0, 4); le(phdr, empty_bag ? 65535 : 1, 2); le(phdr, 0, 12);
+    if (!empty_bag) { le(pbag, 0, 4); le(pbag, 1, 4); }
+    le(pgen, 41, 2); le(pgen, 0, 2); le(pgen, 0, 4);
+    name(inst, "i"); le(inst, 0, 2); name(inst, "EOI"); le(inst, 1, 2);
+    le(ibag, 0, 4); le(ibag, 3, 4);
+    le(igen, 54, 2); le(igen, 1, 2); le(igen, 58, 2); le(igen, 60, 2); le(igen, 53, 2); le(igen, 0, 2); le(igen, 0, 4);
+    unsigned n = (unsigned)smp.size();
+    name(shdr, "s"); le(shdr, 0, 4); le(shdr, n, 4); le(shdr, 1, 4); le(shdr, n - 1, 4); le(shdr, rate, 4); le(shdr, 60, 1); le(shdr, 0, 1); le(shdr, 0, 2); le(shdr, 1, 2);
+    name(shdr, "EOS"); le(shdr, 0, 26);
+    Bytes body = join({Bytes{'s', 'f', 'b', 'k'}, list("sdta", chunk("smpl", smpl)),
+        list("pdta", join({chunk("phdr", phdr), chunk("pbag", pbag), chunk("pmod", none), chunk("pgen", pgen), chunk("inst", inst),
+            chunk("ibag", ibag), chunk("imod", none), chunk("igen", igen), chunk("shdr", shdr)}))});
+    return chunk("RIFF", body);
+}
+
+static int parse_exact(SgFont* f, const Bytes& file) {
+    static Bytes exact;
+    exact = file;
+    return sg_parse(f, exact.data(), (sg_u32)exact.size(), table.data(), (sg_u32)table.size());
+}
+
+static void edge_cases() {
+    SgFont f = {};
+    assert(parse_exact(&f, tiny(std::vector<short>(100, 1000))));
+
+    Bytes riff = tiny(std::vector<short>(100, 1000));
+    riff[4] = riff[5] = riff[6] = riff[7] = 0;
+    for (size_t i = 0; i + 4 <= riff.size(); ++i) if (!memcmp(&riff[i], "pdta", 4)) riff[i] = 'x';
+    assert(!parse_exact(&f, riff));
+
+    assert(!parse_exact(&f, tiny(std::vector<short>(100, 1000), 44100, 0, true)));
+
+    assert(parse_exact(&f, tiny(std::vector<short>(100, 1000), 44100, 200)));
+    assert(f.banks == 1 && f.bank[0] == SG_KITS && sg_preset_of(&f, SG_KITS, 0) == 0);
+
+    std::vector<short> square;
+    for (int i = 0; i < 100; ++i) square.push_back(i & 1 ? -32768 : 32767);
+    assert(parse_exact(&f, tiny(square, 88200)));
+    sg_font = &f;
+    sg_number = 1;
+    for (int tone : {100, 60}) {
+        int vals[8] = {0, 0, tone, 100, 0, 50, 0, 100};
+        SgVoice v = {};
+        int out[2 * SG_FRAMES];
+        for (int b = 0; b < 40; ++b) sg_render(&v, vals, sg_pick(&f, vals), 0x1458e8f6u, b ? 0 : (SG_FRESH | SG_BEGINS), 127u << 24, out);
+    }
+    sg_font = 0;
+    printf("edge cases: short RIFF size, empty bag, bank 200, full-scale square at +12 dB\n");
+}
 
 static void play(std::vector<int16_t>& wav, int* values, int note, double seconds, double held) {
     SgVoice v = {};
@@ -65,6 +135,7 @@ static double pitch_of(int* values, int note) {
 int main(int argc, char** argv) {
     assert(sg_note_of(step_of(69)) == 69 && sg_note_of(step_of(0)) == 0 && sg_note_of(step_of(127)) == 127);
     for (int n = 0; n < 128; ++n) assert(sg_note_of(step_of(n)) == (sg_u32)n);
+    edge_cases();
 
     for (int i = 1; i < argc; ++i) {
         std::vector<unsigned char> file = load(argv[i]);
@@ -117,7 +188,7 @@ int main(int argc, char** argv) {
         srand(7);
         for (int t = 0; t < 300; ++t) {
             std::vector<unsigned char> bad = file;
-            size_t from = 12 + (size_t)rand() % (bad.size() - 12), n = 1 + rand() % 64;
+            size_t from = 4 + (size_t)rand() % (bad.size() - 4), n = 1 + rand() % 64;
             if (t % 3 == 0) from = bad.size() - 1 - (size_t)rand() % (bad.size() < 4096 ? bad.size() - 13 : 4096);
             for (size_t k = 0; k < n && from + k < bad.size(); ++k) bad[from + k] = (unsigned char)rand();
             if (t % 5 == 0) bad.resize(12 + (size_t)rand() % (bad.size() - 12));

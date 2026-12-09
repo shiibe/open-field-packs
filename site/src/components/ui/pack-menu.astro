@@ -144,7 +144,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	};
 	items.forEach((el, i) => el.addEventListener('pointerenter', () => look(i)));
 	rail.addEventListener('pointerleave', () => look(home));
-	const embla = EmblaCarousel(rail, { align: 'start', containScroll: false }, [
+	const embla = EmblaCarousel(rail, { align: 'start', containScroll: false, dragFree: true }, [
 		WheelGesturesPlugin({ forceWheelAxis: 'y' }),
 	]);
 	const go = (i: number, smooth = true) =>

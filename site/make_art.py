@@ -686,7 +686,7 @@ for _name in _frames[0]:
         sunken_css += _steps("v_" + _name, ["visibility: %s;" % ("visible" if s[0] == "1" else "hidden") for s in _states]) + " "
     if len(_first) > 1 and any(s[1:] != _first[1:] for s in _states):
         _cls += " m_" + _name
-        sunken_css += ".m_%s { transform-box: view-box; transform-origin: 0 0; animation: m_%s %ss step-end infinite; } " % (_name, _name, _N * _STEP)
+        sunken_css += ".m_%s { transform-box: view-box; transform-origin: 0 26px; animation: m_%s %ss step-end infinite; } " % (_name, _name, _N * _STEP)
         sunken_css += _steps("m_" + _name, ["transform: %s;" % _mat(["0"] + s[1:]) for s in _states]) + " "
 
     def _sub(g, _name=_name, _attrs=_attrs, _extra=_extra, _cls=_cls):
@@ -694,7 +694,7 @@ for _name in _frames[0]:
         a += (_attrs or "") + _extra + (' class="%s"' % _cls.strip() if _cls else "")
         return '<g id="%s"%s>' % (_name, a)
     body = _tag.sub(_sub, body, count=1)
-open(os.path.join(root, "site/public/sunken.svg"), "w").write(animated("0 0 480 172", body, sunken_css))
+open(os.path.join(root, "site/public/sunken.svg"), "w").write(animated("0 -26 480 224", body, sunken_css))
 print("wrote site/public/sunken.svg: %d bytes" % os.path.getsize(os.path.join(root, "site/public/sunken.svg")))
 
 # sunken's tile: a grand from the front with its lid up and its keys showing, in the tiles' bold lines, and blue bubbles rising off it.

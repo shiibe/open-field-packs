@@ -114,8 +114,12 @@ const out = async (to: string) => {
 	]);
 };
 
+const toTop = () => (lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : scrollTo(0, 0));
+
 // The blocks of a manual that will show once the page is at its top are hidden as the page goes in, before it is drawn.
+// It goes to the top first: the sticky column measures where it is stuck, not where it sits.
 const stage = () => {
+	toTop();
 	const found = [
 		...document.querySelectorAll<HTMLElement>('#swup aside > *, #swup aside + div > *'),
 	]
@@ -218,7 +222,7 @@ swup.hooks.on('visit:start', visit => {
 		el?.dataset.ring || (el && getComputedStyle(el).getPropertyValue('--ring').trim()) || ink;
 });
 swup.hooks.replace('scroll:top', () => {
-	lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : scrollTo(0, 0);
+	toTop();
 	return true;
 });
 swup.hooks.replace('scroll:anchor', (_visit, { hash }) => {

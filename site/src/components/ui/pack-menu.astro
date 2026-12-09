@@ -123,6 +123,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	// The colour and the lit card follow the card under the pointer, else the pack you are on.
 	let home = -1;
 	const look = (i: number) => {
+		if (toggle.getAttribute('aria-expanded') !== 'true') return;
 		items.forEach((el, j) => el.toggleAttribute('data-active', j === i));
 		const ring = i < 0 ? ink : items[i].dataset.ring!;
 		const fg = light(ring) ? ink : '#fff';

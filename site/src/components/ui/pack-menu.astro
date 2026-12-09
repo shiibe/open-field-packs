@@ -47,29 +47,31 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		</div>
 		<div
 			data-rail
-			class="flex cursor-grab snap-x snap-mandatory gap-5 overflow-x-auto select-none pt-9 pr-[calc(100vw-260px)] pb-5 pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] scroll-pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] max-[640px]:pr-[calc(100vw-236px)] max-[640px]:pl-4 max-[640px]:scroll-pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			class="cursor-grab overflow-hidden select-none pt-9 pb-5 pl-[max(2.5rem,calc((100%_-_1200px)/2_+_2.5rem))] max-[640px]:pl-4"
 		>
-			{packs.map(p => (
-				<a
-					href={`${base}manual/${p.id}/`}
-					data-menu-item={p.id}
-					data-ring={p.ring}
-					class="group w-[220px] flex-none snap-start no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
-				>
-					<img
-						src={`${base}${p.data.page}`}
-						width="480"
-						height="224"
-						alt=""
-						draggable="false"
-						class="block aspect-[480/224] w-full rounded-[6px] bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,.18)] transition-transform duration-300 group-hover:-translate-y-1 group-data-active:-translate-y-1"
-					/>
-					<span class={`mt-2.5 flex justify-between ${label}`}>
-						<span>{p.id}</span>
-						<span class="opacity-60">{p.data.kind}</span>
-					</span>
-				</a>
-			))}
+			<div class="flex gap-5">
+				{packs.map(p => (
+					<a
+						href={`${base}manual/${p.id}/`}
+						data-menu-item={p.id}
+						data-ring={p.ring}
+						class="group w-[220px] flex-none no-underline opacity-60 transition-opacity duration-300 data-active:opacity-100"
+					>
+						<img
+							src={`${base}${p.data.page}`}
+							width="480"
+							height="224"
+							alt=""
+							draggable="false"
+							class="block aspect-[480/224] w-full rounded-[6px] bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,.18)] transition-transform duration-300 group-hover:-translate-y-1 group-data-active:-translate-y-1"
+						/>
+						<span class={`mt-2.5 flex justify-between ${label}`}>
+							<span>{p.id}</span>
+							<span class="opacity-60">{p.data.kind}</span>
+						</span>
+					</a>
+				))}
+			</div>
 		</div>
 		<div
 			data-menu-text
@@ -95,6 +97,8 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 
 <script>
 	import { play, settle as still } from '@/lib/motion';
+	import EmblaCarousel from 'embla-carousel';
+	import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
 
 	const menu = document.querySelector<HTMLElement>('[data-menu]')!;
 	const inner = document.querySelector<HTMLElement>('[data-menu-inner]')!;
@@ -115,29 +119,19 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	};
 
 	const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-step]')];
-	steps.forEach(b => (b.onclick = () => go(active + Number(b.dataset.menuStep))));
-	let active = -1;
-	const start = (el: HTMLElement) =>
-		el.offsetLeft - parseFloat(getComputedStyle(rail).paddingLeft);
-	const centred = () =>
-		items.reduce(
-			(best, el, i) =>
-				Math.abs(start(el) - rail.scrollLeft) <
-				Math.abs(start(items[best]) - rail.scrollLeft)
-					? i
-					: best,
-			0,
-		);
-	const paint = (i: number) => {
-		if (i === active) return;
-		active = i;
+	steps.forEach(b => (b.onclick = () => go(embla.selectedSnap() + Number(b.dataset.menuStep))));
+	// The colour and the lit card follow the card under the pointer, else the pack you are on.
+	let home = -1;
+	const look = (i: number) => {
 		items.forEach((el, j) => el.toggleAttribute('data-active', j === i));
-		const ring = items[i].dataset.ring!;
+		const ring = i < 0 ? ink : items[i].dataset.ring!;
 		const fg = light(ring) ? ink : '#fff';
 		menu.style.backgroundColor = ring;
 		menu.style.color = fg;
 		toggle.style.backgroundColor = 'transparent';
 		toggle.style.color = fg;
+	};
+	const count = (i: number) => {
 		steps.forEach(
 			b =>
 				(b.disabled =
@@ -147,73 +141,17 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		document.querySelector('[data-menu-count]')!.textContent =
 			`${String(i + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
 	};
-	const go = (i: number, smooth = true) => {
-		const el = items[Math.max(0, Math.min(items.length - 1, i))];
-		rail.scrollTo({
-			left: start(el),
-			behavior: smooth ? 'smooth' : 'auto',
-		});
-	};
-	rail.addEventListener('scroll', () => paint(centred()));
-	let grab: { x: number; left: number } | null = null;
-	let dragged = false;
-	rail.addEventListener('pointerdown', e => {
-		if (e.pointerType !== 'mouse' || e.button !== 0) return;
-		grab = { x: e.clientX, left: rail.scrollLeft };
-		dragged = false;
-	});
-	addEventListener('pointermove', e => {
-		if (!grab) return;
-		const dx = e.clientX - grab.x;
-		if (!dragged && Math.abs(dx) < 5) return;
-		if (!dragged) {
-			dragged = true;
-			rail.style.scrollSnapType = 'none';
-			rail.style.cursor = 'grabbing';
-		}
-		rail.scrollLeft = grab.left - dx;
-	});
-	addEventListener('pointerup', () => {
-		if (!grab) return;
-		grab = null;
-		if (!dragged) return;
-		rail.style.cursor = '';
-		go(centred());
-		setTimeout(() => (rail.style.scrollSnapType = ''), 400);
-	});
-	rail.addEventListener('dragstart', e => e.preventDefault());
-	rail.addEventListener(
-		'click',
-		e => {
-			if (!dragged) return;
-			e.preventDefault();
-			e.stopPropagation();
-			dragged = false;
-		},
-		true,
-	);
-	let pull = 0;
-	let wait = 0;
-	let last = 0;
-	rail.addEventListener(
-		'wheel',
-		e => {
-			e.preventDefault();
-			const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-			const now = performance.now();
-			// a wheel's notch comes after a pause, so it steps at once; a trackpad's stream adds up to a step
-			const fresh = now - last > 150;
-			last = now;
-			if (now < wait) return;
-			if (fresh) pull = 0;
-			pull += e.deltaMode ? d * 40 : d;
-			if (!pull || (!fresh && Math.abs(pull) < 30)) return;
-			go(active + Math.sign(pull));
-			pull = 0;
-			wait = now + 260;
-		},
-		{ passive: false },
-	);
+	items.forEach((el, i) => el.addEventListener('pointerenter', () => look(i)));
+	rail.addEventListener('pointerleave', () => look(home));
+	const embla = EmblaCarousel(rail, { align: 'start', containScroll: false }, [
+		WheelGesturesPlugin({ forceWheelAxis: 'y' }),
+	]);
+	const go = (i: number, smooth = true) =>
+		embla.goTo(Math.max(0, Math.min(items.length - 1, i)), !smooth);
+	embla
+		.on('select', () => count(embla.selectedSnap()))
+		.on('pointerdown', () => void (rail.style.cursor = 'grabbing'))
+		.on('pointerup', () => void (rail.style.cursor = ''));
 
 	const open = () => {
 		menu.hidden = scrim.hidden = false;
@@ -224,13 +162,12 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 		toggle.style.scale = '0.8';
 		bars[0].style.transform = 'translateY(5px) rotate(45deg)';
 		bars[1].style.transform = 'translateY(-5px) rotate(-45deg)';
-		const at = Math.max(
-			0,
-			items.findIndex(el => el.dataset.menuItem === current()),
-		);
-		active = -1;
+		home = items.findIndex(el => el.dataset.menuItem === current());
+		const at = Math.max(0, home);
+		embla.reInit();
 		go(at, false);
-		paint(at);
+		count(at);
+		look(home);
 		still(menu, inner, ...items, ...texts);
 		play(menu, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], {
 			duration: 560,
@@ -291,7 +228,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	};
 	items.forEach((el, i) =>
 		el.addEventListener('click', () => {
-			paint(i);
+			look(i);
 			close();
 		}),
 	);
@@ -302,7 +239,7 @@ const label = 'text-[11px] font-medium tracking-[.06em] uppercase';
 	addEventListener('keydown', e => {
 		if (!isOpen()) return;
 		if (e.key === 'Escape') return close();
-		if (e.key === 'ArrowRight') go(active + 1);
-		if (e.key === 'ArrowLeft') go(active - 1);
+		if (e.key === 'ArrowRight') go(embla.selectedSnap() + 1);
+		if (e.key === 'ArrowLeft') go(embla.selectedSnap() - 1);
 	});
 </script>
